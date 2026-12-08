@@ -148,6 +148,18 @@
   "cli.out.noFutureReset": "no future reset time in the stored sample",
   "agents.kicker": "Agents",
   "agents.title": "Agent monitor",
+  "agents.compareTitle": "Compare agent quotas",
+  "agents.compareNote": "Compare recorded headroom, not task size or speed. Each agent has its own quota window.",
+  "agents.minRemaining": "Minimum remaining (%)",
+  "agents.freshness": "Only snapshots from the last 15 minutes with a future reset are compared.",
+  "agents.noData": "No quota data available.",
+  "agents.unknown": "Unknown",
+  "agents.enough": "Meets threshold",
+  "agents.below": "Below threshold",
+  "agents.resetIn": "Reset in {time}",
+  "agents.sampleTime": "Recorded: {time}",
+  "agents.summary": "{matches} meet the threshold · {known} comparable · {unknown} unknown",
+  "agents.thresholdError": "Enter a percentage from 0 to 100.",
   "agents.note": "Each row uses a stored quota from a tracker this program already runs. Missing data stays unknown. DeepSeek Harness is not listed.",
   "cli.cmd.agents": "Show each detected coding agent's stored quota, reset, and will-it-last verdict"
 }

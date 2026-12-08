@@ -148,6 +148,18 @@
   "cli.out.noFutureReset": "已保存的样本里没有未来的重置时间",
   "agents.kicker": "代理",
   "agents.title": "代理监控",
+  "agents.compareTitle": "对比 Agent 额度",
+  "agents.compareNote": "对比已记录的剩余额度，不比较任务耗用或速度。各 Agent 的额度窗口不同。",
+  "agents.minRemaining": "最低剩余额度 (%)",
+  "agents.freshness": "只比较最近 15 分钟内、尚未到重置时间的快照。",
+  "agents.noData": "暂无可用的额度数据。",
+  "agents.unknown": "未知",
+  "agents.enough": "达到门槛",
+  "agents.below": "低于门槛",
+  "agents.resetIn": "距重置 {time}",
+  "agents.sampleTime": "记录于：{time}",
+  "agents.summary": "{matches} 个达标 · {known} 个可比较 · {unknown} 个未知",
+  "agents.thresholdError": "请输入 0 到 100 之间的百分比。",
   "agents.note": "每一行都来自本程序已有的配额记录。没有数据就保持未知。不列出 DeepSeek Harness。",
   "cli.cmd.agents": "显示每个已检测到的编程代理的已保存配额、重置时间和是否够用"
 }

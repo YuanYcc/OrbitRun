@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {runInNewContext} = require('node:vm');
+const {join} = require('node:path');
+
+test('Agent comparison distinguishes recent, stale, exhausted and missing samples', async () => {
+  const toggle = {value: '20', addEventListener(name, fn) { this[name] = fn; }};
+  const list = {};
+  const summary = {};
+  const elements = {'agent-min-remaining': toggle, 'agent-list': list, 'agent-compare-summary': summary};
+  const fresh = {name: 'Fresh <agent>', remaining_percent: 20, age_seconds: 900, status: 'live', seconds_remaining: 3600, quota_window: 'five_hour'};
+  const rows = [fresh, {...fresh, name: 'Stale', age_seconds: 901, remaining_percent: 99},
+    {...fresh, name: 'Missing reset', seconds_remaining: null},
+    {...fresh, name: 'Exhausted', remaining_percent: 0}, {name: 'No sample'}];
+  const requests = [];
+  runInNewContext(readFileSync(join(__dirname,'../../internal/web/static/v1.js'), 'utf8'), {
+    window: {addEventListener() {}},
+    document: {getElementById(id) { return elements[id]; }},
+    fetch(url) {
+      requests.push(url);
+      return Promise.resolve({ok: true, json: () => Promise.resolve({agents: rows})});
+    }
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(requests, ['api/v1/agents']);
+  assert.equal(summary.textContent, '1 meet the threshold · 2 comparable · 3 unknown');
+  assert.match(list.innerHTML, /Fresh &lt;agent&gt;/);
+  toggle.value = '0';
+  toggle.input();
+  assert.equal(summary.textContent, '2 meet the threshold · 2 comparable · 3 unknown');
+  toggle.value = '101';
+  toggle.input();
+  assert.equal(summary.textContent, 'Enter a percentage from 0 to 100.');
+  assert.equal(requests.length, 1, 'typing must not call providers or reload the API');
+});

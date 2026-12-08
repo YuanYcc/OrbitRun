@@ -148,6 +148,18 @@
   "cli.out.noFutureReset": "已儲存的樣本里沒有未來的重置時間",
   "agents.kicker": "代理",
   "agents.title": "代理監控",
+  "agents.compareTitle": "比較 Agent 額度",
+  "agents.compareNote": "比較已記錄的剩餘額度，不比較任務用量或速度。各 Agent 的額度區間不同。",
+  "agents.minRemaining": "最低剩餘額度 (%)",
+  "agents.freshness": "只比較最近 15 分鐘內、尚未重設的快照。",
+  "agents.noData": "目前沒有可用的額度資料。",
+  "agents.unknown": "未知",
+  "agents.enough": "達到門檻",
+  "agents.below": "低於門檻",
+  "agents.resetIn": "距重設 {time}",
+  "agents.sampleTime": "記錄於：{time}",
+  "agents.summary": "{matches} 個達標 · {known} 個可比較 · {unknown} 個未知",
+  "agents.thresholdError": "請輸入介於 0 至 100 的百分比。",
   "agents.note": "每一行都來自本程式已有的配額記錄。沒有資料就保持未知。不列出 DeepSeek Harness。",
   "cli.cmd.agents": "顯示每個已檢測到的程式設計代理的已儲存配額、重置時間和是否夠用"
 }

@@ -149,5 +149,17 @@
   "cli.out.noFutureReset": "保存済みサンプルに未来のリセット時刻がありません",
   "agents.kicker": "エージェント",
   "agents.title": "エージェントモニター",
+  "agents.compareTitle": "エージェントの利用枠を比較",
+  "agents.compareNote": "記録済みの残量を比較します。タスクの消費量や速度は比較しません。",
+  "agents.minRemaining": "最低残量 (%)",
+  "agents.freshness": "過去15分以内に記録され、リセット前のデータのみ比較します。",
+  "agents.noData": "利用枠のデータがありません。",
+  "agents.unknown": "不明",
+  "agents.enough": "基準以上",
+  "agents.below": "基準未満",
+  "agents.resetIn": "リセットまで {time}",
+  "agents.sampleTime": "記録日時：{time}",
+  "agents.summary": "{matches} 件が基準以上 · {known} 件が比較可能 · {unknown} 件が不明",
+  "agents.thresholdError": "0〜100 の割合を入力してください。",
   "agents.note": "各行は、このプログラムがすでに記録しているクォータです。データが無いときは不明のままです。DeepSeek Harness は載せていません。"
 }

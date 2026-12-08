@@ -1,12 +1,14 @@
 package web
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/api"
 )
 
@@ -49,4 +51,49 @@ func TestAgentsWithoutStoreDoesNotInventNumbers(t *testing.T) {
 	if strings.Contains(rr.Body.String(), "remaining_percent") {
 		t.Fatalf("%s", rr.Body.String())
 	}
+}
+
+func TestCompareCodexUsesLatestAccountAndPercentWindow(t *testing.T) {
+	s := openV1Store(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	reset := now.Add(45 * time.Minute)
+	for i, f := range []struct {
+		id   int64
+		used float64
+	}{{1, 72}, {1, 75}, {1, 80}, {2, 1}} {
+		_, err := s.InsertCodexSnapshot(&api.CodexSnapshot{
+			CapturedAt: now.Add(time.Duration(i-4) * time.Minute),
+			AccountID:  f.id,
+			Quotas: []api.CodexQuota{
+				{Name: "a-other", Utilization: 88, ResetsAt: &reset},
+				{Name: "five_hour", Utilization: f.used, ResetsAt: &reset},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := &Handler{store: s}
+	rr := httptest.NewRecorder()
+	h.Agents(rr, httptest.NewRequest(http.MethodGet, "/api/v1/agents?task_cost=5", nil))
+	var body struct {
+		Agents []agents.Row `json:"agents"`
+	}
+	if rr.Code != http.StatusOK {
+		t.Fatalf("HTTP %d: %s", rr.Code, rr.Body.String())
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range body.Agents {
+		if row.ID != "codex" {
+			continue
+		}
+		if row.QuotaWindow != "five_hour" || row.RemainingPercent == nil || *row.RemainingPercent != 99 ||
+			row.AgeSeconds == nil || *row.AgeSeconds > 70 || row.Samples != 1 || row.Verdict != "unknown" {
+			t.Fatalf("unexpected Codex comparison row: %+v", row)
+		}
+		return
+	}
+	t.Fatal("missing Codex row")
 }

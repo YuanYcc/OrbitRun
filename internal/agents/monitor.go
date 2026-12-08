@@ -9,7 +9,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/sounding"
 )
 
-// Point is one stored observation. Utilization is the raw stored value.
+// Point is one stored observation. Utilization is percent used on a 0–100 scale.
 type Point struct {
 	At          time.Time
 	Utilization float64
@@ -19,6 +19,7 @@ type Point struct {
 
 // Window is what a provider tracker has already stored.
 type Window struct {
+	Name   string
 	Points []Point
 }
 
@@ -33,6 +34,8 @@ type Row struct {
 	Name             string   `json:"name"`
 	Provider         string   `json:"provider"`
 	Status           string   `json:"status"`
+	QuotaWindow      string   `json:"quota_window,omitempty"`
+	AgeSeconds       *int     `json:"age_seconds,omitempty"`
 	Evidence         string   `json:"evidence,omitempty"`
 	RemainingPercent *float64 `json:"remaining_percent,omitempty"`
 	ResetsAt         string   `json:"resets_at,omitempty"`
@@ -63,6 +66,7 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 				return nil, err
 			}
 		}
+		row.QuotaWindow = win.Name
 		row.Samples = len(win.Points)
 		if len(win.Points) == 0 {
 			if row.Evidence == "" {
@@ -77,6 +81,10 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 		}
 		last := win.Points[len(win.Points)-1]
 		row.LastUpdated = last.At.UTC().Format(time.RFC3339)
+		if !last.At.IsZero() && !last.At.After(now) {
+			age := int(now.Sub(last.At).Seconds())
+			row.AgeSeconds = &age
+		}
 		if pct, ok := remainingPercent(last.Utilization); ok {
 			row.RemainingPercent = &pct
 		}
@@ -99,16 +107,7 @@ func remainingPercent(util float64) (float64, bool) {
 	if math.IsNaN(util) || math.IsInf(util, 0) || util < 0 {
 		return 0, false
 	}
-	if util > 1.5 {
-		if util >= 100 {
-			return 0, true
-		}
-		return 100 - util, true
-	}
-	if util >= 1 {
-		return 0, true
-	}
-	return (1 - util) * 100, true
+	return math.Max(0, 100-util), true
 }
 
 func verdict(points []Point, taskCost *float64, now time.Time, last Point) (string, string) {
@@ -118,16 +117,21 @@ func verdict(points []Point, taskCost *float64, now time.Time, last Point) (stri
 	if !last.ResetKnown || !last.ResetsAt.After(now) {
 		return "unknown", "stored samples have no future reset time"
 	}
-	if len(points) < 4 {
-		return "unknown", "fewer than 4 stored samples"
+	if last.At.IsZero() || last.At.After(now) || now.Sub(last.At) > 15*time.Minute {
+		return "unknown", "the latest sample is not within the past 15 minutes"
 	}
-	limit := 1.0
-	if last.Utilization > 1.5 {
-		limit = 100
+	if _, ok := remainingPercent(last.Utilization); !ok {
+		return "unknown", "the latest sample does not have valid quota usage"
 	}
-	samples := make([]sounding.Sample, len(points))
-	for i, p := range points {
-		samples[i] = sounding.Sample{At: p.At, Used: p.Utilization, Limit: limit}
+	samples := make([]sounding.Sample, 0, len(points))
+	for _, p := range points {
+		if _, ok := remainingPercent(p.Utilization); ok && !p.At.After(now) &&
+			p.ResetKnown && p.ResetsAt.Equal(last.ResetsAt) {
+			samples = append(samples, sounding.Sample{At: p.At, Used: p.Utilization, Limit: 100})
+		}
+	}
+	if len(samples) < sounding.MinSamples {
+		return "unknown", "fewer than 4 stored samples in this quota window"
 	}
 	fit := sounding.Fit(samples, *taskCost, now, last.ResetsAt)
 	reason := fit.Reason

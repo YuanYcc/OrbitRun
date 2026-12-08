@@ -47,6 +47,7 @@
       if (text != null) el.setAttribute('title', text);
     });
     document.querySelectorAll('.lang-switch').forEach(function (sel) { sel.value = saved(); });
+    window.dispatchEvent(new Event('orbitrun:language'));
   }
   function fill(lang, table) {
     catalogs[lang] = table;

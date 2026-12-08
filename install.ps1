@@ -1,6 +1,6 @@
 # ═══════════════════════════════════════════════════════════════════════
 # onWatch Installer for Windows
-# Usage: irm https://raw.githubusercontent.com/onllm-dev/onwatch/main/install.ps1 | iex
+# Usage: irm https://raw.githubusercontent.com/mianbaodami-codeee/OrbitRun/main/install.ps1 | iex
 # Or run directly: .\install.ps1
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $INSTALL_DIR = if ($env:ONWATCH_INSTALL_DIR) { $env:ONWATCH_INSTALL_DIR } else { Join-Path $env:USERPROFILE ".onwatch" }
 $BIN_DIR = Join-Path $INSTALL_DIR "bin"
 $DATA_DIR = Join-Path $INSTALL_DIR "data"
-$REPO = "onllm-dev/onwatch"
+$REPO = "mianbaodami-codeee/OrbitRun"
 # Pick the release asset for this machine. OSArchitecture reports the real
 # OS architecture even from an emulated x64 PowerShell on Windows on ARM.
 function Get-OnwatchArch {

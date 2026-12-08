@@ -1,6 +1,7 @@
 # OrbitRun documentation
 
 - [Supported agents and quota data](agents.md)
+- [Cross-agent handoff](HANDOFF.md) · [Product roadmap and feedback themes](PRODUCT-DIRECTION.md)
 - [Build and development](DEVELOPMENT.md) · [Android companion build](../android/BUILD.md)
 - [Experimental features](EXPERIMENTAL.md) · [Languages](i18n.md)
 - [Licenses and upstream attribution](LICENSING.md) · [Project naming and compatibility](NAME.md)

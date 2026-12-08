@@ -1,9 +1,9 @@
 (function () {
   var KEY = 'soundingline-theme';
   var presets = {
-    harbour: { mode: 'system', accent: '', background: '', glass: 82, blur: 14, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' },
+    harbour: { mode: 'light', accent: '#7280D3', background: '#F1F3F9', glass: 100, blur: 0, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' },
     paper: { mode: 'light', accent: '#3D7F96', background: '#F3F7F8', glass: 100, blur: 0, font: 100, density: 0.92, radius: 0.5, motion: 'on', perf: 'off' },
-    mist: { mode: 'system', accent: '', background: '', glass: 68, blur: 18, font: 106, density: 1.08, radius: 1.35, motion: 'on', perf: 'off' },
+    mist: { mode: 'light', accent: '#7785DD', background: '#EBEFFA', glass: 68, blur: 16, font: 106, density: 1.08, radius: 1.35, motion: 'on', perf: 'off' },
     night: { mode: 'dark', accent: '#7EBFD0', background: '#0E1C22', glass: 78, blur: 16, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' }
   };
 
@@ -12,7 +12,7 @@
     catch (e) { return Object.assign({}, presets.harbour); }
   }
   function write(state) {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* apply without persistence */ }
     apply(state);
   }
   function apply(state) {
@@ -20,7 +20,8 @@
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     var theme = state.mode === 'dark' || state.mode === 'light' ? state.mode : (prefersDark ? 'dark' : 'light');
     root.setAttribute('data-theme', theme);
-    localStorage.setItem('onwatch-theme', theme);
+    try { localStorage.setItem('onwatch-theme', theme); } catch (e) { /* optional */ }
+    root.setAttribute('data-orbit-glass', state.blur > 0 && state.glass < 100 && state.perf !== 'low' ? 'on' : 'off');
     root.setAttribute('data-perf', state.perf === 'low' ? 'low' : 'off');
     if (state.perf !== 'low') root.removeAttribute('data-perf');
     if (state.motion === 'off') root.setAttribute('data-motion', 'off');
@@ -105,14 +106,27 @@
     var dialog = document.getElementById('appearance-dialog');
     if (!dialog) return;
     fill(read());
+    opener = document.activeElement;
     dialog.hidden = false;
+    dialog.querySelector('[data-appearance-close]').focus();
   }
   function close() {
     var dialog = document.getElementById('appearance-dialog');
-    if (dialog) dialog.hidden = true;
+    if (dialog && !dialog.hidden) {
+      dialog.hidden = true;
+      if (opener) opener.focus();
+    }
   }
+  var opener;
   var dialog = document.getElementById('appearance-dialog');
   if (!dialog) return;
+  var state = read();
+  try {
+    var priorMode = localStorage.getItem('onwatch-theme');
+    if (!localStorage.getItem(KEY) && (priorMode === 'light' || priorMode === 'dark')) state.mode = priorMode;
+  } catch (e) {}
+  apply(state);
+  dialog.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
   document.querySelectorAll('[data-appearance-open]').forEach(function (btn) {
     btn.addEventListener('click', open);
   });
@@ -139,7 +153,6 @@
       setTimeout(function () {
         var state = read();
         state.mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-        state.accent = '';
         write(state);
       }, 0);
     });

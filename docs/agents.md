@@ -36,3 +36,7 @@ Status values the page and `onwatch agents` print:
 ## TODO
 
 DeepSeek Harness (`dsh`) is a planned adapter in `internal/agents/deepseek_harness.go`. It is `planned` and `UserVisible: false`. Another pass should confirm the credential file from upstream docs and map it to the DeepSeek balance that onWatch already stores, without presenting that balance as a reset window. Do not add guessed paths.
+
+## Compare before opening an agent
+
+The dashboard threshold is a percentage of each displayed quota window, not a shared job-cost estimate. The comparison requires a known remaining percentage, a future reset, and an observation no more than 15 minutes old. Stale values may remain visible with their original timestamp but do not count as eligible. The comparison makes no calls to the providers, reserves nothing, and never starts an agent.

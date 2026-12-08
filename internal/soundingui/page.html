@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitRun</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e7f1f4;
+    --bg-2: #f4f8f9;
+    --ink: #1a3038;
+    --muted: #5c727a;
+    --line: rgba(26, 48, 56, 0.12);
+    --accent: #3d7f96;
+    --accent-ink: #f7fbfc;
+    --surface: rgba(255, 255, 255, 0.72);
+    --blur: 14px;
+    --radius: 6px;
+    --font: 16px;
+    --gap: 18px;
+    --motion: 160ms;
+    --shadow: 0 1px 0 rgba(255,255,255,0.7) inset;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #102126;
+    --bg-2: #163038;
+    --ink: #e5f1f4;
+    --muted: #9bb0b6;
+    --line: rgba(229, 241, 244, 0.14);
+    --accent: #8ec8d6;
+    --accent-ink: #102126;
+    --surface: rgba(16, 33, 38, 0.72);
+    --shadow: none;
+  }
+  :root[data-bg="paper"] { --bg: #f3f6f7; --bg-2: #ffffff; }
+  :root[data-bg="mist"] { --bg: #d5e7ee; --bg-2: #eef6f8; }
+  :root[data-theme="dark"][data-bg="paper"] { --bg: #1b2c32; --bg-2: #24383f; }
+  :root[data-theme="dark"][data-bg="mist"] { --bg: #0c2a33; --bg-2: #12343e; }
+  :root[data-density="compact"] { --gap: 10px; --font: 14.5px; }
+  :root[data-motion="off"] { --motion: 0ms; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: var(--font);
+    color: var(--ink);
+    background:
+      linear-gradient(180deg, var(--bg-2), var(--bg) 28rem);
+    line-height: 1.45;
+  }
+  body.low-perf { --blur: 0px; --surface: var(--bg-2); }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 64px; }
+  header h1 { font-weight: 500; font-size: 1.7rem; letter-spacing: -0.02em; margin: 0; }
+  header p { color: var(--muted); margin: 8px 0 0; max-width: 38rem; }
+  .panel {
+    margin-top: var(--gap);
+    padding: 16px 16px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    backdrop-filter: blur(var(--blur));
+    box-shadow: var(--shadow);
+  }
+  body.low-perf .panel { backdrop-filter: none; }
+  h2 { font-size: 0.95rem; font-weight: 600; margin: 0 0 12px; letter-spacing: 0.01em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+  input, select, textarea, button {
+    font: inherit;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) - 2px);
+    padding: 7px 8px;
+  }
+  textarea { min-height: 140px; width: 100%; resize: vertical; }
+  button {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+    cursor: pointer;
+    transition: transform var(--motion) ease, opacity var(--motion) ease;
+  }
+  button.quiet { background: transparent; color: var(--ink); border-color: var(--line); }
+  button:active { transform: translateY(1px); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .verdict { font-size: 1.35rem; margin: 0; letter-spacing: -0.02em; }
+  .reason { color: var(--muted); margin: 6px 0 0; }
+  pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.82rem; }
+  .example { font-size: 0.8rem; color: var(--muted); }
+  @media (max-width: 640px) {
+    main { padding: 18px 14px 48px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>OrbitRun</h1>
+    <p>Will this task fit before the reset? The answer comes from the samples you provide or from a local history file. Nothing here is a live quota unless you loaded one.</p>
+  </header>
+  <section class="panel" id="theme">
+    <h2>Appearance</h2>
+    <div class="grid">
+      <label>Theme<select id="mode"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Background<select id="bg"><option value="ice">Ice</option><option value="paper">Paper</option><option value="mist">Mist</option></select></label>
+      <label>Accent<select id="accent"><option value="#3d7f96">Harbour</option><option value="#2f6f86">Deep water</option><option value="#6aa3b5">Glass</option><option value="#8ec8d6">Ice line</option></select></label>
+      <label>Density<select id="density"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
+      <label>Radius <output id="radiusOut">6</output><input id="radius" type="range" min="2" max="12" value="6"></label>
+      <label>Transparency <output id="glassOut">28</output><input id="glass" type="range" min="0" max="40" value="28"></label>
+      <label>Blur <output id="blurOut">14</output><input id="blur" type="range" min="0" max="20" value="14"></label>
+      <label>Type size<select id="font"><option value="15">Small</option><option value="16" selected>Default</option><option value="18">Large</option></select></label>
+      <label>Motion<select id="motion"><option value="on">On</option><option value="off">Reduced</option></select></label>
+      <label>Performance<select id="perf"><option value="full">Full</option><option value="low">Low</option></select></label>
+    </div>
+    <div class="row"><button class="quiet" id="reset" type="button">Reset appearance</button></div>
+  </section>
+  <section class="panel">
+    <h2>Task fit</h2>
+    <div class="grid">
+      <label>Task cost<input id="cost" type="number" min="0" step="any" value="5"></label>
+      <label>Reset time<input id="reset" type="datetime-local"></label>
+    </div>
+    <p class="example">The sample below is an example series, not an account. Replace it with your own samples before treating the verdict as yours.</p>
+    <textarea id="samples" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="fit" type="button">Fit</button>
+      <button class="quiet" id="example" type="button">Load example series</button>
+    </div>
+    <div id="out" hidden>
+      <p class="verdict" id="verdict"></p>
+      <p class="reason" id="reason"></p>
+      <pre id="raw"></pre>
+    </div>
+  </section>
+</main>
+<script>
+const example = {
+  note: "example series, not a live quota",
+  samples: [
+    {at: "2026-12-08T09:00:00Z", used: 10, limit: 100},
+    {at: "2026-12-08T10:00:00Z", used: 18, limit: 100},
+    {at: "2026-12-08T11:00:00Z", used: 27, limit: 100},
+    {at: "2026-12-08T12:00:00Z", used: 35, limit: 100}
+  ]
+};
+const defaults = {mode:"system", bg:"ice", accent:"#3d7f96", density:"comfortable", radius:"6", glass:"28", blur:"14", font:"16", motion:"on", perf:"full"};
+const root = document.documentElement;
+const $ = (id) => document.getElementById(id);
+
+function systemDark() {
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function apply(state) {
+  const dark = state.mode === "dark" || (state.mode === "system" && systemDark());
+  root.dataset.theme = dark ? "dark" : "light";
+  root.dataset.bg = state.bg;
+  root.dataset.density = state.density;
+  root.dataset.motion = state.motion === "off" || state.perf === "low" ? "off" : "on";
+  root.style.setProperty("--accent", state.accent);
+  root.style.setProperty("--radius", state.radius + "px");
+  root.style.setProperty("--font", state.font + "px");
+  const glass = state.perf === "low" ? 0 : Number(state.glass);
+  const blur = state.perf === "low" ? 0 : Number(state.blur);
+  const alpha = (100 - glass) / 100;
+  root.style.setProperty("--surface", dark ? "rgba(16,33,38," + alpha + ")" : "rgba(255,255,255," + alpha + ")");
+  root.style.setProperty("--blur", blur + "px");
+  document.body.classList.toggle("low-perf", state.perf === "low");
+  $("radiusOut").textContent = state.radius;
+  $("glassOut").textContent = state.glass;
+  $("blurOut").textContent = state.blur;
+}
+function read() {
+  return {
+    mode: $("mode").value, bg: $("bg").value, accent: $("accent").value,
+    density: $("density").value, radius: $("radius").value, glass: $("glass").value,
+    blur: $("blur").value, font: $("font").value, motion: $("motion").value, perf: $("perf").value
+  };
+}
+function write(state) {
+  for (const key of Object.keys(defaults)) {
+    if ($(key)) $(key).value = state[key];
+  }
+  apply(state);
+}
+function persist() {
+  const state = read();
+  apply(state);
+  localStorage.setItem("soundingline-theme", JSON.stringify(state));
+}
+function loadTheme() {
+  let state = defaults;
+  try {
+    const saved = JSON.parse(localStorage.getItem("soundingline-theme") || "null");
+    if (saved && typeof saved === "object") state = Object.assign({}, defaults, saved);
+  } catch (e) {}
+  write(state);
+}
+document.querySelectorAll("#theme select, #theme input").forEach((el) => el.addEventListener("input", persist));
+$("reset").addEventListener("click", () => { localStorage.removeItem("soundingline-theme"); write(defaults); });
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => apply(read()));
+}
+function loadExample() {
+  $("samples").value = JSON.stringify(example, null, 2);
+  const reset = new Date(Date.now() + 3 * 3600 * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  $("reset").value = reset.getFullYear() + "-" + pad(reset.getMonth()+1) + "-" + pad(reset.getDate()) + "T" + pad(reset.getHours()) + ":" + pad(reset.getMinutes());
+}
+$("example").addEventListener("click", loadExample);
+$("fit").addEventListener("click", async () => {
+  let body;
+  try { body = JSON.parse($("samples").value); }
+  catch (e) { show({verdict:"insufficient_data", reason:"the sample text is not JSON"}); return; }
+  const payload = {
+    task_cost: Number($("cost").value),
+    reset_at: $("reset").value ? new Date($("reset").value).toISOString() : "",
+    samples: body.samples || body,
+    labeled_example: body.note ? true : false
+  };
+  const res = await fetch("api/fit", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)});
+  const data = await res.json();
+  show(data);
+});
+function show(data) {
+  $("out").hidden = false;
+  $("verdict").textContent = data.verdict || "unknown";
+  $("reason").textContent = data.reason || "";
+  $("raw").textContent = JSON.stringify(data, null, 2);
+}
+loadTheme();
+loadExample();
+</script>
+</body>
+</html>

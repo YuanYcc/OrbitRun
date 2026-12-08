@@ -1,0 +1,115 @@
+# Changes
+
+This tree is Soundingline, an independently maintained derivative of onWatch.
+The GPL-3.0 LICENSE, copyright notices, and upstream commit history are kept.
+The `upstream` remote is https://github.com/onllm-dev/onWatch.git and its push
+URL is disabled. Do not push there.
+
+## 2026-12-08 later
+
+- Go toolchain is 1.26.11 (`go 1.26.11` in go.mod). `govulncheck ./...`
+  with govulncheck v1.10.0 reported 0 reachable vulnerabilities. Three
+  findings in imported packages and three in required modules are not
+  called by this code.
+- `provider_settings` is encrypted at rest. The AES-256-GCM key lives in
+  the vault (secret-service when `secret-tool` is on PATH, otherwise
+  `file-aes-gcm`, DPAPI on Windows). The ciphertext uses the `enc:` prefix
+  from onWatch pull request #131 (https://github.com/onllm-dev/onWatch/pull/131).
+  A plaintext row from an older database is rewritten on the next read.
+  That pull request keyed the cipher from the dashboard password and also
+  covered retention and privacy export; those parts were not copied. The
+  lesson taken from it is to use `enc:` and to migrate plaintext on read
+  instead of treating ciphertext as plaintext.
+- The node test harness maps Go 1.26 trimpath module paths back to the
+  tree and stages the file next to the temp script. The peak-hours tests
+  run.
+- Handoff scanning now includes cookie headers, session assignments, and
+  mixed-class high-entropy tokens. A 40- or 64-character hex digest is
+  not treated as a secret. Paths are checked for explicit secret patterns
+  only, so a temporary directory name is not a false positive.
+- The dashboard stylesheet is ice, paper, and deep water. The header is
+  translucent with blur, which turns off for reduced motion and for
+  `data-perf=low`. `test/css_tokens.test.js` passed, 20 tests, including
+  the WCAG AA gate.
+- Phase 2: `sounding wait`, `queue add/decide`, per-project reservation
+  and a minimum remaining fraction, task-type tags with confidence, and
+  `handoff import` into a git worktree that refuses a dirty repository
+  and does not overwrite a differing file. Quota history reads grok,
+  kimi, gemini, minimax, and copilot. DeepSeek stays unmapped because it
+  is a balance, not a window.
+
+## 2026-12-08 v1
+
+Three complaints, on the dashboard and on the command line:
+
+- Reset countdown and a will-it-last verdict. `GET /api/v1/quota` and
+  `onwatch sounding now` read stored samples. A missing reset, a past reset,
+  or a missing task cost stays `unknown`. A task cost is the `--task-cost`
+  flag or the number on the Quota window strip. The forecast is the existing
+  local least-squares fit. It does not call a provider and it does not invent
+  a reset.
+- API-equivalent cost. `onwatch price` uses a USD list recorded on
+  2026-12-08 from https://www.anthropic.com/pricing and
+  https://openai.com/api/pricing. Cache-read tokens use the cache rate, not
+  the input rate. Cache-write tokens are a separate rate. An unknown model
+  is kind `unknown` and is not shown as a free call. Costs that arrived with
+  an integration event stay `totalCostUsd` and gain `costKind=reported` plus
+  a note that the figure is not an invoice. A mixed total with no supplied
+  cost is `costKind=unknown`, not zero.
+- ChatGPT / Codex freshness. The dashboard Refresh button used to re-read
+  SQLite only. The poll loop is still the configured interval (default 120s).
+  Refresh now asks each running Codex account to poll, on the same loop as
+  the ticker, so two fetches do not overlap. The strip shows the stored
+  sample time. If this process is not running the Codex poller, the refresh
+  answer says so instead of claiming the quota was fetched.
+
+Looked at, and not rebuilt, because they do not belong in this slice:
+
+- Upstream issue #152, auto-redeem of banked Codex resets. That spends a
+  reset. It stays manual.
+- Upstream issue #72, the Windows service. The Windows build typechecks and
+  was not run.
+- Upstream pull request #131. The `enc:` prefix and the plaintext-on-read
+  migration are in use. The password-derived key and the rest of that patch
+  are not.
+- Upstream issue #39, a remote usage agent. Not in this version.
+- Z.ai and Qwen reset fields. They stay unmapped rather than a hardcoded
+  five-hour window (the failure mode in CodexBar #2871). DeepSeek stays a
+  balance.
+
+## 2026-12-08
+
+Imported onWatch v2.15.0 (`c922db6a`), which is the same commit as `main`.
+Upstream has no branch named `dev` or `develop` on this date. Tags were
+fetched and left as local tags; they were not pushed as Soundingline releases.
+
+Phase 1 additions, on top of that import:
+
+- `onwatch doctor` reports whether the data directory is writable, whether a
+  database exists, which vault backend is in use, and the names of secret-like
+  environment keys. It does not print secret values.
+- `onwatch sounding fit` fits an ordinary least-squares line to local samples
+  and says whether a task cost fits before a reset. Missing samples, a missing
+  limit, a missing or past reset, a falling series, or an unmapped provider
+  are labeled and are not treated as a fit.
+- `onwatch sounding preview` serves the appearance page and the fit API on a
+  loopback address only.
+- `onwatch handoff export` and `handoff verify` write a local package with a
+  task, an optional forecast, and named files. A secret-shaped value aborts
+  the export and deletes the partial package. The error does not echo the value.
+- `onwatch vault` stores secrets in an AES-256-GCM blob. On Linux it uses
+  `secret-tool` for the wrapping key when that program is on `PATH`. Otherwise
+  the backend name is `file-aes-gcm`. The Windows build uses DPAPI. That path
+  typechecks and has not been executed on Windows.
+- `onwatch backup` and `onwatch restore` copy a SQLite database with
+  `VACUUM INTO`, run `PRAGMA integrity_check`, and refuse a restore while the
+  recorded pid is alive.
+- Daemon logs pass through a redacting slog handler.
+- A successful login with a legacy SHA-256 password hash rewrites it to bcrypt
+  when the user store is attached.
+- The DeepSeek poller now backs off after a failure and clears that backoff
+  after a success. Authentication failures stay labeled as authentication.
+- `.github/workflows/soundingline.yml` runs the new package tests.
+
+Upstream behavior that was already present was not rewritten. See
+`docs/audit/weaknesses.md`.

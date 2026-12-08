@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.handoff-workbench{margin:0 0 1.2rem;padding:0 1rem 1rem;border:1px solid #7785dd55;border-radius:calc(.8rem * var(--radius-scale,1));background:var(--surface-card,#fff);color:var(--text-primary,#1a2135)}
+.handoff-workbench:not([open]){padding-bottom:0}
+.handoff-workbench>summary{cursor:pointer;padding:.85rem 0;display:flex;justify-content:space-between;align-items:center;gap:.5rem;list-style:none}
+.handoff-workbench>summary::-webkit-details-marker{display:none}
+.handoff-workbench>summary:focus-visible,.handoff-workbench button:focus-visible,.handoff-workbench textarea:focus-visible,.handoff-workbench select:focus-visible{outline:2px solid #727fd3;outline-offset:2px}
+.handoff-workbench summary strong{display:block;font-size:1.25em;font-weight:680}
+.handoff-kicker{display:block;letter-spacing:.16em;font-size:.72em;font-weight:750;color:#4451a2}
+[data-theme="dark"] .handoff-kicker{color:#b8c0ff}
+.handoff-open{font-size:1.25em}
+.handoff-intro{color:var(--text-secondary,#4f587b);font-size:.94em;margin:0 0 1rem}
+.handoff-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem}
+.handoff-edit,.handoff-review{display:grid;align-content:start;gap:.35rem;min-width:0}
+.handoff-review{border-inline-start:1px solid #7785dd55;padding-inline-start:1rem}
+.handoff-workbench label{font-weight:650}
+.handoff-workbench textarea,.handoff-workbench select{font:inherit;width:100%;box-sizing:border-box;min-width:0;padding:.5rem;border:1px solid #7785dd77;border-radius:.45rem;background:var(--bg-primary,#f5f6fc);color:inherit}
+.handoff-workbench textarea{resize:vertical}
+.handoff-workbench #handoff-preview{font-family:ui-monospace,monospace;font-size:.87em;line-height:1.5}
+.handoff-workbench button{min-height:44px;margin-top:.25rem;justify-self:start;border:0;border-radius:.45rem;background:#414eae;color:#fff;padding:.5rem .85rem;font:inherit}
+.handoff-workbench button:disabled{opacity:.55;cursor:default}
+.handoff-workbench #handoff-status{min-height:1.3em;font-size:.88em}
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))){
+  html[data-orbit-glass="on"]:not([data-perf="low"]) .handoff-workbench{background:color-mix(in srgb,var(--surface-card,#fff) var(--glass,75%),transparent);-webkit-backdrop-filter:blur(var(--glass-blur,12px));backdrop-filter:blur(var(--glass-blur,12px))}
+}
+@media (max-width:680px){.handoff-grid{grid-template-columns:minmax(0,1fr)}.handoff-review{border-inline-start:0;border-top:1px solid #7785dd55;padding:.75rem 0 0}.handoff-workbench textarea,.handoff-workbench select{font-size:max(16px,1em)}}

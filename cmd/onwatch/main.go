@@ -2963,6 +2963,7 @@ func printHelp() {
 	fmt.Printf("  price              %s\n", i18n.T("cli.cmd.price"))
 	fmt.Printf("  handoff export     %s\n", i18n.T("cli.cmd.handoffExport"))
 	fmt.Printf("  handoff verify     %s\n", i18n.T("cli.cmd.handoffVerify"))
+	fmt.Println("  handoff brief      Preview a paste-ready handoff for another agent")
 	fmt.Printf("  vault              %s\n", i18n.T("cli.cmd.vault"))
 	fmt.Printf("  backup / restore   %s\n", i18n.T("cli.cmd.backup"))
 	fmt.Printf("  queue              %s\n", i18n.T("cli.cmd.queue"))

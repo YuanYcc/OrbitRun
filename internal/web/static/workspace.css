@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.orbit-workspace {
+  --rail-size: 176px;
+  --work-surface: var(--surface-card);
+  --work-line: var(--border-default);
+  --work-accent: var(--accent-blue-ink, #3157a2);
+  display: grid;
+  grid-template: auto 1fr auto / var(--rail-size) minmax(0, 1fr);
+  background: var(--bg-primary);
+}
+.orbit-workspace > .app-header {
+  grid-column: 1 / -1;
+  min-height: 51px;
+  padding: 6px 18px;
+  gap: 8px;
+  box-shadow: none;
+  background: var(--work-surface);
+}
+.orbit-workspace .brand-icon { width: 21px; height: 21px; color: var(--work-accent); }
+.orbit-workspace .brand-text { font-size: 16px; letter-spacing: -.025em; }
+.orbit-workspace .header-actions { margin-inline-start: auto; }
+.orbit-workspace:not([data-orbit-view="quota"]) .provider-nav,
+.orbit-workspace:not([data-orbit-view="quota"]) .header-accounts,
+.orbit-workspace #settings-btn { display: none; }
+.workspace-nav {
+  padding: 24px 10px 16px;
+  border-inline-end: 1px solid var(--work-line);
+  background: color-mix(in srgb,var(--work-surface) 84%,var(--bg-primary));
+  min-width: 0;
+}
+.workspace-nav-caption {
+  display: block; margin: 0 12px 11px; font-size: .75rem;
+  font-weight: 650; color: var(--text-secondary); letter-spacing: .035em;
+}
+.workspace-nav button,.workspace-nav a {
+  box-sizing: border-box; display: flex; align-items: center; gap: 9px; width: 100%;
+  min-height: 41px; margin: 2px 0; padding: 6px 10px;
+  border: 0; border-inline-start: 3px solid transparent; border-radius: 5px;
+  text-align: start; font: inherit; font-size: .9rem; text-decoration: none;
+  color: var(--text-primary); background: transparent; cursor: pointer;
+}
+.workspace-nav [aria-hidden] { width: 16px; flex: 0 0 16px; color: var(--work-accent); }
+.workspace-nav :is(button,a):hover { background: color-mix(in srgb,var(--work-accent) 8%,transparent); }
+.workspace-nav [aria-current="page"] {
+  border-inline-start-color: var(--work-accent);
+  background: color-mix(in srgb,var(--work-accent) 12%,transparent); font-weight: 650;
+}
+.workspace-nav :is(button,a):focus-visible { outline: 2px solid var(--work-accent); outline-offset: -2px; }
+.orbit-workspace .workspace-content { min-width: 0; min-height: 68vh; padding: clamp(18px,3.5vw,42px); }
+.orbit-workspace [data-orbit-panel] { display: none; }
+.orbit-workspace[data-orbit-view="agents"] [data-orbit-panel="agents"],
+.orbit-workspace[data-orbit-view="quota"] [data-orbit-panel="quota"]:not([hidden]),
+.orbit-workspace[data-orbit-view="handoff"] [data-orbit-panel="handoff"],
+.orbit-workspace[data-orbit-view="queue"] [data-orbit-panel="queue"] { display: block; }
+.orbit-workspace :is(.agent-monitor,.handoff-workbench,.workspace-queue) {
+  border: 0; border-radius: 0; padding: 0; margin: 0; background: transparent;
+}
+.orbit-workspace :is(.agent-monitor h2,.workspace-queue h2,.workspace-section-title strong) {
+  display: block; font-size: clamp(24px,3vw,34px); font-weight: 680; letter-spacing: -.035em; margin: 0 0 8px;
+}
+.orbit-workspace .agent-monitor .v1-meta,.orbit-workspace .handoff-intro { max-width: 66ch; line-height: 1.55; }
+.orbit-workspace .agent-threshold { margin-top: 16px; }
+.orbit-workspace #agent-list { margin-top: 16px; }
+.orbit-workspace #agent-list article { box-shadow: none; }
+.orbit-workspace .v1-strip { padding: 0 0 20px; }
+.orbit-workspace .app-footer { grid-column: 1 / -1; }
+.orbit-workspace .handoff-grid { margin-top: 19px; }
+.ingest-steps { margin: 0; padding-inline-start: 1.15em; }
+@media (max-width: 780px) {
+  .orbit-workspace { grid-template: auto auto 1fr auto / minmax(0,1fr); }
+  .workspace-nav { display: flex; flex-wrap: wrap; gap: 2px 4px; border-inline-end: 0; border-bottom: 1px solid var(--work-line); padding: 4px 10px; }
+  .workspace-nav-caption { display: none; }
+  .workspace-nav :is(button,a) { width: auto; min-height: 34px; gap: 4px; padding-inline: 5px 7px; }
+  .orbit-workspace .header-meta .last-updated { display: none; }
+}
+/* Desktop already has an OS caption. Keep actions in the work area, and let
+   the navigation rail start at the top instead of duplicating the caption. */
+html[data-orbit-native] .orbit-workspace > .app-header {
+  grid-column: 2; grid-row: 1; position: static; border-bottom: none;
+  background: transparent; backdrop-filter: none;
+}
+html[data-orbit-native] .orbit-workspace .header-brand,
+html[data-orbit-native] .orbit-workspace #logout-btn { display: none; }
+html[data-orbit-native] .orbit-workspace .workspace-nav { grid-column: 1; grid-row: 1 / 3; }
+html[data-orbit-native] .orbit-workspace .workspace-content { grid-column: 2; grid-row: 2; padding-top: 12px; }
+html[data-orbit-native] .workspace-nav::before {
+  content: 'OrbitRun'; display: block; font-size: 1rem; font-weight: 700;
+  padding: 0 12px 20px; letter-spacing: -.025em; color: var(--text-primary);
+}
+.orbit-workspace .agent-row {
+  border: 0; border-bottom: 1px solid var(--work-line); border-radius: 0; margin: 0;
+  padding: 11px 8px; background: transparent; grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr) minmax(0,1fr);
+}
+.orbit-workspace .agent-row:first-child { border-top: 1px solid var(--work-line); }
+.orbit-workspace .agent-row small { overflow-wrap: anywhere; }
+@media (max-width: 780px) {
+  html[data-orbit-native] .orbit-workspace > .app-header { grid-column: 1; grid-row: 1; }
+  html[data-orbit-native] .orbit-workspace .workspace-nav { grid-row: 2; }
+  html[data-orbit-native] .orbit-workspace .workspace-nav::before { display: none; }
+  html[data-orbit-native] .orbit-workspace .workspace-content { grid-column: 1; grid-row: 3; }
+}

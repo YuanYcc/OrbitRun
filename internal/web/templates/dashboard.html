@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="app" data-poll-interval="{{.PollIntervalSec}}">
+<div class="app orbit-workspace" data-orbit-view="agents" data-poll-interval="{{.PollIntervalSec}}">
     <header class="app-header">
         <a href="#" class="header-brand" id="scroll-top" aria-label="Scroll to top">
             <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -14,7 +14,7 @@
              destination, comes last. Options are links: deep links, new tabs
              and back/forward all work. The data-provider order is the server
              order (the first one is the default page). */}}
-        <nav class="provider-nav" id="provider-nav" aria-label="Providers" data-default-provider="{{index .Providers 0}}">
+        <nav class="provider-nav" id="provider-nav" aria-label="Providers" data-i18n-aria="workspace.providers" data-default-provider="{{index .Providers 0}}">
             <div class="provider-switcher" id="provider-switcher">
                 {{$current := ""}}{{range .Providers}}{{if and (eq . $.CurrentProvider) (ne . "both")}}{{$current = .}}{{end}}{{end}}
                 <button type="button" class="provider-switcher-trigger{{if $current}} has-current{{end}}" id="provider-switcher-trigger"
@@ -23,13 +23,13 @@
                     <img class="provider-tab-icon" src="{{$.BasePath}}/static/icons/{{$iconFile}}.svg" width="14" height="14" alt="" decoding="async" aria-hidden="true">
                     <span class="provider-switcher-label">{{$label := index $.ProviderLabels $current}}{{if $label}}{{$label}}{{else}}{{$current}}{{end}}</span>
                     {{else}}
-                    <span class="provider-switcher-label">Providers</span>
+                    <span class="provider-switcher-label" data-i18n="workspace.providers">Providers</span>
                     {{end}}
                     <svg class="provider-switcher-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </button>
                 <div class="provider-switcher-panel" id="provider-switcher-panel" role="dialog" aria-label="Switch provider" hidden>
                     <input type="search" class="provider-switcher-search" id="provider-switcher-search" placeholder="Search providers"
-                           aria-label="Search providers" aria-controls="provider-tabs" autocomplete="off" spellcheck="false">
+                           data-i18n-aria="workspace.search" data-i18n-placeholder="workspace.search" aria-label="Search providers" aria-controls="provider-tabs" autocomplete="off" spellcheck="false">
                     <div class="provider-tabs" id="provider-tabs" role="listbox" aria-label="Providers">
                         {{range .Providers}}{{if ne . "both"}}
                         {{$iconFile := .}}{{if eq . "codex"}}{{$iconFile = "openai"}}{{end}}
@@ -41,7 +41,7 @@
                         </a>
                         {{end}}{{end}}
                     </div>
-                    <p class="provider-switcher-empty" id="provider-switcher-empty" hidden>No provider matches.</p>
+                    <p class="provider-switcher-empty" id="provider-switcher-empty" data-i18n="workspace.noProviders" hidden>No provider matches.</p>
                 </div>
             </div>
             {{template "header-accounts" .}}
@@ -61,7 +61,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
             <div class="header-meta">
-                <span class="last-updated" id="last-updated" title="">Updated --:--:--</span>
+                <span class="last-updated" id="last-updated" title="">—</span>
                 <span class="status-indicator" id="status-dot" aria-label="Connection status"></span>
             </div>
         </div>
@@ -124,7 +124,16 @@
         </div>
     </header>
 
-    <section class="v1-strip" id="v1-strip" aria-live="polite">
+    <nav class="workspace-nav" aria-label="Workspace" data-i18n-aria="workspace.label">
+        <span class="workspace-nav-caption" data-i18n="workspace.label">Workspace</span>
+        <button type="button" data-orbit-page="agents" aria-current="page"><span aria-hidden="true">◎</span><span data-i18n="workspace.agents">Agents</span></button>
+        <button type="button" data-orbit-page="quota"><span aria-hidden="true">◷</span><span data-i18n="workspace.quota">Usage</span></button>
+        <button type="button" data-orbit-page="handoff"><span aria-hidden="true">⇄</span><span data-i18n="workspace.handoff">Handoff</span></button>
+        <button type="button" data-orbit-page="queue"><span aria-hidden="true">≡</span><span data-i18n="workspace.queue">Scheduling</span></button>
+        <a href="{{.BasePath}}/settings"><span aria-hidden="true">⚙</span><span data-i18n="nav.settings">Settings</span></a>
+    </nav>
+    <main id="main-content" class="main-content workspace-content" tabindex="-1">
+    <section class="v1-strip" id="v1-strip" data-orbit-panel="quota" aria-live="polite">
         <p class="v1-kicker" data-i18n="quota.kicker">Quota window</p>
         <p class="v1-line" id="v1-reset" data-i18n="quota.resetChecking">Reset: checking local history…</p>
         <p class="v1-line" id="v1-verdict" data-i18n="quota.verdictChecking">Will it last: checking local history…</p>
@@ -135,7 +144,7 @@
         <p class="v1-meta" id="v1-refresh-note"></p>
     </section>
 
-    <section class="agent-monitor" id="agent-monitor" aria-labelledby="agent-monitor-title">
+    <section class="agent-monitor" id="agent-monitor" data-orbit-panel="agents" aria-labelledby="agent-monitor-title">
         <p class="v1-kicker" data-i18n="agents.kicker">Agents</p>
         <h2 id="agent-monitor-title" data-i18n="agents.compareTitle">Compare agent quotas</h2>
         <p class="v1-meta" data-i18n="agents.compareNote">Compare recorded headroom, not task size or speed. Each agent has its own quota window.</p>
@@ -147,7 +156,7 @@
         <div id="agent-list"></div>
     </section>
 
-    {{if .Experimental}}<section class="setup-board glass-surface" id="setup-board" hidden>
+    {{if .Experimental}}<section class="setup-board glass-surface" id="setup-board" data-orbit-panel="quota" hidden>
         <p class="v1-kicker" data-i18n="setup.kicker">First run</p>
         <h2 data-i18n="setup.title">Set up this dashboard</h2>
         <p class="v1-meta" id="setup-note" data-i18n="setup.note">Bind address, port, and poll interval are saved for the next start. API keys stay in Settings, under Providers.</p>
@@ -165,13 +174,11 @@
         </form>
     </section>{{end}}
 
-    <main id="main-content" class="main-content">
-        <details id="handoff-workbench" class="handoff-workbench">
-            <summary>
+    <section id="handoff-workbench" class="handoff-workbench" data-orbit-panel="handoff">
+            <header class="workspace-section-title">
                 <span><span class="handoff-kicker" data-i18n="handoff.kicker">CONTINUITY</span>
                     <strong data-i18n="handoff.title">Hand off to another agent</strong></span>
-                <span class="handoff-open" aria-hidden="true">↗</span>
-            </summary>
+            </header>
             <div class="handoff-intro" data-i18n="handoff.note">Choose what to carry forward. Notes stay in this page until you copy them; nothing is sent to another tool automatically.</div>
             <div class="handoff-grid">
                 <div class="handoff-edit">
@@ -191,8 +198,9 @@
                     <p role="status" id="handoff-status"></p>
                 </div>
             </div>
-        </details>
+        </section>
 
+        <section class="workspace-queue" data-orbit-panel="queue">
         {{if .Experimental}}<section class="queue-board glass-surface" id="queue-board">
             <p class="v1-kicker" data-i18n="queue.kicker">Projects</p>
             <h2 data-i18n="queue.title">Reserved budgets</h2>
@@ -206,7 +214,11 @@
                 <button type="submit" data-i18n="queue.add">Add to queue</button>
             </form>
             <div id="queue-list"></div>
-        </section>{{end}}
+        </section>{{else}}
+        <h2 data-i18n="workspace.queue">Scheduling</h2>
+        <p data-i18n="workspace.queueOff">Budget scheduling is experimental and disabled in this build. No tasks are dispatched here.</p>
+        {{end}}</section>
+        <section class="workspace-reports" data-orbit-panel="quota">
         {{/* The page title is in the header already (the provider switcher);
              it stays here for screen readers only. */}}
         <div class="welcome-banner">
@@ -583,24 +595,24 @@
                     <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 2v20M2 12h20"/>
                     </svg>
-                    Ingest Health
+                    <span data-i18n="ingest.health">Ingest Health</span>
                 </h3>
             </header>
             <div class="api-integrations-health-summary" id="api-integrations-health-summary">
-                <p class="insight-text">Loading API integrations health...</p>
+                <p class="insight-text"><span data-i18n="ingest.loading">Loading API integrations health...</span></p>
             </div>
             <div class="api-integrations-health-alerts" id="api-integrations-health-alerts"></div>
             <div class="table-wrapper">
                 <table class="data-table" id="api-integrations-health-table">
                     <thead>
                         <tr>
-                            <th>Source File</th>
-                            <th>File Size</th>
-                            <th>Last Event</th>
+                            <th><span data-i18n="ingest.file">Source File</span></th>
+                            <th><span data-i18n="ingest.size">File Size</span></th>
+                            <th><span data-i18n="ingest.event">Last Event</span></th>
                         </tr>
                     </thead>
                     <tbody id="api-integrations-health-tbody">
-                        <tr><td colspan="3" class="empty-state">No API integration ingest state yet.</td></tr>
+                        <tr><td colspan="3" class="empty-state"><span data-i18n="ingest.empty">No API integration ingest state yet.</span></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -613,36 +625,36 @@
                         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
                     </svg>
-                    Setup Guide
+                    <span data-i18n="ingest.guide">Setup Guide</span>
                 </h3>
             </header>
             <div class="provider-insights-box">
                 <div class="insights-cards">
                     <article class="insight-card severity-info expanded">
                         <div class="insight-card-header">
-                            <span class="insight-card-title">How Custom API Integrations Work</span>
-                            <span class="insight-card-values"><span class="insight-card-metric">JSONL + Tail</span></span>
+                            <span class="insight-card-title"><span data-i18n="ingest.how">How Custom API Integrations Work</span></span>
+                            <span class="insight-card-values"><span class="insight-card-metric"><span data-i18n="ingest.format">JSONL + Tail</span></span></span>
                         </div>
                         <div class="insight-card-detail" style="max-height:none;opacity:1;margin-top:8px;padding-top:8px;">
-                            <div class="insight-card-desc">Your script makes a normal provider API call, extracts usage from the response, and appends one normalized JSON line into <code>~/.onwatch/api-integrations/</code>.<br> onWatch tails those files and stores the telemetry in SQLite.</div>
+                            <div class="insight-card-desc"><span data-i18n="ingest.explain">After an API call, your wrapper extracts usage and writes one JSON line to the integration directory. OrbitRun imports those events into its local database.</span></div>
                         </div>
                     </article>
                     <article class="insight-card severity-info expanded">
                         <div class="insight-card-header">
-                            <span class="insight-card-title">Quick Start</span>
-                            <span class="insight-card-values"><span class="insight-card-metric">4 Steps</span></span>
+                            <span class="insight-card-title"><span data-i18n="ingest.start">Quick Start</span></span>
+                            <span class="insight-card-values"><span class="insight-card-metric"><span data-i18n="ingest.steps">4 Steps</span></span></span>
                         </div>
                         <div class="insight-card-detail" style="max-height:none;opacity:1;margin-top:8px;padding-top:8px;">
-                            <div class="insight-card-desc">1. Add a wrapper function around your API call. <br> 2. Write events into <code>~/.onwatch/api-integrations/</code>.<br> 3. Keep onWatch running.<br> 4. Verify ingestion in the health panel and the chart above.</div>
+                            <div class="insight-card-desc"><ol class="ingest-steps"><li data-i18n="ingest.step1">Wrap your API call.</li><li data-i18n="ingest.step2">Write events into the integration directory.</li><li data-i18n="ingest.step3">Leave OrbitRun running.</li><li data-i18n="ingest.step4">Check ingest health and the chart above.</li></ol></div>
                         </div>
                     </article>
                     <article class="insight-card severity-info expanded">
                         <div class="insight-card-header">
-                            <span class="insight-card-title">Reference Paths</span>
-                            <span class="insight-card-values"><span class="insight-card-metric">Docs</span></span>
+                            <span class="insight-card-title"><span data-i18n="ingest.reference">Reference Paths</span></span>
+                            <span class="insight-card-values"><span class="insight-card-metric"><span data-i18n="ingest.docs">Docs</span></span></span>
                         </div>
                         <div class="insight-card-detail" style="max-height:none;opacity:1;margin-top:8px;padding-top:8px;">
-                            <div class="insight-card-desc">Setup doc: <code>docs/API_INTEGRATIONS_SETUP.md</code>.<br> Wrapper found in: <code>examples/api_integrations/</code>.<br> Supported .py examples include:<br>Anthropic, OpenAI, Mistral, OpenRouter, and Gemini.</div>
+                            <div class="insight-card-desc"><span data-i18n="ingest.docPath">Setup guide:</span> <code>docs/API_INTEGRATIONS_SETUP.md</code><br><span data-i18n="ingest.examplePath">Python examples:</span> <code>examples/api_integrations/</code><br>Anthropic · OpenAI · Mistral · OpenRouter · Gemini</div>
                         </div>
                     </article>
                 </div>
@@ -859,6 +871,7 @@
             </div>
         </section>
         {{end}}
+        </section>
     </main>
 
     <footer class="app-footer">

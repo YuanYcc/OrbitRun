@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{{.BasePath}}/static/style.css?v={{assetVersion "style.css"}}">
     <link rel="stylesheet" href="{{.BasePath}}/static/mistral-recovery.css?v={{mistralRecoveryVersion}}">
     <link rel="stylesheet" href="{{.BasePath}}/static/handoff.css?v={{assetVersion "handoff.css"}}">
+    <link rel="stylesheet" href="{{.BasePath}}/static/workspace.css?v={{assetVersion "workspace.css"}}">
     <script src="{{.BasePath}}/static/theme-init.js?v={{assetVersion "theme-init.js"}}"></script>
 </head>
 <body>
@@ -70,5 +71,6 @@
     <script src="{{.BasePath}}/static/v1.js?v={{assetVersion "v1.js"}}" defer></script>
     {{if ne .Title "Login"}}<script src="{{.BasePath}}/static/appearance.js?v={{assetVersion "appearance.js"}}" defer></script>{{end}}
     <script src="{{.BasePath}}/static/handoff.js?v={{assetVersion "handoff.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/workspace.js?v={{assetVersion "workspace.js"}}" defer></script>
 </body>
 </html>

@@ -1,0 +1,179 @@
+//go:build windows && orbitdesktop
+
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"time"
+	"unsafe"
+
+	webview "github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
+)
+
+var desktopUser32 = windows.NewLazySystemDLL("user32.dll")
+
+func launchDesktopIfBuilt() bool {
+	if err := runDesktopWindow(); err != nil {
+		desktopMessage(err.Error())
+	}
+	return true
+}
+
+func desktopMessage(message string) {
+	title, _ := windows.UTF16PtrFromString("OrbitRun")
+	body, _ := windows.UTF16PtrFromString(message)
+	_, _, _ = desktopUser32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), 0x10)
+	runtime.KeepAlive(body)
+	runtime.KeepAlive(title)
+}
+
+func runDesktopWindow() error {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
+	name, _ := windows.UTF16PtrFromString(`Local\OrbitRun.Desktop.Preview`)
+	mutex, err := windows.CreateMutex(nil, false, name)
+	if mutex != 0 {
+		defer windows.CloseHandle(mutex)
+	}
+	if errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
+		class, _ := windows.UTF16PtrFromString("webview")
+		title, _ := windows.UTF16PtrFromString("OrbitRun")
+		hwnd, _, _ := desktopUser32.NewProc("FindWindowW").Call(uintptr(unsafe.Pointer(class)), uintptr(unsafe.Pointer(title)))
+		runtime.KeepAlive(class)
+		runtime.KeepAlive(title)
+		if hwnd != 0 {
+			_, _, _ = desktopUser32.NewProc("ShowWindow").Call(hwnd, 9) // SW_RESTORE
+			_, _, _ = desktopUser32.NewProc("SetForegroundWindow").Call(hwnd)
+		}
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("Could not lock the OrbitRun desktop app: %w", err)
+	}
+	if v, err := webviewloader.GetInstalledVersion(); err != nil || v == "" {
+		return errors.New("Microsoft Edge WebView2 Runtime is missing. Install the official WebView2 Runtime, then reopen OrbitRun. No external browser was opened.")
+	}
+	local := os.Getenv("LOCALAPPDATA")
+	if local == "" || !filepath.IsAbs(local) {
+		return errors.New("Windows local app data folder was not found.")
+	}
+	root := filepath.Join(local, "OrbitRun", "DesktopPreview")
+	if err := os.MkdirAll(root, 0700); err != nil {
+		return err
+	}
+	instance, err := newDesktopInstance(root)
+	if err != nil {
+		return err
+	}
+	defer instance.listener.Close()
+	desktopRun = instance
+	done := make(chan struct{})
+	var backendErr error
+	go func() {
+		defer close(done)
+		backendErr = runWithCrashCapture()
+	}()
+	defer func() {
+		close(instance.stop)
+		select {
+		case <-done:
+		case <-time.After(6 * time.Second):
+		}
+	}()
+	base := "http://" + instance.listener.Addr().String()
+	if err := waitForDesktop(base, done); err != nil {
+		select {
+		case <-done:
+			if backendErr != nil {
+				return fmt.Errorf("The local dashboard could not start: %w", backendErr)
+			}
+		default:
+		}
+		return err
+	}
+	window := webview.NewWithOptions(webview.WebViewOptions{
+		DataPath: filepath.Join(root, "WebView2"), AutoFocus: true,
+		WindowOptions: webview.WindowOptions{Title: "OrbitRun", Width: 1100, Height: 760},
+	})
+	if window == nil {
+		return errors.New("OrbitRun could not initialize its WebView2 window.")
+	}
+	encodedBase, _ := json.Marshal(base)
+	// Do not load third-party links inside the local app. No host RPCs are bound.
+	window.Init(`(() => {
+		if (location.origin !== ` + string(encodedBase) + `) return;
+		document.documentElement.dataset.orbitNative = "windows";
+		function local(href) { try { return new URL(href, location.href).origin === location.origin; } catch { return false; } }
+		function guard(event) {
+			const link = event.target instanceof Element && event.target.closest('a[href]');
+			if (!link) return;
+			if (!local(link.href)) { event.preventDefault(); return; }
+			if (link.target || event.type === 'auxclick') { event.preventDefault(); if (event.type === 'click') location.assign(link.href); }
+		}
+		if (window.top !== window) return;
+		document.addEventListener('click', guard, true);
+		document.addEventListener('auxclick', guard, true);
+		window.open = (href) => { if (href && local(href)) location.assign(href); return null; };
+	})();`)
+	// Let Windows draw its real caption buttons, resize frame, and snap layout.
+	// Mica is available on supported Windows 11 builds; older systems keep
+	// their default caption instead of emulating unsupported chrome.
+	backdrop := int32(2)
+	_, _, _ = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute").Call(
+		uintptr(window.Window()), 38, uintptr(unsafe.Pointer(&backdrop)), unsafe.Sizeof(backdrop))
+	runtime.KeepAlive(&backdrop)
+	window.Navigate(base + "/_orbitrun/desktop/" + instance.ticket)
+	go func() {
+		select {
+		case <-done:
+			window.Destroy()
+		case <-instance.stop:
+		}
+	}()
+	window.Run()
+	select {
+	case <-done:
+		if backendErr != nil {
+			return fmt.Errorf("The local dashboard stopped: %w", backendErr)
+		}
+	default:
+	}
+	return nil
+}
+
+func waitForDesktop(base string, done <-chan struct{}) error {
+	client := &http.Client{Transport: &http.Transport{}, Timeout: time.Second}
+	defer client.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/v1/health", nil)
+		if resp, err := client.Do(req); err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
+		}
+		select {
+		case <-done:
+			return errors.New("The local OrbitRun dashboard stopped before it was ready.")
+		case <-ctx.Done():
+			return errors.New("The local OrbitRun dashboard did not start in time.")
+		case <-ticker.C:
+		}
+	}
+}

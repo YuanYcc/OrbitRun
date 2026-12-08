@@ -135,10 +135,15 @@
         <p class="v1-meta" id="v1-refresh-note"></p>
     </section>
 
-    <section class="agent-monitor" id="agent-monitor" aria-live="polite">
+    <section class="agent-monitor" id="agent-monitor" aria-labelledby="agent-monitor-title">
         <p class="v1-kicker" data-i18n="agents.kicker">Agents</p>
-        <h2 data-i18n="agents.title">Agent monitor</h2>
-        <p class="v1-meta" data-i18n="agents.note">Each row uses a stored quota from a tracker this program already runs. Missing data stays unknown. DeepSeek Harness is not listed.</p>
+        <h2 id="agent-monitor-title" data-i18n="agents.compareTitle">Compare agent quotas</h2>
+        <p class="v1-meta" data-i18n="agents.compareNote">Compare recorded headroom, not task size or speed. Each agent has its own quota window.</p>
+        <label class="agent-threshold" for="agent-min-remaining"><span data-i18n="agents.minRemaining">Minimum remaining (%)</span>
+            <input id="agent-min-remaining" type="number" min="0" max="100" step="any" inputmode="decimal" value="20" aria-describedby="agent-compare-help">
+        </label>
+        <p class="v1-meta" id="agent-compare-help" data-i18n="agents.freshness">Only snapshots from the last 15 minutes with a future reset are compared.</p>
+        <p class="agent-summary" id="agent-compare-summary" aria-live="polite"></p>
         <div id="agent-list"></div>
     </section>
 

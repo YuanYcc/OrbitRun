@@ -40,16 +40,31 @@ func (r StoreReader) history(provider string) (Window, error) {
 	if len(names) == 0 {
 		return Window{}, nil
 	}
-	points, err := r.DB.QuotaHistory(provider, names[0], -1, 50)
+	name := names[0]
+	for _, candidate := range names {
+		if candidate == "five_hour" {
+			name = candidate
+			break
+		}
+	}
+	points, err := r.DB.QuotaHistory(provider, name, -1, 50)
 	if err != nil {
 		if errors.Is(err, store.ErrHistoryUnsupported) {
 			return Window{}, nil
 		}
 		return Window{}, err
 	}
-	out := Window{Points: make([]Point, len(points))}
-	for i, p := range points {
-		out.Points[i] = Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown}
+	out := Window{Name: name}
+	if len(points) == 0 {
+		return out, nil
+	}
+	// Use only the account which produced the newest snapshot. Mixing
+	// accounts creates artificial changes in the estimated usage rate.
+	account := points[len(points)-1].AccountID
+	for _, p := range points {
+		if p.AccountID == account {
+			out.Points = append(out.Points, Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown})
+		}
 	}
 	return out, nil
 }
@@ -71,7 +86,7 @@ func (r StoreReader) antigravity() (Window, error) {
 		p.ResetsAt = *m.ResetTime
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: m.ModelID, Points: []Point{p}}, nil
 }
 
 func (r StoreReader) cursor() (Window, error) {
@@ -89,5 +104,5 @@ func (r StoreReader) cursor() (Window, error) {
 		p.ResetsAt = *q.ResetsAt
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: q.Name, Points: []Point{p}}, nil
 }

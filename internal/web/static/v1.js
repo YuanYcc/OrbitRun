@@ -60,38 +60,85 @@
           text('v1-refresh-note', reason);
         })
         .catch(function () { text('v1-refresh-note', 'refresh request failed'); })
-        .finally(function () { setTimeout(load, 400); setTimeout(load, 2000); });
+        .finally(function () { setTimeout(load, 400); setTimeout(function () { load(); agentLoad(); }, 2000); });
     });
   }
-  function agentLoad() {
+  var agentRows = null;
+  var agentLoadID = 0;
+  function agentTranslate(key, fallback, vars) {
+    var translated = window.slT ? window.slT(key, vars) : key;
+    if (translated !== key) return translated;
+    return Object.keys(vars || {}).reduce(function (out, name) {
+      return out.replace('{' + name + '}', vars[name]);
+    }, fallback);
+  }
+  function renderAgents() {
     var list = document.getElementById('agent-list');
-    if (!list) return;
-    var cost = document.getElementById('v1-task-cost');
-    var q = 'api/v1/agents';
-    if (cost && cost.value !== '') q += '?task_cost=' + encodeURIComponent(cost.value);
-    fetch(q, { headers: { 'X-Requested-With': 'soundingline' } })
+    var min = document.getElementById('agent-min-remaining');
+    if (!list || !min) return;
+    var cutoff = min.value === '' ? NaN : Number(min.value);
+    var validCutoff = Number.isFinite(cutoff) && cutoff >= 0 && cutoff <= 100;
+    if (!agentRows || !agentRows.length) {
+      list.textContent = '';
+      text('agent-compare-summary', agentTranslate('agents.noData', 'No quota data available.'));
+      return;
+    }
+    var matchCount = 0;
+    var knownCount = 0;
+    var html = '';
+    agentRows.forEach(function (row) {
+      var measured = Number.isFinite(row.remaining_percent) && row.remaining_percent >= 0 && row.remaining_percent <= 100;
+      var fresh = measured && Number.isFinite(row.age_seconds) && row.age_seconds >= 0 &&
+        row.age_seconds <= 900 && row.status === 'live' && Number.isFinite(row.seconds_remaining) && row.seconds_remaining >= 0;
+      var unknown = agentTranslate('agents.unknown', 'Unknown');
+      var bucket = !fresh || !validCutoff ? 'unknown' : row.remaining_percent >= cutoff ? 'enough' : 'below';
+      if (fresh && validCutoff) knownCount++;
+      if (bucket === 'enough') matchCount++;
+      var label = bucket === 'enough' ? agentTranslate('agents.enough', 'Meets threshold') :
+        bucket === 'below' ? agentTranslate('agents.below', 'Below threshold') : unknown;
+      var seen = row.last_updated ? new Date(row.last_updated) : null;
+      var timestamp = seen && Number.isFinite(seen.getTime()) ? seen.toLocaleString() : unknown;
+      var remaining = measured ? Number(row.remaining_percent.toFixed(2)) + '%' : unknown;
+      var reset = row.seconds_remaining == null ? unknown : formatSeconds(row.seconds_remaining);
+      html += '<div class="agent-row"><div><strong>' + escapeHTML(row.name) + '</strong>' +
+        '<small>' + escapeHTML(row.quota_window || unknown) + '</small></div><div><b>' + escapeHTML(remaining) +
+        '</b><small>' + escapeHTML(agentTranslate('agents.resetIn', 'Reset in {time}', {time: reset})) +
+        '</small></div><div><span class="agent-badge agent-badge-' + bucket + '">' + escapeHTML(label) +
+        '</span><small>' + escapeHTML(agentTranslate('agents.sampleTime', 'Recorded: {time}', {time: timestamp})) +
+        '</small></div></div>';
+    });
+    list.innerHTML = html;
+    text('agent-compare-summary', validCutoff ? agentTranslate('agents.summary',
+      '{matches} meet the threshold · {known} comparable · {unknown} unknown',
+      {matches: matchCount, known: knownCount, unknown: agentRows.length - knownCount}) :
+      agentTranslate('agents.thresholdError', 'Enter a percentage from 0 to 100.'));
+  }
+  function agentLoad() {
+    if (!document.getElementById('agent-list')) return;
+    var requestID = ++agentLoadID;
+    fetch('api/v1/agents', { headers: { 'X-Requested-With': 'soundingline' } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        var rows = data && data.agents ? data.agents : [];
-        if (!rows.length) { list.textContent = 'Agents: unknown'; return; }
-        var html = '';
-        rows.forEach(function (row) {
-          var pct = row.remaining_percent == null ? 'unknown' : Math.round(row.remaining_percent) + '%';
-          var reset = row.seconds_remaining == null ? 'unknown' : formatSeconds(row.seconds_remaining);
-          var updated = row.last_updated || 'unknown';
-          html += '<p>' + escapeHTML(row.name) + ' — ' + escapeHTML(row.status) +
-            ' — ' + pct + ' — ' + reset + ' — ' + escapeHTML(updated) +
-            ' — ' + escapeHTML(row.verdict || 'unknown') + '</p>';
-        });
-        list.innerHTML = html;
+        if (requestID !== agentLoadID) return;
+        agentRows = data && Array.isArray(data.agents) ? data.agents : null;
+        renderAgents();
       })
-      .catch(function () { list.textContent = 'Agents: unknown'; });
+      .catch(function () {
+        if (requestID !== agentLoadID) return;
+        agentRows = null;
+        renderAgents();
+      });
+  }
+  var agentMin = document.getElementById('agent-min-remaining');
+  if (agentMin) {
+    agentMin.addEventListener('input', renderAgents);
+    window.addEventListener('orbitrun:language', renderAgents);
   }
   if (document.getElementById('v1-strip')) {
     load();
     hookRefresh();
     var cost = document.getElementById('v1-task-cost');
-    if (cost) cost.addEventListener('change', function () { load(); agentLoad(); });
+    if (cost) cost.addEventListener('change', load);
     setInterval(function () { load(); agentLoad(); }, 30000);
   }
   if (document.getElementById('agent-list')) agentLoad();

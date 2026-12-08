@@ -1,6 +1,6 @@
 # OrbitRun
 
-[English](README.md) · [下载](https://github.com/mianbaodami-codeee/OrbitRun/releases) · [更新日志](CHANGELOG.md) · [文档](docs/README.md)
+[English](README.md) · [下载](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0) · [更新日志](CHANGELOG.md) · [文档](docs/README.md)
 
 **管理你已经在用的编程 Agent。** OrbitRun 把 Codex、Claude Code、Antigravity 等工具的额度记录、重置时间和使用历史汇总到本地面板，不替代这些官方工具。
 
@@ -8,21 +8,25 @@ OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https:/
 
 ## 下载与启动
 
-在 [GitHub Releases](https://github.com/mianbaodami-codeee/OrbitRun/releases) 区分正式版和桌面测试版。**v1.0.0** 是 OrbitRun 开始独立编号后的首个发行版，在 GitHub 上标为预发行版，不替换正式分支。同一个 Release 按 **Windows** 和 **Linux** 分开列下载。请选择符合系统和架构的应用压缩包，GitHub 自动生成的 “Source code” 是源码，不是安装包。
+[v1.3.0](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0) 是桌面预发行版，与 `main` 的源码线分开。GitHub 自动生成的 “Source code” 是源码，不是客户端。
 
-| 平台 | 启动方式 |
+| 下载 | 怎么用 |
 | --- | --- |
-| Windows x64 | 解压后打开 `OrbitRun.exe`。桌面窗口需要 Microsoft Edge WebView2 Runtime。 |
-| Linux x64 | 解压后在图形会话中运行包内程序。Ubuntu 24.04 如缺运行库，可安装 GTK 3 和 WebKitGTK 4.1：`sudo apt install libgtk-3-0t64 libwebkit2gtk-4.1-0`。 |
+| [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Windows-x64.zip) | 解压后运行 `OrbitRun.exe`，需要 WebView2 Runtime。 |
+| [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Linux-x64.tar.gz) | 解压后运行 `OrbitRun`，需要 GTK 3 和 WebKitGTK 4.1；桌面浮窗需要 X11。 |
+| [Pet 素材](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Pet-Starter.zip) | 两端通用的机器人入门包，不是客户端。解压后在「设置 → 桌宠 → 打开桌面桌宠」选择 `.opet`。 |
 
-两套构建来自同一源码提交。各平台的功能差异和验证范围见[更新日志](CHANGELOG.md)；交叉编译通过不代表已在实体桌面运行。包内不带动画审片视频或第三方动作数据。
+[更新日志与验证范围](https://github.com/YuanYcc/OrbitRun/blob/ce20cb7a38526d6102106cf497c84f6a495a8515/docs/RELEASE-v1.3.0.md) · [Pet 使用说明](https://github.com/YuanYcc/OrbitRun/tree/preview/desktop-v1.3.0/Pet) · [客户端 SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/SHA256SUMS) · [Pet SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/Pet-SHA256SUMS)
+
+两个客户端由同一源码提交构建。Linux X11 桌宠已在图形会话测试；Windows 构建和自动测试通过，桌面窗口和多屏还没实机验收。
 
 ## 主要功能
 
 - **看额度和重置窗口。** 百分比仅对应各服务自己的窗口，不是可直接横比的 Token 余额，也不保证任务跑得完。过期或缺失数据不会算作可用额度。[支持的 Agent 与数据源](docs/agents.md)。
 - **把选中的上下文交接到指定模型。** 可本地导出；发送到配置好的服务之前可审阅并确认，调用服务需要凭据且可能产生费用。[模型交接说明](docs/integrations/MODEL-HANDOFF.md)。
 - **手动接入 DeepSeek Harness。** 本地 Token 用量和可选的账户余额是两项独立数据；未配置或不受支持的字段显示为未知。[接入说明](docs/integrations/deepseek-harness/README.md)。
-- **按需自定义外观。** 在**设置 → 桌宠动画**导入兼容的本机 `.opet` 包（含透明精灵图集），再播放或暂停。动画只在面板里预览，不是操作系统浮窗；不附带角色素材。Windows 另有浮窗功能，但只显示用户自己选的静态图。[Windows 图片桌宠](docs/integrations/DESKTOP-PETS.md)。
+- **让桌宠走上系统桌面。** 在「设置 → 桌宠 → 打开桌面桌宠」选择本机 `.opet`；应用内预览是另一个入口。公开 Pet 入门包仅包含项目机器人的演示素材。
+- **本地用量和现金余额分开看。** DSH 不必在 PATH 上才能检测，本机 Token 统计需主动开启。已配置的官方 DeepSeek 和 Kimi API 钱包可读现金和赠额；MiniMax 现金需手动记录，与 Token Plan 分开。
 
 面板的本地数据留在设备上；启用的适配器可访问对应服务。模型交接前请检查发送内容，不要把账号密钥提交到 Git。
 
@@ -46,6 +50,7 @@ Windows 原生预览的构建命令是 `go build -tags orbitdesktop -ldflags="-H
 | [`cmd/onwatch/`](cmd/onwatch) | 命令行、面板和桌面入口 |
 | [`internal/`](internal) | 服务集成、额度数据、模型交接与界面 |
 | [`docs/`](docs) | 用户文档、接入方式和维护记录 |
+| [`Pet/`](Pet) | 两端通用的 Pet 入门素材与用法 |
 | [`tests/`](tests)、[`scripts/`](scripts) | 测试与构建工具 |
 | [`android/`](android)、[`extensions/`](extensions)、[`gnome-extension/`](gnome-extension) | 伴侣端和扩展源码，不在本次发包范围内 |
 

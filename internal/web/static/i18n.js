@@ -5,7 +5,7 @@
   function saved() {
     try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; }
   }
-  // Shipped catalogs are en and zh-CN. Any other tag, including zh-TW and ja, is not a match.
+  // Match the four shipped catalogs; unrecognized tags fall back to English.
   function matchLocale(tag) {
     var t = String(tag || '').toLowerCase().replace(/_/g, '-');
     var dot = t.indexOf('.');
@@ -65,7 +65,8 @@
   };
   window.slLang = detect;
   function load(lang) {
-    return fetch('static/i18n/' + lang + '.json', { headers: { 'X-Requested-With': 'soundingline' } })
+    var base = document.querySelector('meta[name=base-path]');
+    return fetch((base ? base.content : '') + '/static/i18n/' + lang + '.json', { headers: { 'X-Requested-With': 'soundingline' } })
       .then(function (res) { return res.ok ? res.json() : {}; })
       .then(function (table) { fill(lang, table); });
   }

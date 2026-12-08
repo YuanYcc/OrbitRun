@@ -7602,6 +7602,12 @@
     </article>`;
     }).join("");
   }
+  function ingestLabel(key, fallback) {
+    const id = "ingest." + key;
+    const value = window.slT ? window.slT(id) : id;
+    return escapeHTML(value === id ? fallback : value);
+  }
+  window.addEventListener("orbitrun:language", renderAPIIntegrationsHealth);
   function renderAPIIntegrationsHealth() {
     const summaryEl = document.getElementById("api-integrations-health-summary");
     const alertsEl = document.getElementById("api-integrations-health-alerts");
@@ -7609,20 +7615,20 @@
     if (!summaryEl || !alertsEl || !tbody) return;
     const health = State.apiIntegrationsHealth;
     if (!health) {
-      summaryEl.innerHTML = '<p class="insight-text">Loading API integrations health...</p>';
+      summaryEl.innerHTML = `<p class="insight-text">${ingestLabel("loading","Loading API integration status…")}</p>`;
       alertsEl.innerHTML = "";
-      tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No API integration ingest state yet.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
       return;
     }
     const statusMeta = getAPIIntegrationsStatusMeta(health);
     summaryEl.innerHTML = `
     <div class="api-integrations-health-grid">
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Status: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Tracked Files: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Alerts: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
+      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status","Status")}: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("tracked","Tracked files")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
+      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("alerts","Alerts")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
     </div>
     <div class="api-integrations-health-copy">
-      <p><strong>Rotating files:</strong> Move or rename the active <code>.jsonl</code> file, then let your script create a new one. That starts a fresh source log for new events. Historical charts remain in the database until you clear or replace the stored onWatch data.</p>
+      <p>${ingestLabel("rotate","Rename the active JSONL file and let your script create a new one. Existing charts keep their historical data.")}</p>
     </div>
   `;
     const alerts = Array.isArray(health.alerts) ? health.alerts : [];
@@ -7636,7 +7642,7 @@
     `).join("") : "";
     const files = Array.isArray(health.files) ? health.files : [];
     if (files.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No API integration ingest state yet.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = files.map((file) => `

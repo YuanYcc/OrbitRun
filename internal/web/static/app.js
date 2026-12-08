@@ -2569,7 +2569,8 @@
     return Object.prototype.hasOwnProperty.call(balanceProviderFields, provider);
   }
   function formatBalanceAmount(value, currency) {
-    const amount = Number(value || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if(typeof value!=="number" || !Number.isFinite(value)) return window.slT?.("agents.unknown") || "Unknown";
+    const amount = value.toLocaleString(window.slLang?.() || "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     if (currency === "USD") return "$" + amount;
     if (currency === "CNY") return "\xA5" + amount;
     return currency ? `${amount} ${currency}` : amount;
@@ -7381,17 +7382,17 @@
   function renderProviderKPIHTML(quotas, provider) {
     if (provider === "zenmux") return zenmuxCardsHTML(quotas);
     if (!Array.isArray(quotas) || quotas.length === 0) {
-      return '<p class="insight-text">No KPI data available yet.</p>';
+      return '<p class="insight-text">' + escapeHTML(orbitCopy('copy.e980b5d739d3ec','No KPI data available yet.')) + '</p>';
     }
     return quotas.map((quota, index) => {
       const utilizationUnknown = provider === "ollama" && ollamaUtilizationUnknown(quota);
       const percent = utilizationUnknown ? 0 : Number(quota.cardPercent ?? 0);
       const status = utilizationUnknown ? "unknown" : quota.status || "healthy";
       const statusCfg = utilizationUnknown ? ollamaUnknownStatus : statusConfig[status] || statusConfig.healthy;
-      const displayName = quota.displayName || quota.name || "Quota";
-      const label = quota.cardLabel || "Utilization";
+      const displayName = quota.displayName || quota.name || orbitCopy("copy.6c105cae1a2071","Quota");
+      const label = quota.cardLabel || orbitCopy("copy.dee34f535f3e90","Utilization");
       const subtitle = quota.subtitle || minimaxSharedSubtitle(quota.sharedModels);
-      const usageFraction = provider === "ollama" ? ollamaCardLabel(quota) : provider === "mistral" ? quota.percentOnly ? "Allowance amount unavailable" : mistralMoney(quota.used, quota.currency) + " / " + mistralMoney(quota.limit, quota.currency) : Number.isFinite(Number(quota.used)) && Number.isFinite(Number(quota.total)) && Number(quota.total) > 0 ? `${formatNumber(quota.used)} / ${formatNumber(quota.total)}` : label;
+      const usageFraction = provider === "ollama" ? ollamaCardLabel(quota) : provider === "mistral" ? quota.percentOnly ? orbitCopy("copy.ca026e0f8650a9","Allowance amount unavailable") : mistralMoney(quota.used, quota.currency) + " / " + mistralMoney(quota.limit, quota.currency) : Number.isFinite(Number(quota.used)) && Number.isFinite(Number(quota.total)) && Number(quota.total) > 0 ? `${formatNumber(quota.used)} / ${formatNumber(quota.total)}` : label;
       const icon = anthropicQuotaIcons[quota.name] || quotaIcons[quota.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
       const resetText = quota.resetsAt ? formatResetTime(quota.resetsAt) : "";
       const resetAttr = quota.resetsAt ? ` data-reset-at="${escapeHTML(quota.resetsAt)}"` : "";
@@ -7422,7 +7423,7 @@
       <footer class="card-footer">
         <span class="status-badge" data-status="${status}">
           <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>
-          ${escapeHTML(statusCfg.label)}
+          ${escapeHTML(orbitCopy(({healthy:"copy.7f1e323b6272c6", warning:"copy.e981ddae45d8f4", critical:"copy.427dd2969bd140", unknown:"copy.b764cdc0eab713"})[status],statusCfg.label))}
         </span>
         <span class="reset-time"${resetAttr}>${escapeHTML(resetText)}</span>
         ${quota.timeUntilResetSeconds > 0 ? `<span class="kpi-resets-in">resets in ${escapeHTML(countdown)}</span>` : ""}
@@ -11361,6 +11362,17 @@
     return row;
   }
   var providerSettingsConfig = {
+    moonshot: {
+      title: "Kimi / Moonshot API", desc: "API 预付钱包，不是 Kimi Code 的订阅额度。保存后重启客户端。",
+      fields: [
+        {id:"region",label:"API 地区",type:"select",options:[{value:"",text:"保留当前设置"},{value:"cn",text:"国内站 (CNY)"},{value:"global",text:"国际站 (USD)"}],default:""},
+        {id:"api_key",label:"API Key",type:"password",placeholder:"未配置",hint:"更改地区时要输入对应站点的新 API Key。",sensitive:true}
+      ]
+    },
+    deepseek: {
+      title: "DeepSeek API", desc: "读取 API 钱包，不读取 DeepSeek Harness 登录凭据。保存后重启客户端。",
+      fields: [{id:"api_key",label:"API Key",type:"password",placeholder:"未配置",sensitive:true}]
+    },
     anthropic: {
       title: "Anthropic",
       desc: "Configure how onWatch collects Anthropic usage data. Changes take effect after daemon restart.",
@@ -12379,7 +12391,12 @@
       }
     });
   }
+  function orbitCopy(key, original) {
+    return window.slT ? window.slT(key, undefined, original) : original;
+  }
+  const settingsCopyKeys = {"Configure your mail server to enable email notifications.":"copy.007c12d83c59d1","Auto prefers STARTTLS when available and falls back to implicit TLS when the server expects encryption from the start. Use None only for plaintext SMTP.":"copy.8e573772dca001","Choose how to receive quota alerts.":"copy.0b65187558fbe5","Checking browser support...":"copy.d027fbc4176f4d","onWatch POSTs a JSON payload to this URL. Credentials are never included in the payload.":"copy.3e91059a9bf8be","http or https. Local and private addresses are allowed for self-hosted services.":"copy.c0a43099b02a39","Stored encrypted. Leave blank to keep the saved token.":"copy.5476f4c6eadd63","Total budget across all retries.":"copy.c4fc538606912b","Applied to timeouts, 429, and 5xx only.":"copy.0e0316b7f57193","Save your settings before testing - the test uses the saved configuration.":"copy.5e6b978a66eb01","Default thresholds that apply to all quotas unless overridden.":"copy.2c1218ee643b86","By default each quota alerts once per cycle. Enable repeats to keep being alerted while a quota stays over its threshold.":"copy.fb4f4ce19c404e","Minimum gap between repeats for the same quota and level.":"copy.251a5b1f9e07a6","Override global thresholds for specific quotas.":"copy.a8259443b3bffc","Control the macOS menubar companion, its default view, thresholds, and provider ordering.":"copy.59b0604140b330","Starts the macOS menubar companion after the local dashboard server is ready.":"copy.72957bf28631d2","Drag providers to choose their order inside the menubar companion. Use Show/Hide to control menubar-only visibility, which is saved in preferences and persists after restart. Codex accounts appear as separate providers when multiple accounts exist.":"copy.d4b1e36671f052","Control how onWatch interacts with coding-harness OAuth tokens on disk (Claude Code, Kimi Code, Codex, etc.).":"copy.d9d35dbf027475","When enabled, onWatch may refresh OAuth tokens and write them back to harness credential files. Turn off if your CLI sessions keep expiring while onWatch is running.":"copy.7fa21a1f3de19c","Choose whether quota cards show how much you've used or how much is left. Per-provider settings (e.g. Codex) override this global default.":"copy.fbb3f9cf03f6fc","Applies to all providers unless overridden in the per-provider settings.":"copy.f5ba619309b12a","Choose how compact the dashboard cards appear.":"copy.5d11e3c34785a0","Change the dashboard login password.":"copy.729369a8574235","Loading provider cards...":"copy.30b1b664c00dc2","Loading account usage...":"copy.c7ddaa8699489d","Loading statistics...":"copy.ff08a9dbaee216","Loading insights...":"copy.2d7eb6ab7689d4","No sessions recorded yet.":"copy.b3bb05e80ae5ab","Loading...":"copy.47d2a515ef2f05","No KPI data available yet.":"copy.e980b5d739d3ec","Settings saved.":"copy.ae493e21cd4341","Settings saved. Restart daemon to apply changes.":"copy.46c79822ff0c7b","Settings saved. Changes apply automatically - no restart needed.":"copy.ffa3c8afe798de","Settings saved successfully. Reload the dashboard to apply tab order and names.":"copy.a2421cd69df80b","Failed to save settings.":"copy.00953e8648b386","Invalid settings.":"copy.bb021fe041b76c","Warning threshold must be less than critical threshold.":"copy.8cfe61cb7b6fd6","Menubar warning threshold must be less than critical threshold.":"copy.adf01f345e0c27","Network error. Please try again.":"copy.9ff8cfaf7d9431","Please fill in all password fields.":"copy.32b56015fcb915","New passwords do not match.":"copy.653fbc4155186e","New password must be at least 6 characters.":"copy.97a2b24bbff490","Failed to update password.":"copy.0e9fb9b5d3e1b3","Password updated! Redirecting to login...":"copy.72988600457010","Network error.":"copy.1bd8a2e6222008","Test email sent.":"copy.20df9c622b7caa","Test failed.":"copy.4efa69eb91abb3"};
   function showSettingsFeedback(el, msg, type) {
+    if (settingsCopyKeys[msg]) msg = orbitCopy(settingsCopyKeys[msg], msg);
     if (!el) return;
     el.textContent = msg;
     el.className = "settings-feedback " + type;

@@ -7,6 +7,7 @@ import (
 
 	"errors"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/api"
 	"github.com/onllm-dev/onwatch/v2/internal/notify"
 	"github.com/onllm-dev/onwatch/v2/internal/retry"
@@ -102,6 +103,20 @@ func (a *DeepSeekAgent) poll(ctx context.Context) {
 	}
 	a.notePollSuccess()
 
+	if resp.OfficialWallet {
+		w := agents.Wallet{Source: "deepseek_api", ObservedAt: time.Now().UTC()}
+		for _, b := range resp.BalanceInfos {
+			row := agents.WalletAmount{Currency: b.Currency, Available: agents.Money(b.TotalBalance), Cash: agents.Money(b.ToppedUpBalance), Bonus: agents.Money(b.GrantedBalance)}
+			if (row.Currency == "CNY" || row.Currency == "USD") && (row.Available != nil || row.Cash != nil || row.Bonus != nil) {
+				w.Amounts = append(w.Amounts, row)
+			}
+		}
+		if err := agents.WriteWallet(a.store, "deepseek", w); err != nil {
+			a.logger.Warn("could not store DeepSeek wallet")
+		}
+	} else {
+		_ = a.store.SetSetting(agents.WalletKey("deepseek"), "")
+	}
 	if !resp.IsAvailable {
 		a.logger.Info("DeepSeek service is currently not available")
 		return

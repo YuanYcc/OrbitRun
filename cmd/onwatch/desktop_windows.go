@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -107,6 +108,12 @@ func runDesktopWindow() error {
 		}
 		return err
 	}
+	// Prevent Windows from stretching the layered sprite through DPI virtualization.
+	// Unsupported Windows builds retain their default rather than failing startup.
+	if proc := desktopUser32.NewProc("SetProcessDpiAwarenessContext"); proc.Find() == nil {
+		_, _, _ = proc.Call(^uintptr(3)) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+	}
+
 	window := webview.NewWithOptions(webview.WebViewOptions{
 		DataPath: filepath.Join(root, "WebView2"), AutoFocus: true,
 		WindowOptions: webview.WindowOptions{Title: "OrbitRun", Width: 1160, Height: 780, Center: true},
@@ -117,6 +124,36 @@ func runDesktopWindow() error {
 	window.SetSize(480, 400, webview.HintMin)
 	hwnd := uintptr(window.Window())
 	defer showDesktopPetLauncher(hwnd)()
+	// Narrow native bridge: no paths or commands can be supplied by the view.
+	// The only side effect is the OS file picker, initiated by a local button.
+	var pickerBusy bool
+	petBridge := window.Bind("orbitrunChooseDesktopPet", func(token string) bool {
+		if subtle.ConstantTimeCompare([]byte(token), []byte(instance.ticket)) != 1 {
+			return false
+		}
+		window.Dispatch(func() {
+			if pickerBusy || petW("IsWindow", hwnd) == 0 {
+				return
+			}
+			pickerBusy = true
+			defer func() { pickerBusy = false }()
+			startDesktopPet(hwnd)
+		})
+		return true
+	}) == nil
+	petNonce, _ := json.Marshal(instance.ticket)
+	if petBridge {
+		encodedOrigin, _ := json.Marshal(base)
+		window.Init(`(()=> {
+		  if (window.top !== window || location.origin !== ` + string(encodedOrigin) + `) return;
+		  document.addEventListener('DOMContentLoaded',()=>{
+		    const button=document.querySelector('[data-native-desktop-pet]');
+		    if (!button || typeof window.orbitrunChooseDesktopPet!=='function') return;
+		    button.hidden=false;
+		    button.addEventListener('click',e=>{if(e.isTrusted)window.orbitrunChooseDesktopPet(` + string(petNonce) + `).catch(()=>{});});
+		  },{once:true});
+		})();`)
+	}
 	// Keep the OS caption and resize behavior. Supply our own window/taskbar icon.
 	icon, _, _ := desktopUser32.NewProc("CreateIconFromResourceEx").Call(
 		uintptr(unsafe.Pointer(&desktopIconResource[0])), uintptr(len(desktopIconResource)), 1, 0x00030000, 32, 32, 0)
@@ -126,7 +163,7 @@ func runDesktopWindow() error {
 		_, _, _ = desktopUser32.NewProc("SendMessageW").Call(hwnd, 0x0080, 1, icon)
 	}
 	encodedBase, _ := json.Marshal(base)
-	// Do not load third-party links inside the local app. No host RPCs are bound.
+	// Do not load third-party links inside the local app. The only native bridge is the opt-in desktop pet picker above.
 	window.Init(`(() => {
 		if (location.origin !== ` + string(encodedBase) + `) return;
 		if (document.documentElement) document.documentElement.dataset.orbitNative = "windows";

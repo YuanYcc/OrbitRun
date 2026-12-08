@@ -2,6 +2,8 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
+	"math"
 	"time"
 )
 
@@ -14,8 +16,9 @@ type MoonshotBalanceData struct {
 
 // MoonshotBalanceResponse is the top-level response from GET /v1/users/me/balance.
 type MoonshotBalanceResponse struct {
-	Code int                 `json:"code"`
-	Data MoonshotBalanceData `json:"data"`
+	WalletCurrency string              `json:"-"`
+	Code           int                 `json:"code"`
+	Data           MoonshotBalanceData `json:"data"`
 }
 
 // MoonshotSnapshot is the storage representation (flat, for SQLite).
@@ -39,9 +42,25 @@ func (r *MoonshotBalanceResponse) ToSnapshot(capturedAt time.Time) *MoonshotSnap
 
 // ParseMoonshotResponse parses a Moonshot API response from JSON bytes.
 func ParseMoonshotResponse(data []byte) (*MoonshotBalanceResponse, error) {
-	var resp MoonshotBalanceResponse
-	if err := json.Unmarshal(data, &resp); err != nil {
+	var wire struct {
+		Code   *int  `json:"code"`
+		Status *bool `json:"status"`
+		Data   struct {
+			Available *float64 `json:"available_balance"`
+			Voucher   *float64 `json:"voucher_balance"`
+			Cash      *float64 `json:"cash_balance"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &wire); err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	if wire.Code == nil || *wire.Code != 0 || (wire.Status != nil && !*wire.Status) {
+		return nil, errors.New("Moonshot did not return a successful wallet")
+	}
+	for _, amount := range []*float64{wire.Data.Available, wire.Data.Voucher, wire.Data.Cash} {
+		if amount == nil || math.IsNaN(*amount) || math.IsInf(*amount, 0) || math.Abs(*amount) > 1e12 {
+			return nil, errors.New("Moonshot wallet is missing a valid balance field")
+		}
+	}
+	return &MoonshotBalanceResponse{Data: MoonshotBalanceData{AvailableBalance: *wire.Data.Available, VoucherBalance: *wire.Data.Voucher, CashBalance: *wire.Data.Cash}}, nil
 }

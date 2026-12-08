@@ -5,7 +5,6 @@ package agents
 import (
 	"math"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/sounding"
@@ -47,6 +46,7 @@ type Row struct {
 	Reason           string     `json:"reason"`
 	Samples          int        `json:"samples"`
 	LocalUsage       *DSHUsage  `json:"local_usage,omitempty"`
+	APIWallet        *Wallet    `json:"api_wallet,omitempty"`
 	AccountWallet    *DSHWallet `json:"account_wallet,omitempty"`
 }
 
@@ -69,11 +69,16 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 			// Installing dsh is not permission to read every session. The local
 			// reader activates only for an explicitly configured absolute home.
 			configured := getenv("ORBITRUN_DSH_HOME")
-			if filepath.IsAbs(configured) {
+			if configured = SessionHome(home, configured, getenv("ORBITRUN_DSH_READ_LOCAL") == "1", getenv); configured != "" {
 				row.LocalUsage = readDSHUsage(configured)
 				if row.LocalUsage != nil {
 					row.Evidence = "configured DSH session store"
 				}
+			}
+			if rr, ok := reader.(interface {
+				Wallet(string, time.Time) *Wallet
+			}); ok {
+				row.APIWallet = rr.Wallet("deepseek", now)
 			}
 			row.AccountWallet = readDSHWallet(getenv("ORBITRUN_DSH_WALLET_FILE"), now)
 			if row.Evidence == "" && row.AccountWallet != nil {
@@ -86,6 +91,12 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 			row.Reason = "DSH account remaining quota is unavailable; local tokens do not imply remaining quota"
 			rows = append(rows, row)
 			continue
+		}
+		walletProvider := map[string]string{"kimi": "moonshot", "minimax": "minimax"}[spec.ID]
+		if rr, ok := reader.(interface {
+			Wallet(string, time.Time) *Wallet
+		}); ok && walletProvider != "" {
+			row.APIWallet = rr.Wallet(walletProvider, now)
 		}
 		var win Window
 		var err error

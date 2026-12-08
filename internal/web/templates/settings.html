@@ -13,6 +13,13 @@
             </div>
         </div>
         <div class="settings-header-right">
+            <label class="lang-switch-wrap"><span class="visually-hidden" data-i18n="lang.label">Language</span>
+                <select class="lang-switch" data-i18n-aria="lang.label" aria-label="Language">
+                    <option value="auto" data-i18n="copy.0286249762f7c9">Auto</option>
+                    <option value="en">English</option><option value="zh-CN">简体中文</option>
+                    <option value="zh-TW">繁體中文</option><option value="ja">日本語</option>
+                </select>
+            </label>
             <button class="header-btn" type="button" data-appearance-open aria-label="Appearance" title="Appearance" data-i18n-aria="nav.appearance" data-i18n-title="nav.appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
             <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" data-i18n-aria="workspace.toggleTheme">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -28,7 +35,7 @@
 
 <nav class="workspace-nav" id="workspace-nav" aria-label="Workspace" data-i18n-aria="workspace.label"><a class="workspace-brand" href="{{.BasePath}}/" aria-label="OrbitRun"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16C5 9 12 4 18 5c5 1 3 5 0 8-4 4-11 7-14 6-1-.4-1.6-1.5-1-3ZM10 12l4 2m-1-4-2 6"/></svg></b><span>OrbitRun</span></a><span class="workspace-nav-caption" data-i18n="workspace.label">Workspace</span><a href="{{.BasePath}}/#agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v6H4zm10 0h6v6h-6zM4 15h6v5H4zm10 0h6v5h-6z"/></svg><span data-i18n="workspace.agents">Agents</span></a><a href="{{.BasePath}}/#quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-3m4 3V9m5 7V6"/></svg><span data-i18n="workspace.quota">Usage</span></a><a href="{{.BasePath}}/#handoff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg><span data-i18n="workspace.handoff">Handoff</span></a><a href="{{.BasePath}}/#queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v15H5zM8 3v4m8-4v4M5 10h14m-10 5h6"/></svg><span data-i18n="workspace.queue">Scheduling</span></a><a class="workspace-api-link" href="{{.BasePath}}/?provider=api-integrations#quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l-5 7 5 7m8-14 5 7-5 7m-3-15-2 16"/></svg><span data-i18n="workspace.api">API integrations</span></a><a class="workspace-settings-link" href="{{.BasePath}}/settings" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span data-i18n="nav.settings">Settings</span></a></nav><button type="button" class="workspace-shade" tabindex="-1" aria-hidden="true" hidden></button>
     <main class="settings-main workspace-content" id="main-content" tabindex="-1">
-        <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+        <div class="settings-tabs" role="tablist" aria-label="Settings sections" data-i18n-aria="copy.e26d51d36781ba">
             <button class="settings-tab active" data-tab="email" role="tab" aria-selected="true" aria-controls="panel-email" data-i18n="settings.tab.email">Email (SMTP)</button>
             <button class="settings-tab" data-tab="notifications" role="tab" aria-selected="false" aria-controls="panel-notifications" data-i18n="settings.tab.notifications">Notifications</button>
             <button class="settings-tab" data-tab="providers" role="tab" aria-selected="false" aria-controls="panel-providers" data-i18n="settings.tab.providers">Providers</button>
@@ -40,46 +47,46 @@
         <div class="settings-panel active" id="panel-email" role="tabpanel">
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.smtp">SMTP Configuration</h3>
-                <p class="settings-section-desc">Configure your mail server to enable email notifications.</p>
+                <p class="settings-section-desc" data-i18n="copy.007c12d83c59d1">Configure your mail server to enable email notifications.</p>
                 <div class="settings-fields">
                     <div class="settings-field">
-                        <label for="smtp-host">SMTP Host</label>
+                        <label for="smtp-host" data-i18n="copy.4e66fa8cee03b4">SMTP Host</label>
                         <input type="text" id="smtp-host" class="settings-input" placeholder="smtp.gmail.com">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-port">Port</label>
+                        <label for="smtp-port" data-i18n="copy.72e9a59f5a1d62">Port</label>
                         <input type="number" id="smtp-port" class="settings-input" placeholder="587" min="1" max="65535">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-protocol">Protocol</label>
+                        <label for="smtp-protocol" data-i18n="copy.cf0883343f4abe">Protocol</label>
                         <select id="smtp-protocol" class="settings-input">
-                            <option value="auto" selected>Auto (Recommended)</option>
+                            <option value="auto" selected data-i18n="copy.7cc85ef53fd774">Auto (Recommended)</option>
                             <option value="starttls">STARTTLS</option>
                             <option value="tls">SSL/TLS</option>
-                            <option value="none">None (Plaintext)</option>
+                            <option value="none" data-i18n="copy.b1dd5e994ad1e2">None (Plaintext)</option>
                         </select>
-                        <span class="settings-field-hint">Auto prefers STARTTLS when available and falls back to implicit TLS when the server expects encryption from the start. Use None only for plaintext SMTP.</span>
+                        <span class="settings-field-hint" data-i18n="copy.8e573772dca001">Auto prefers STARTTLS when available and falls back to implicit TLS when the server expects encryption from the start. Use None only for plaintext SMTP.</span>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-username">Username</label>
+                        <label for="smtp-username" data-i18n="copy.e3b89e9d33f88e">Username</label>
                         <input type="text" id="smtp-username" class="settings-input" placeholder="user@example.com" autocomplete="off">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-password">Password</label>
+                        <label for="smtp-password" data-i18n="copy.e7cf3ef4f17c39">Password</label>
                         <input type="password" id="smtp-password" class="settings-input" placeholder="App password or SMTP password" autocomplete="new-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-from-address">From Address</label>
+                        <label for="smtp-from-address" data-i18n="copy.60643eae63764d">From Address</label>
                         <input type="email" id="smtp-from-address" class="settings-input" placeholder="alerts@example.com">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-from-name">From Name</label>
+                        <label for="smtp-from-name" data-i18n="copy.2f13b5899fc0c6">From Name</label>
                         <input type="text" id="smtp-from-name" class="settings-input" placeholder="onWatch Alerts">
                     </div>
                     <div class="settings-field">
-                        <label for="smtp-to">Recipients</label>
+                        <label for="smtp-to" data-i18n="copy.1e8568a82c2620">Recipients</label>
                         <input type="text" id="smtp-to" class="settings-input" placeholder="admin@example.com, team@example.com">
-                        <span class="settings-field-hint">Comma-separated email addresses</span>
+                        <span class="settings-field-hint" data-i18n="copy.9969abbc0fc069">Comma-separated email addresses</span>
                     </div>
                 </div>
                 <div class="settings-actions">
@@ -90,7 +97,7 @@
                     <span class="settings-test-result" id="smtp-test-result"></span>
                 </div>
                 <details class="smtp-diagnostics-details" hidden>
-                    <summary>Connection Diagnostics</summary>
+                    <summary data-i18n="copy.c373a83ef09f36">Connection Diagnostics</summary>
                     <pre class="smtp-diagnostics-output" id="smtp-diagnostics"></pre>
                 </details>
             </div>
@@ -100,12 +107,12 @@
         <div class="settings-panel" id="panel-notifications" role="tabpanel" hidden>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.channels">Delivery Channels</h3>
-                <p class="settings-section-desc">Choose how to receive quota alerts.</p>
+                <p class="settings-section-desc" data-i18n="copy.0b65187558fbe5">Choose how to receive quota alerts.</p>
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
                             <div class="settings-toggle-label">Email (SMTP)</div>
-                            <div class="settings-toggle-sublabel">Send alerts via email - requires SMTP configuration</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.b0b0d6d2241769">Send alerts via email - requires SMTP configuration</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="channel-email" checked>
@@ -114,8 +121,8 @@
                     </div>
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Push Notifications</div>
-                            <div class="settings-toggle-sublabel" id="push-status-label">Checking browser support...</div>
+                            <div class="settings-toggle-label" data-i18n="copy.3b1776f544c9f4">Push Notifications</div>
+                            <div class="settings-toggle-sublabel" id="push-status-label" data-i18n="copy.d027fbc4176f4d">Checking browser support...</div>
                         </div>
                         <div class="settings-toggle-actions-wrap">
                             <label class="settings-toggle">
@@ -130,8 +137,8 @@
                     </div>
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Webhook (HTTP)</div>
-                            <div class="settings-toggle-sublabel">POST alerts to any HTTP endpoint - ntfy, Gotify, or your own service</div>
+                            <div class="settings-toggle-label" data-i18n="copy.71202b06ea16d1">Webhook (HTTP)</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.9679423c7da7e7">POST alerts to any HTTP endpoint - ntfy, Gotify, or your own service</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="channel-webhook">
@@ -147,70 +154,70 @@
                     <span class="settings-test-result" id="push-test-result"></span>
                 </div>
                 <details class="push-diagnostics-details" id="push-diagnostics-section" hidden>
-                    <summary>Push Diagnostics</summary>
+                    <summary data-i18n="copy.135be0107a56d6">Push Diagnostics</summary>
                     <pre class="push-diagnostics-output" id="push-diagnostics">Collecting...</pre>
                 </details>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section" id="webhook-config-section" hidden>
                 <h3 class="settings-section-title" data-i18n="settings.section.webhook">Webhook Configuration</h3>
-                <p class="settings-section-desc">onWatch POSTs a JSON payload to this URL. Credentials are never included in the payload.</p>
+                <p class="settings-section-desc" data-i18n="copy.3e91059a9bf8be">onWatch POSTs a JSON payload to this URL. Credentials are never included in the payload.</p>
                 <div class="settings-fields">
                     <div class="settings-field">
-                        <label for="webhook-url">Endpoint URL</label>
+                        <label for="webhook-url" data-i18n="copy.2578179d177903">Endpoint URL</label>
                         <input type="url" id="webhook-url" class="settings-input" placeholder="http://localhost:8080/onwatch" autocomplete="off">
-                        <span class="settings-field-hint">http or https. Local and private addresses are allowed for self-hosted services.</span>
+                        <span class="settings-field-hint" data-i18n="copy.c0a43099b02a39">http or https. Local and private addresses are allowed for self-hosted services.</span>
                     </div>
                     <div class="settings-field">
-                        <label for="webhook-token">Bearer Token (optional)</label>
+                        <label for="webhook-token" data-i18n="copy.c3e9db8c3bdd91">Bearer Token (optional)</label>
                         <input type="password" id="webhook-token" class="settings-input" placeholder="Sent as Authorization: Bearer ..." autocomplete="new-password">
-                        <span class="settings-field-hint" id="webhook-token-hint">Stored encrypted. Leave blank to keep the saved token.</span>
+                        <span class="settings-field-hint" id="webhook-token-hint" data-i18n="copy.5476f4c6eadd63">Stored encrypted. Leave blank to keep the saved token.</span>
                     </div>
                     <div class="settings-field">
-                        <label for="webhook-headers">Custom Headers (optional)</label>
+                        <label for="webhook-headers" data-i18n="copy.1a4c8ec6dbe329">Custom Headers (optional)</label>
                         <textarea id="webhook-headers" class="settings-input" rows="3" placeholder="X-Title: onWatch alert&#10;X-Priority: high" autocomplete="off"></textarea>
                         <span class="settings-field-hint">One <code>Name: value</code> pair per line. ntfy reads Title, Priority, and Tags from headers. Headers are stored unencrypted - keep credentials in the Bearer Token field.</span>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="webhook-timeout">Timeout (seconds)</label>
+                        <label for="webhook-timeout" data-i18n="copy.1f966032d11151">Timeout (seconds)</label>
                         <input type="number" id="webhook-timeout" class="settings-input" min="1" max="15" value="5" placeholder="5">
-                        <span class="settings-field-hint">Total budget across all retries.</span>
+                        <span class="settings-field-hint" data-i18n="copy.c4fc538606912b">Total budget across all retries.</span>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="webhook-retries">Retries</label>
+                        <label for="webhook-retries" data-i18n="copy.ef21130cc848a5">Retries</label>
                         <input type="number" id="webhook-retries" class="settings-input" min="0" max="5" value="2" placeholder="2">
-                        <span class="settings-field-hint">Applied to timeouts, 429, and 5xx only.</span>
+                        <span class="settings-field-hint" data-i18n="copy.0e0316b7f57193">Applied to timeouts, 429, and 5xx only.</span>
                     </div>
                 </div>
-                <h4 class="settings-subsection-title">Webhook Events</h4>
+                <h4 class="settings-subsection-title" data-i18n="copy.a506921a9a61b5">Webhook Events</h4>
                 <div class="settings-fields">
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-warning" checked>
-                        <span>Warning alerts</span>
+                        <span data-i18n="copy.e3053cc980506d">Warning alerts</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-critical" checked>
-                        <span>Critical alerts</span>
+                        <span data-i18n="copy.baf562ce309d61">Critical alerts</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-reset">
-                        <span>Reset notifications</span>
+                        <span data-i18n="copy.e13e580f414792">Reset notifications</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-auth-error">
-                        <span>Auth error alerts</span>
+                        <span data-i18n="copy.1341c18c6858ef">Auth error alerts</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-reset-credit-expiry">
-                        <span>Reset credit expiry alerts (Codex)</span>
+                        <span data-i18n="copy.f19ac0ebfb66bf">Reset credit expiry alerts (Codex)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-starter-success">
-                        <span>Quota-starter success (Codex auto quota-starter)</span>
+                        <span data-i18n="copy.78c6281e7e4fc7">Quota-starter success (Codex auto quota-starter)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-starter-failure">
-                        <span>Quota-starter failure</span>
+                        <span data-i18n="copy.9b50f8e604a247">Quota-starter failure</span>
                     </label>
                 </div>
                 <div class="settings-actions">
@@ -220,22 +227,22 @@
                     </button>
                     <span class="settings-test-result" id="webhook-test-result"></span>
                 </div>
-                <p class="settings-section-desc">Save your settings before testing - the test uses the saved configuration.</p>
+                <p class="settings-section-desc" data-i18n="copy.5e6b978a66eb01">Save your settings before testing - the test uses the saved configuration.</p>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.thresholds">Global Thresholds</h3>
-                <p class="settings-section-desc">Default thresholds that apply to all quotas unless overridden.</p>
+                <p class="settings-section-desc" data-i18n="copy.2c1218ee643b86">Default thresholds that apply to all quotas unless overridden.</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="threshold-warning">Warning Threshold (%)</label>
+                        <label for="threshold-warning" data-i18n="copy.8c034fdeeaf9f3">Warning Threshold (%)</label>
                         <div class="threshold-input-group">
                             <input type="range" id="threshold-warning-slider" class="threshold-slider" min="0" max="100" value="80">
                             <input type="number" id="threshold-warning" class="settings-input settings-input-sm" min="0" max="100" value="80">
                         </div>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="threshold-critical">Critical Threshold (%)</label>
+                        <label for="threshold-critical" data-i18n="copy.a8b2fce64e9d59">Critical Threshold (%)</label>
                         <div class="threshold-input-group">
                             <input type="range" id="threshold-critical-slider" class="threshold-slider" min="0" max="100" value="95">
                             <input type="number" id="threshold-critical" class="settings-input settings-input-sm" min="0" max="100" value="95">
@@ -249,46 +256,46 @@
                 <div class="settings-fields">
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-warning" checked>
-                        <span>Warning alerts (quota crosses warning threshold)</span>
+                        <span data-i18n="copy.66084b47eab4d3">Warning alerts (quota crosses warning threshold)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-critical" checked>
-                        <span>Critical alerts (quota crosses critical threshold)</span>
+                        <span data-i18n="copy.2f6052eaae5b09">Critical alerts (quota crosses critical threshold)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-reset" checked>
-                        <span>Reset notifications (quota cycle resets)</span>
+                        <span data-i18n="copy.a21265ccf21126">Reset notifications (quota cycle resets)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-reset-credit-expiry" checked>
-                        <span>Reset credit expiry alerts (warns 24h before a banked Codex reset expires)</span>
+                        <span data-i18n="copy.993201e1a2bda3">Reset credit expiry alerts (warns 24h before a banked Codex reset expires)</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-auth-error">
-                        <span>Auth error alerts (token refresh failures)</span>
+                        <span data-i18n="copy.871eec0e18dd26">Auth error alerts (token refresh failures)</span>
                     </label>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.cooldown">Repeat &amp; Cooldown</h3>
-                <p class="settings-section-desc">By default each quota alerts once per cycle. Enable repeats to keep being alerted while a quota stays over its threshold.</p>
+                <p class="settings-section-desc" data-i18n="copy.fb4f4ce19c404e">By default each quota alerts once per cycle. Enable repeats to keep being alerted while a quota stays over its threshold.</p>
                 <div class="settings-fields">
                     <label class="settings-checkbox-row">
                         <input type="checkbox" id="notify-repeat">
-                        <span>Repeat alerts while a quota stays over its threshold</span>
+                        <span data-i18n="copy.86712554d62da6">Repeat alerts while a quota stays over its threshold</span>
                     </label>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="notify-cooldown">Cooldown (minutes)</label>
+                        <label for="notify-cooldown" data-i18n="copy.486b99e4025a8b">Cooldown (minutes)</label>
                         <input type="number" id="notify-cooldown" class="settings-input" min="1" value="30" placeholder="30">
-                        <span class="settings-field-hint">Minimum gap between repeats for the same quota and level.</span>
+                        <span class="settings-field-hint" data-i18n="copy.251a5b1f9e07a6">Minimum gap between repeats for the same quota and level.</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.overrides">Per-Quota Overrides</h3>
-                <p class="settings-section-desc">Override global thresholds for specific quotas.</p>
+                <p class="settings-section-desc" data-i18n="copy.a8259443b3bffc">Override global thresholds for specific quotas.</p>
                 <div id="override-list" class="override-list"></div>
                 <button class="settings-add-btn" id="add-override-btn" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -330,7 +337,7 @@
                 </div>
                 <div id="provider-settings-feedback" class="settings-feedback" style="padding:0 24px 16px" hidden></div>
                 <div class="modal-footer">
-                    <button class="modal-footer-btn modal-footer-btn-secondary" id="provider-settings-cancel" type="button">Cancel</button>
+                    <button class="modal-footer-btn modal-footer-btn-secondary" id="provider-settings-cancel" type="button" data-i18n="copy.19766ed6ccb2f4">Cancel</button>
                     <button class="modal-footer-btn modal-footer-btn-primary" id="provider-settings-save" type="button">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         Save
@@ -345,15 +352,15 @@
                 <div class="menubar-section-heading">
                     <div>
                         <h3 class="settings-section-title" data-i18n="settings.section.menubar">Menubar Companion</h3>
-                        <p class="settings-section-desc">Control the macOS menubar companion, its default view, thresholds, and provider ordering.</p>
+                        <p class="settings-section-desc" data-i18n="copy.59b0604140b330">Control the macOS menubar companion, its default view, thresholds, and provider ordering.</p>
                     </div>
                 </div>
 
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Enable Menubar</div>
-                            <div class="settings-toggle-sublabel">Starts the macOS menubar companion after the local dashboard server is ready.</div>
+                            <div class="settings-toggle-label" data-i18n="copy.d04ae0e8e308b6">Enable Menubar</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.72957bf28631d2">Starts the macOS menubar companion after the local dashboard server is ready.</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="menubar-enabled" checked>
@@ -361,27 +368,27 @@
                         </label>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="menubar-default-view">Default View</label>
+                        <label for="menubar-default-view" data-i18n="copy.f8cf1b71c026a9">Default View</label>
                         <select id="menubar-default-view" class="settings-input">
-                            <option value="standard">Standard</option>
-                            <option value="detailed">Detailed</option>
+                            <option value="standard" data-i18n="copy.ef6691545d2c55">Standard</option>
+                            <option value="detailed" data-i18n="copy.6d46fcd50a63e4">Detailed</option>
                         </select>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="menubar-refresh">Refresh Interval</label>
+                        <label for="menubar-refresh" data-i18n="copy.dd31f560234943">Refresh Interval</label>
                         <select id="menubar-refresh" class="settings-input">
-                            <option value="30">30 seconds</option>
-                            <option value="60">1 minute</option>
-                            <option value="120">2 minutes</option>
-                            <option value="300">5 minutes</option>
+                            <option value="30" data-i18n="copy.f3d19541f3a5a8">30 seconds</option>
+                            <option value="60" data-i18n="copy.e67b6f61f57906">1 minute</option>
+                            <option value="120" data-i18n="copy.ec15347fb434a2">2 minutes</option>
+                            <option value="300" data-i18n="copy.3170543ce47c2f">5 minutes</option>
                         </select>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="menubar-warning">Warning Threshold (%)</label>
+                        <label for="menubar-warning" data-i18n="copy.8c034fdeeaf9f3">Warning Threshold (%)</label>
                         <input type="number" id="menubar-warning" class="settings-input" min="0" max="100" value="70">
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="menubar-critical">Critical Threshold (%)</label>
+                        <label for="menubar-critical" data-i18n="copy.a8b2fce64e9d59">Critical Threshold (%)</label>
                         <input type="number" id="menubar-critical" class="settings-input" min="0" max="100" value="90">
                     </div>
                 </div>
@@ -391,7 +398,7 @@
 
             <div class="settings-section menubar-section" id="menubar-order-shell" hidden>
                 <h3 class="settings-section-title" data-i18n="settings.section.order">Provider Order</h3>
-                <p class="settings-section-desc">Drag providers to choose their order inside the menubar companion. Use Show/Hide to control menubar-only visibility, which is saved in preferences and persists after restart. Codex accounts appear as separate providers when multiple accounts exist.</p>
+                <p class="settings-section-desc" data-i18n="copy.d4b1e36671f052">Drag providers to choose their order inside the menubar companion. Use Show/Hide to control menubar-only visibility, which is saved in preferences and persists after restart. Codex accounts appear as separate providers when multiple accounts exist.</p>
                 <ul class="menubar-order-list" id="menubar-provider-order" aria-label="Menubar provider order"></ul>
             </div>
 
@@ -401,12 +408,12 @@
         <div class="settings-panel" id="panel-general" role="tabpanel" hidden>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.credentials">Credentials</h3>
-                <p class="settings-section-desc">Control how onWatch interacts with coding-harness OAuth tokens on disk (Claude Code, Kimi Code, Codex, etc.).</p>
+                <p class="settings-section-desc" data-i18n="copy.d9d35dbf027475">Control how onWatch interacts with coding-harness OAuth tokens on disk (Claude Code, Kimi Code, Codex, etc.).</p>
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Auto refresh tokens</div>
-                            <div class="settings-toggle-sublabel">When enabled, onWatch may refresh OAuth tokens and write them back to harness credential files. Turn off if your CLI sessions keep expiring while onWatch is running.</div>
+                            <div class="settings-toggle-label" data-i18n="copy.0c90c417800aac">Auto refresh tokens</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.7fa21a1f3de19c">When enabled, onWatch may refresh OAuth tokens and write them back to harness credential files. Turn off if your CLI sessions keep expiring while onWatch is running.</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="settings-auto-refresh-tokens" checked>
@@ -420,40 +427,40 @@
                 <h3 class="settings-section-title" data-i18n="settings.section.timezone">Timezone</h3>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-timezone">Display Timezone</label>
+                        <label for="settings-timezone" data-i18n="copy.a20bedec412db6">Display Timezone</label>
                         <select id="settings-timezone" class="settings-input">
-                            <option value="">Browser Default</option>
+                            <option value="" data-i18n="copy.3ecc7f7f8c6c6c">Browser Default</option>
                         </select>
-                        <span class="settings-field-hint" id="settings-timezone-hint">Affects how times are displayed on the dashboard</span>
+                        <span class="settings-field-hint" id="settings-timezone-hint" data-i18n="copy.3aa999c0105a41">Affects how times are displayed on the dashboard</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.display">Quota Display</h3>
-                <p class="settings-section-desc">Choose whether quota cards show how much you've used or how much is left. Per-provider settings (e.g. Codex) override this global default.</p>
+                <p class="settings-section-desc" data-i18n="copy.fbb3f9cf03f6fc">Choose whether quota cards show how much you've used or how much is left. Per-provider settings (e.g. Codex) override this global default.</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-display-mode">Display Mode</label>
+                        <label for="settings-display-mode" data-i18n="copy.8ce318babb98d4">Display Mode</label>
                         <select id="settings-display-mode" class="settings-input">
-                            <option value="usage">Usage (% used)</option>
-                            <option value="available">Available (% remaining)</option>
+                            <option value="usage" data-i18n="copy.805eaab2a2420f">Usage (% used)</option>
+                            <option value="available" data-i18n="copy.38638a8b36b5ac">Available (% remaining)</option>
                         </select>
-                        <span class="settings-field-hint">Applies to all providers unless overridden in the per-provider settings.</span>
+                        <span class="settings-field-hint" data-i18n="copy.f5ba619309b12a">Applies to all providers unless overridden in the per-provider settings.</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.density">Layout Density</h3>
-                <p class="settings-section-desc">Choose how compact the dashboard cards appear.</p>
+                <p class="settings-section-desc" data-i18n="copy.5d11e3c34785a0">Choose how compact the dashboard cards appear.</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-layout-density">Density</label>
+                        <label for="settings-layout-density" data-i18n="copy.77a283d69258c2">Density</label>
                         <select id="settings-layout-density" class="settings-input">
-                            <option value="compact">Compact</option>
-                            <option value="normal" selected>Default</option>
-                            <option value="wide">Wide</option>
+                            <option value="compact" data-i18n="copy.99452646e34b69">Compact</option>
+                            <option value="normal" selected data-i18n="copy.21b111cbfe6e8f">Default</option>
+                            <option value="wide" data-i18n="copy.147170e793c6e5">Wide</option>
                         </select>
                     </div>
                 </div>
@@ -461,18 +468,18 @@
             <div class="settings-divider"></div>
             <div class="settings-section">
                 <h3 class="settings-section-title" data-i18n="settings.section.password">Password</h3>
-                <p class="settings-section-desc">Change the dashboard login password.</p>
+                <p class="settings-section-desc" data-i18n="copy.729369a8574235">Change the dashboard login password.</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-current-password">Current Password</label>
+                        <label for="settings-current-password" data-i18n="copy.8ac76099cc6666">Current Password</label>
                         <input type="password" id="settings-current-password" class="settings-input" autocomplete="current-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="settings-new-password">New Password</label>
+                        <label for="settings-new-password" data-i18n="copy.7c451e0f436d04">New Password</label>
                         <input type="password" id="settings-new-password" class="settings-input" minlength="6" autocomplete="new-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="settings-confirm-password">Confirm Password</label>
+                        <label for="settings-confirm-password" data-i18n="copy.c292210c441679">Confirm Password</label>
                         <input type="password" id="settings-confirm-password" class="settings-input" minlength="6" autocomplete="new-password">
                     </div>
                 </div>
@@ -498,6 +505,121 @@
             <p data-pet-status role="status"></p>
             <canvas width="1" height="1" hidden data-i18n-aria="petStudio.title"></canvas>
         </details>
+{{if .DesktopUI}}<details class="pet-actors" id="wallet-settings">
+  <summary data-i18n="wallet.title">Local agent detection and API wallets</summary>
+  <section class="settings-section">
+    <h3>DeepSeek Harness</h3>
+    <p id="wallet-dsh-detection" role="status"></p>
+    <label><input id="wallet-dsh-read" type="checkbox"><span data-i18n="wallet.dshRead">Read token counts from recent local DSH sessions</span></label>
+    <label for="wallet-dsh-home" data-i18n="wallet.dshHome">Custom DSH home (leave blank for automatic detection)</label>
+    <input id="wallet-dsh-home" class="settings-input" type="text" maxlength="4096" autocomplete="off">
+    <button type="button" id="wallet-dsh-save" data-i18n="wallet.save">Save</button>
+    <p data-i18n="wallet.dshNote">Detection does not open session logs. Enable to count local tokens only. DeepSeek API cash is from the configured API key, which may differ from your Harness account.</p>
+  </section>
+  <section class="settings-section">
+    <h3 data-i18n="wallet.minimaxTitle">MiniMax API wallet</h3>
+    <p data-i18n="wallet.minimaxNote">No verified public cash-wallet endpoint. Record a value from the official billing console. This is separate from Token Plan.</p>
+    <label for="wallet-minimax-cash" data-i18n="wallet.cash">Cash balance</label>
+    <input id="wallet-minimax-cash" type="text" inputmode="decimal" maxlength="24" autocomplete="off">
+    <label for="wallet-minimax-currency" data-i18n="wallet.currency">Currency</label>
+    <select id="wallet-minimax-currency"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+    <button type="button" id="wallet-minimax-save" data-i18n="wallet.save">Save</button>
+    <button type="button" id="wallet-minimax-clear" data-i18n="wallet.clear">Clear record</button>
+  </section>
+  <p id="wallet-feedback" role="status"></p>
+</details>{{end}}
+<details class="pet-actors" id="pet-actors">
+  <summary data-i18n="petActors.title">Desktop pets</summary>
+  <p data-i18n="petActors.note">Pets sit by default. Optional short walks pause when you leave this panel. This uses no model calls or desktop overlay.</p>
+  <button type="button" data-native-desktop-pet hidden data-i18n="wallet.nativePet">Open pet on the desktop</button>
+  <p data-i18n="wallet.nativeHelp">The desktop button opens an independent pet. The controls below preview it inside OrbitRun.</p>
+  <h3 data-i18n="wallet.inApp">In-app preview</h3>
+  <div class="pet-actor-controls">
+    <label><input type="checkbox" data-pet-roam> <span data-i18n="petActors.roam">Allow occasional short walks</span></label>
+    <label><input type="checkbox" data-pet-official-tariff> <span data-i18n="petActors.tariff">Use official DeepSeek API pricing windows for dialogue</span></label>
+    <button type="button" data-pet-try-encounter data-i18n="petActors.encounter">Try an encounter</button>
+    <button type="button" data-pet-exclusive data-i18n="petActors.exclusive">Preview exclusive dialogue + actions</button>
+    <button type="button" data-pet-stop data-i18n="petActors.stop">Stop motion</button>
+    <span data-pet-progress role="status"></span>
+  </div>
+  <div class="pet-actor-stage" data-pet-track>
+    <svg class="pet-bubble-tails" aria-hidden="true"><path></path><path></path></svg>
+    <button type="button" class="pet-speech" data-pet-speech="0" hidden></button>
+    <button type="button" class="pet-speech" data-pet-speech="1" hidden></button>
+    <div class="pet-actor-slot" data-pet-slot="1">
+      <label><span data-i18n="petActors.first">First pet</span> <select></select></label>
+      <label><span data-i18n="petActors.art">Local art (.opet)</span> <input type="file" accept=".opet"></label>
+      <button type="button" data-pet-show-signature data-i18n="petActors.signature">Try signature</button> <span data-pet-motion-label role="status"></span>
+      <div class="pet-character" data-pet-avatar>
+        <canvas hidden aria-hidden="true"></canvas>
+        <svg class="pet-figure" viewBox="0 0 108 144" aria-hidden="true">
+          <ellipse cx="54" cy="136" rx="36" ry="5" fill="#53638e" opacity=".18"/>
+          <g data-pet-rig>
+            <g data-pet-legs fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M43 93 44 114 35 132"/><path d="M65 93 64 114 73 132"/>
+            </g>
+            <g data-pet-body>
+              <rect x="35" y="62" width="38" height="38" rx="13" fill="currentColor"/>
+              <rect x="44" y="72" width="20" height="16" rx="5" fill="#fff" opacity=".24"/>
+              <path d="M35 70 25 86 29 96" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <g data-pet-arm><path d="M73 71 83 86" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <path data-pet-elbow d="M83 86 86 99" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g>
+              <path d="M54 29 54 17" stroke="currentColor" stroke-width="4"/>
+              <circle cx="54" cy="16" r="5" fill="currentColor"/>
+              <rect x="25" y="28" width="58" height="38" rx="15" fill="currentColor"/>
+              <rect x="32" y="35" width="44" height="24" rx="9" fill="#10243d"/>
+              <path d="M44 45v4m20-4v4" stroke="#e9f8ff" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <button type="button" data-pet-head></button>
+        <span data-pet-identity></span>
+      </div>
+    </div>
+    <div class="pet-actor-slot" data-pet-slot="2">
+      <label><span data-i18n="petActors.second">Second pet</span> <select></select></label>
+      <label><span data-i18n="petActors.art">Local art (.opet)</span> <input type="file" accept=".opet"></label>
+      <button type="button" data-pet-show-signature data-i18n="petActors.signature">Try signature</button> <span data-pet-motion-label role="status"></span>
+      <div class="pet-character" data-pet-avatar>
+        <canvas hidden aria-hidden="true"></canvas>
+        <svg class="pet-figure" viewBox="0 0 108 144" aria-hidden="true">
+          <ellipse cx="54" cy="136" rx="36" ry="5" fill="#53638e" opacity=".18"/>
+          <g data-pet-rig>
+            <g data-pet-legs fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M43 93 44 114 35 132"/><path d="M65 93 64 114 73 132"/>
+            </g>
+            <g data-pet-body>
+              <rect x="35" y="62" width="38" height="38" rx="13" fill="currentColor"/>
+              <rect x="44" y="72" width="20" height="16" rx="5" fill="#fff" opacity=".24"/>
+              <path d="M35 70 25 86 29 96" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <g data-pet-arm><path d="M73 71 83 86" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <path data-pet-elbow d="M83 86 86 99" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g>
+              <path d="M54 29 54 17" stroke="currentColor" stroke-width="4"/>
+              <circle cx="54" cy="16" r="5" fill="currentColor"/>
+              <rect x="25" y="28" width="58" height="38" rx="15" fill="currentColor"/>
+              <rect x="32" y="35" width="44" height="24" rx="9" fill="#10243d"/>
+              <path d="M44 45v4m20-4v4" stroke="#e9f8ff" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <button type="button" data-pet-head></button>
+        <span data-pet-identity></span>
+      </div>
+    </div>
+  </div>
+  <details>
+    <summary data-i18n="petActors.custom">Custom lines, stored on this device</summary>
+    <label><span data-i18n="petActors.character">Character</span> <select data-pet-custom-role></select></label>
+    <label><span data-i18n="petActors.lines">One line per row (24 lines maximum)</span><textarea rows="4" maxlength="2800" data-pet-custom-lines></textarea></label>
+    <button type="button" data-pet-save-lines data-i18n="petActors.save">Save my lines</button>
+    <span data-pet-custom-saved role="status" hidden data-i18n="petActors.saved">Saved on this device</span>
+  </details>
+  <details class="pet-achievements">
+    <summary data-i18n="petActors.badges">Pet journal · local unlocks</summary>
+    <ul data-pet-badges aria-live="polite"></ul>
+  </details>
+</details>
+
     </main>
 
     <footer class="app-footer">

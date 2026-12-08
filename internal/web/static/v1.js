@@ -3,38 +3,45 @@
     var el = document.getElementById(id);
     if (el) el.textContent = value;
   }
-  function formatSeconds(seconds) {
-    if (typeof seconds !== 'number' || seconds < 0) return 'unknown';
-    var h = Math.floor(seconds / 3600);
-    var m = Math.floor((seconds % 3600) / 60);
-    if (h > 0) return h + 'h ' + m + 'm';
-    return m + 'm';
+  function q(key, fallback, vars) {
+    return agentTranslate('quotaUI.' + key, fallback, vars);
   }
+  function formatSeconds(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return agentTranslate('agents.unknown','Unknown');
+    var h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? q('hm','{h}h {m}m',{h:h,m:m}) : q('minutes','{m}m',{m:m});
+  }
+  var reasons = {"no local database": "db", "no local samples": "samples", "no stored quota names for this provider": "provider", "quota history is not available for this provider": "history", "the provider sample has no reset time": "noReset", "the stored reset time is already past": "past", "no task cost was given, so remaining quota cannot be compared with a task": "cost", "fewer than 4 usable local samples": "few", "samples do not share one positive limit": "noLimit", "a usage drop split the series and fewer than 4 samples remain in the current window": "drop", "samples in the current window share one timestamp": "sameTime", "usage fell across the current window, so a linear burn model does not apply": "fell", "no reset time was supplied, so the task cannot be judged against the window": "supplyReset", "the reset time is not in the future, so this series does not prove the next window": "oldWindow", "the projected usage at reset plus this task exceeds the limit": "exceeds", "the task fits only inside the residual band, or with little headroom": "tight", "projected usage at reset plus this task stays under the limit": "fits"};
+  var quotaData = null;
   function render(data) {
+    quotaData = data;
+    var unknown = agentTranslate('agents.unknown','Unknown');
+    var resetEl = document.getElementById('v1-reset');
     if (!data) {
-      text('v1-reset', 'Reset: unknown');
-      text('v1-verdict', 'Will it last: unknown');
-      text('v1-updated', 'Last updated: unknown');
+      if (resetEl) delete resetEl.dataset.resetsAt;
+      text('v1-reset', q('resetUnknown','Reset: unknown'));
+      text('v1-verdict', q('verdict','Will it last: {value}',{value:unknown}));
+      text('v1-updated', agentTranslate('quota.lastUnknown','Last updated: unknown'));
       return;
     }
-    if (data.reset === 'known' && typeof data.seconds_remaining === 'number') {
-      text('v1-reset', 'Resets in ' + formatSeconds(data.seconds_remaining) + (data.resets_at ? ' (' + data.resets_at + ')' : ''));
-    } else {
-      text('v1-reset', 'Reset: unknown' + (data.reason ? ' — ' + data.reason : ''));
-    }
-    var verdict = data.verdict || 'unknown';
-    var reason = data.reason ? ' — ' + data.reason : '';
-    var conf = data.confidence ? '. Confidence: ' + data.confidence + '.' : '';
-    text('v1-verdict', 'Will it last: ' + verdict + reason + conf);
+    if (resetEl) resetEl.dataset.resetsAt = data.resets_at || '';
+    var lang = window.slLang ? window.slLang() : undefined;
+    var reset = data.reset === 'known' && Number.isFinite(data.seconds_remaining);
+    text('v1-reset', reset ? q('resetIn','Resets in {time}',{time:formatSeconds(data.seconds_remaining)}) +
+      (data.resets_at ? ' (' + new Date(data.resets_at).toLocaleString(lang) + ')' : '') : q('resetUnknown','Reset: unknown'));
+    var verdict = q('verdict.' + data.verdict,unknown);
+    var reason = reasons[data.reason] ? ' · ' + q('why.' + reasons[data.reason],data.reason) :
+      (data.reason && (!lang || lang === 'en') ? ' · ' + data.reason : '');
+    var conf = ['high','medium','low'].indexOf(data.confidence) >= 0
+      ? ' · ' + q('confidence','Confidence: {value}',{value:q('confidence.'+data.confidence,data.confidence)}) : '';
+    text('v1-verdict', q('verdict','Will it last: {value}',{value:verdict}) + reason + conf);
     var note = document.getElementById('v1-refresh-note');
-    if (data.last_updated) {
-      var age = typeof data.age_seconds === 'number' ? ' (' + data.age_seconds + 's ago)' : '';
-      text('v1-updated', 'Last updated: ' + data.last_updated + age);
+    if(data.last_updated){
+      var age = Number.isFinite(data.age_seconds) ? ' (' + q('age','{n}s ago',{n:data.age_seconds}) + ')' : '';
+      text('v1-updated',q('updated','Last updated: {time}',{time:new Date(data.last_updated).toLocaleString(lang)}) + age);
       if (note && note.dataset.seen && note.dataset.seen !== data.last_updated) note.textContent = '';
       if (note) note.dataset.seen = data.last_updated;
-    } else {
-      text('v1-updated', 'Last updated: unknown');
-    }
+    } else text('v1-updated',agentTranslate('quota.lastUnknown','Last updated: unknown'));
   }
   function load() {
     var provider = new URLSearchParams(window.location.search).get('provider') || 'codex';
@@ -55,11 +62,12 @@
       fetch('api/v1/refresh', { method: 'POST', headers: { 'X-Requested-With': 'soundingline' } })
         .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
         .then(function (result) {
-          var reason = result.body && result.body.reason ? result.body.reason : '';
-          if (!result.ok) reason = reason || 'refresh was rejected';
-          text('v1-refresh-note', reason);
+          var reason = result.body && result.body.reason || '';
+          if (result.ok) text('v1-refresh-note',q('refreshRequested','Codex refresh requested; wait for a new sample'));
+          else if (reason.indexOf('poller is not running') >= 0) text('v1-refresh-note',q('noPoller','The Codex poller is not running'));
+          else text('v1-refresh-note',q('refreshRejected','Refresh was rejected'));
         })
-        .catch(function () { text('v1-refresh-note', 'refresh request failed'); })
+        .catch(function () { text('v1-refresh-note',q('refreshFailed','Refresh request failed')); })
         .finally(function () { setTimeout(load, 400); setTimeout(function () { load(); agentLoad(); }, 2000); });
     });
   }
@@ -108,6 +116,24 @@
       }
       return output + '</div>';
     }
+    function walletDetails(row) {
+      if (['deepseek-harness','kimi','minimax'].indexOf(row.id)<0) return '';
+      var w=row.api_wallet, t=function(k,f){return agentTranslate('wallet.'+k,f);};
+      var info='<div class="dsh-agent-details"><div><strong>'+escapeHTML(t('apiWallet','API wallet'))+'</strong>';
+      if(!w || !Array.isArray(w.amounts) || !w.amounts.length) return info+'<small>'+escapeHTML(t(row.id==='minimax'?'unverified':'unknown',row.id==='minimax'?'No verified public cash balance feed; record it in Settings':'No verified API balance yet'))+'</small></div></div>';
+      var meta=t(w.source==='manual'?'manual':'official',w.source==='manual'?'Manually recorded':'Configured API account');
+      if(w.stale)meta+=' · '+t('stale','Stale');
+      info+='<small>'+escapeHTML(meta+' · '+ new Date(w.observed_at).toLocaleString(window.slLang?.()))+'</small>';
+      w.amounts.forEach(function(a){
+        if(a.currency!=='CNY'&&a.currency!=='USD')return;
+        var parts=[];
+        [['available','available','Available'],['cash','cash','Cash'],['bonus','bonus','Vouchers / grants']].forEach(function(entry){
+          if(Number.isFinite(a[entry[0]])) parts.push(t(entry[1],entry[2])+': '+a.currency+' '+a[entry[0]]);
+        });
+        if(parts.length)info+='<small>'+escapeHTML(parts.join(' · '))+'</small>';
+      });
+      return info+'</div></div>';
+    }
     agentRows.forEach(function (row) {
       var measured = Number.isFinite(row.remaining_percent) && row.remaining_percent >= 0 && row.remaining_percent <= 100;
       var fresh = measured && Number.isFinite(row.age_seconds) && row.age_seconds >= 0 &&
@@ -127,7 +153,7 @@
         '</b><small>' + escapeHTML(agentTranslate('agents.resetIn', 'Reset in {time}', {time: reset})) +
         '</small></div><div><span class="agent-badge agent-badge-' + bucket + '">' + escapeHTML(label) +
         '</span><small>' + escapeHTML(agentTranslate('agents.sampleTime', 'Recorded: {time}', {time: timestamp})) +
-        '</small></div>' + dshDetails(row) + '</div>';
+        '</small></div>' + dshDetails(row) + walletDetails(row) + '</div>';
     });
     list.innerHTML = html;
     window.dispatchEvent(new Event('orbitrun:agents-rendered'));
@@ -159,6 +185,7 @@
   }
   if (document.getElementById('v1-strip')) {
     load();
+    window.addEventListener('orbitrun:language',function(){ render(quotaData); });
     hookRefresh();
     var cost = document.getElementById('v1-task-cost');
     if (cost) cost.addEventListener('change', load);
@@ -205,10 +232,7 @@
       var strip = document.getElementById('v1-strip');
       var reset = '';
       var updated = document.getElementById('v1-reset');
-      if (updated && updated.textContent.indexOf('(') > 0) {
-        var match = updated.textContent.match(/\(([^)]+)\)/);
-        if (match) reset = match[1];
-      }
+      reset = updated ? (updated.dataset.resetsAt || '') : '';
       fetch('api/v1/queue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'soundingline' },

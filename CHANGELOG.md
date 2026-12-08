@@ -6,6 +6,32 @@ Changes to released builds are recorded here. Stable versions and release candid
 
 - Add user-visible changes here before publishing a new version. / 每次发版前，把面向用户的改动补在这里。
 
+## v1.3.0 — Native desktop entry and wallets / 桌面入口与钱包
+
+- Windows 和 Linux/X11 使用同一桌宠入口，默认尽量按素材原像素绘制；保持现有帧率。 / Unified native pet launcher and native-pixel rendering where practical.
+- Windows 后台探测不弹 PowerShell；DSH 不在 PATH 中也可识别常见安装。 / Console-free Windows discovery and DSH detection without PATH.
+- DeepSeek 与 Kimi API 钱包独立显示；MiniMax 现金可手动记录。 / Separate API wallets and explicitly manual MiniMax cash.
+- 测试范围、下载及已知限制见 [v1.3.0 说明](docs/RELEASE-v1.3.0.md)。
+
+## v1.2.0 — Private native desktop pet preview / 私人桌面浮窗测试
+
+- Linux/X11 can open a pet as a genuine independent, transparent desktop window. Click to pause and resume, drag to move, middle-click for actions, right-click to close. / Linux/X11 可打开独立透明桌宠，单击暂停或继续、拖动移动、中键试手势、右键关闭。
+- The Windows native layered window now accepts OPET and plays authored animation; PNG and JPEG still import as static art. / Windows 原生浮窗可导入 OPET 播放原动画，仍可导入静态 PNG 或 JPEG。
+- Fixed idle repaint after a shape change and separated waiting from explicit resume. / 修复轮廓变化后待机帧少画的问题，手动继续不再等待下一轮。
+- Native Wayland and native dialogue bubbles are not included in this preview. / 原生 Wayland 和浮窗对白本版不含。
+
+## v1.1.1 — Private localization test / 私人本地化测试
+
+- Settings can switch language directly. Desktop language is saved with the local profile and survives a new loopback port. / 设置页可直接切换语言，桌面客户端重启后保留选择。
+- Added Simplified and Traditional Chinese for settings copy, quota forecasts and reset status. / 补齐设置页主要说明、额度判断、重置时间的简繁中文，保留服务商和模型名称。
+
+## v1.1.0 — Private desktop test / 私人桌面测试
+
+- Pets sit by default; optional roam schedules 20–34 seconds of rest followed by 2.7–4.7 seconds of walking. / 内置桌宠默认坐姿；开启走动后休息 20–34 秒，再走 2.7–4.7 秒。
+- Both preview buttons play one gesture. Stopping returns to a steady rest; speech and quota do not start motion. / 两个预览入口都有一次性专属动作，停止后回到安静状态；台词和额度不触发动画。
+- Dialogue bubbles avoid each other and retain their speaker pointers. Legacy walking-only packs are still importable. / 气泡独立避让。旧走路包还能导入。
+- In-app only. No AI calls, animated OS overlay, or bundled third-party character art. / 只在应用内运行，不调用模型、不新增系统浮窗、不内置同人角色素材。
+
 ## v1.0.0 — Desktop preview / 桌面测试版
 
 First version under OrbitRun’s own numbering; marked as a GitHub prerelease. / OrbitRun 使用独立版本号后的首个发行，GitHub 标记为预发行版。

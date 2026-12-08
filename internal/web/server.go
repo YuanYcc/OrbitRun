@@ -96,11 +96,13 @@ func NewServer(port int, handler *Handler, logger *slog.Logger, username, passwo
 	mux.HandleFunc(p("/api/codex/usage"), handler.CodexUsage)
 	mux.HandleFunc(p("/api/v1/health"), handler.Health)
 	mux.HandleFunc(p("/api/v1/agents"), handler.Agents)
+	mux.HandleFunc(p("/api/v1/wallet-preferences"), handler.WalletPreferences)
 	mux.HandleFunc(p("/api/v1/portraits"), handler.Portraits)
 	mux.HandleFunc(p("/api/v1/handoff/models"), handler.HandoffModels)
 	mux.HandleFunc(p("/api/v1/handoff/read"), handler.HandoffRead)
 	mux.HandleFunc(p("/api/v1/handoff/dsh-sessions"), handler.HandoffLocalDSH)
 	mux.HandleFunc(p("/api/v1/handoff/transfer"), handler.HandoffTransfer)
+	mux.HandleFunc(p("/api/v1/ui-language"), handler.DesktopLanguage)
 	mux.HandleFunc(p("/api/v1/quota"), handler.QuotaNow)
 	mux.HandleFunc(p("/api/v1/refresh"), handler.RefreshCodex)
 	mux.HandleFunc(p("/api/v1/queue"), handler.QueueBoard)
@@ -222,7 +224,7 @@ func contentTypeHandler(next http.Handler) http.Handler {
 				w.Header().Set("Content-Type", "image/svg+xml")
 			}
 		}
-		if strings.HasSuffix(r.URL.Path, "app.js") {
+		if strings.HasSuffix(r.URL.Path, "app.js") || strings.HasPrefix(r.URL.Path, "/i18n/") {
 			// app.js must revalidate so frontend behavior updates are visible immediately.
 			w.Header().Set("Cache-Control", "no-cache")
 		} else {

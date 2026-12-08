@@ -102,6 +102,7 @@ type CodexPauseReporter interface {
 
 // Handler handles HTTP requests for the web dashboard
 type Handler struct {
+	desktopUI          bool
 	store              *store.Store
 	zenmuxUsageMu      sync.Mutex
 	zenmuxUsageLast    time.Time
@@ -1028,6 +1029,7 @@ func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	data["DesktopUI"], data["DesktopLanguage"] = h.desktopUI, h.desktopLanguage()
 	if err := h.settingsTmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		h.logger.Error("failed to render settings template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -1753,6 +1755,7 @@ func applyProviderConfig(dst, src *config.Config) {
 	dst.MiniMaxAPIKey = src.MiniMaxAPIKey
 	dst.OpenRouterAPIKey = src.OpenRouterAPIKey
 	dst.MoonshotAPIKey = src.MoonshotAPIKey
+	dst.MoonshotBaseURL = src.MoonshotBaseURL
 	dst.DeepSeekAPIKey = src.DeepSeekAPIKey
 	dst.GeminiEnabled = src.GeminiEnabled
 	dst.GeminiAutoToken = src.GeminiAutoToken
@@ -1994,6 +1997,12 @@ func applyProviderSettingsLocked(st *store.Store, cfg *config.Config, logger *sl
 	}
 	if s := provSettings["moonshot"]; s != nil {
 		applySecret(&cfg.MoonshotAPIKey, s, "api_key")
+		switch s["region"] {
+		case "cn":
+			setString(&cfg.MoonshotBaseURL, "https://api.moonshot.cn")
+		case "global":
+			setString(&cfg.MoonshotBaseURL, "https://api.moonshot.ai")
+		}
 	}
 	if s := provSettings["deepseek"]; s != nil {
 		applySecret(&cfg.DeepSeekAPIKey, s, "api_key")
@@ -2689,6 +2698,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	data["DesktopUI"], data["DesktopLanguage"] = h.desktopUI, h.desktopLanguage()
 	if err := h.dashboardTmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		h.logger.Error("failed to render dashboard template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -8473,6 +8483,22 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		// every non-password field on every save, so presence alone is not a
 		// change; only a different value requires a restart.
 		storedSettings := cloneProviderSettings(existing)
+		if p, ok := provSettings["moonshot"].(map[string]interface{}); ok {
+			if region, _ := p["region"].(string); region != "" {
+				if region != "cn" && region != "global" {
+					respondError(w, http.StatusBadRequest, "invalid Kimi API region")
+					return
+				}
+				old, _ := storedSettings["moonshot"].(map[string]interface{})
+				if old["region"] != region {
+					key, _ := p["api_key"].(string)
+					if strings.TrimSpace(key) == "" {
+						respondError(w, http.StatusBadRequest, "更改 Kimi API 地区需要输入对应站点的新 API Key。")
+						return
+					}
+				}
+			}
+		}
 		clearedFields := applyProviderSettingClearFlags(provSettings)
 		for k, v := range provSettings {
 			newMap, newOK := v.(map[string]interface{})

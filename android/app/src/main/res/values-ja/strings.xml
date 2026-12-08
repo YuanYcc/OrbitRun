@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OrbitRun</string>
+    <string name="refresh">クォータを更新</string>
+    <string name="agents_empty">エージェント: 不明</string>
+</resources>

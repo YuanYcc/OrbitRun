@@ -1,0 +1,38 @@
+# Agent monitor
+
+The monitor lists coding agents whose quota this program can already read from its own database. It does not invent a remaining percent, a reset time, or a will-it-last verdict.
+
+| Agent | How it is detected | Quota source | Default status |
+| --- | --- | --- | --- |
+| Claude Code | `~/.claude/.credentials.json` or `~/.claude.json` | Anthropic history (`anthropic`) | shown |
+| Codex CLI | `~/.codex/auth.json` | Codex history (`codex`) | shown |
+| OpenCode | `~/.local/share/opencode/auth.json` | same Codex window; it is evidence for the Codex row, not a second quota | shown on the Codex row |
+| Antigravity | `agy` on `PATH` | latest `antigravity` snapshot from the language-server probe already in onWatch | shown |
+| Gemini CLI | `~/.gemini/oauth_creds.json` | Gemini history | shown |
+| Kimi Code | `~/.kimi-code/credentials/kimi-code.json` | Kimi history | shown |
+| GitHub Copilot | `COPILOT_TOKEN` is set (the value is not printed) | Copilot history | shown |
+| Grok CLI | `~/.grok/auth.json` | Grok history | shown |
+| MiniMax | `MINIMAX_API_KEY` is set (the value is not printed) | MiniMax history | shown |
+| Cursor | stored Cursor snapshot only; no extra path is guessed | latest Cursor quota row | shown |
+| DeepSeek Harness | not implemented | none | hidden |
+
+Status values the page and `onwatch agents` print:
+
+- `live` — a stored sample has a remaining amount and a future reset.
+- `history` — samples exist and the reset is missing or already past.
+- `no_sample` — the agent was detected and the tracker has no row yet.
+- `not_detected` — no local evidence and no stored quota.
+
+`will it last` is `unknown` until `--task-cost` or the dashboard task-cost field is set, and until there are at least four samples and a future reset. One Antigravity or Cursor snapshot can show remaining and a countdown and still has an unknown verdict.
+
+## Adding an agent
+
+1. Add a `Spec` in `internal/agents/registry.go` only after a quota reader exists. Point `Paths` or `Env` at a location this repository already documents. Do not invent a path.
+2. If the provider is not in `QuotaHistory`, add a branch in `internal/agents/source_store.go` that reads an existing `QueryLatest*` function.
+3. Add a fixture under `internal/agents` that creates the evidence file in a temp directory and checks that file contents are not required.
+4. Add the row to this file and the README table.
+5. Keep DeepSeek Harness out of `Supported()` until the TODO below is done.
+
+## TODO
+
+DeepSeek Harness (`dsh`) is a planned adapter in `internal/agents/deepseek_harness.go`. It is `planned` and `UserVisible: false`. Another pass should confirm the credential file from upstream docs and map it to the DeepSeek balance that onWatch already stores, without presenting that balance as a reset window. Do not add guessed paths.

@@ -1,0 +1,97 @@
+name: OrbitRun release candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: DPAPI vault round trip
+        run: go test ./internal/vault -run TestDPAPIRoundTrip -count=1
+      - name: Build and hit health
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"
+          go build -o onwatch.exe ./cmd/onwatch
+          $env:ONWATCH_HOST = "127.0.0.1"
+          $env:ONWATCH_PORT = "8779"
+          $env:ONWATCH_ADMIN_PASS = "rc-pass-not-secret"
+          Start-Process -FilePath .\onwatch.exe -ArgumentList "--debugstdout" -NoNewWindow
+          $ok = $false
+          foreach ($i in 1..20) {
+            try {
+              $r = Invoke-WebRequest -Uri http://127.0.0.1:8779/api/v1/health -UseBasicParsing
+              if ($r.Content -match '"ok"') { $ok = $true; break }
+            } catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ok) { throw "health check failed" }
+
+  binaries:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64, name: orbitrun-linux-amd64 }
+          - { goos: linux, goarch: arm64, name: orbitrun-linux-arm64 }
+          - { goos: darwin, goarch: amd64, name: orbitrun-darwin-amd64 }
+          - { goos: darwin, goarch: arm64, name: orbitrun-darwin-arm64 }
+          - { goos: windows, goarch: amd64, name: orbitrun-windows-amd64.exe }
+          - { goos: windows, goarch: arm64, name: orbitrun-windows-arm64.exe }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          go build -o ${{ matrix.name }} ./cmd/onwatch
+          cp ${{ matrix.name }} onwatch-copy
+          sha256sum ${{ matrix.name }} > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ matrix.name }}
+            SHA256SUMS
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK
+        run: |
+          sudo apt-get update && sudo apt-get install -y unzip
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d "$HOME/android-sdk/cmdline-tools"
+          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
+          yes | "$HOME/android-sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$HOME/android-sdk" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+      - name: Unit tests and APKs
+        run: |
+          cd android
+          gradle wrapper --gradle-version 8.10.2 || true
+          if [ -x ./gradlew ]; then ./gradlew test assembleDebug assembleRelease; else gradle test assembleDebug assembleRelease; fi
+          bash scripts/apk-lint.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbitrun-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OrbitRun</string>
+    <string name="refresh">刷新配额</string>
+    <string name="agents_empty">代理：未知</string>
+</resources>

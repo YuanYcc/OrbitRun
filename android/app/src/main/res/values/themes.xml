@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Soundingline" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#7EB8C8</item>
+        <item name="android:windowBackground">#E7F2F5</item>
+    </style>
+</resources>

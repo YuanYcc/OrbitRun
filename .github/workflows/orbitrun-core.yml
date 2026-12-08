@@ -1,0 +1,19 @@
+name: OrbitRun core tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phase1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+      - name: Phase 1 packages
+        run: go test -race -count=1 ./internal/sounding ./internal/retry ./internal/redact ./internal/vault ./internal/handoff ./internal/backup ./internal/doctor ./internal/soundingui

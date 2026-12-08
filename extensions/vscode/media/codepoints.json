@@ -1,0 +1,21 @@
+{
+  "all": 57345,
+  "anthropic": 57346,
+  "antigravity": 57347,
+  "api-integrations": 57348,
+  "copilot": 57349,
+  "cursor": 57350,
+  "deepseek": 57351,
+  "gemini": 57352,
+  "grok": 57353,
+  "kimi": 57354,
+  "minimax": 57355,
+  "mistral": 57356,
+  "moonshot": 57357,
+  "ollama": 57358,
+  "openai": 57359,
+  "opencode": 57360,
+  "openrouter": 57361,
+  "synthetic": 57362,
+  "zai": 57363
+}

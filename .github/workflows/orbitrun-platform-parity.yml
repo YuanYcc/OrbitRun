@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           git rev-parse HEAD
-          go test -count=1 ./internal/handoff ./internal/agents ./internal/i18n ./internal/web
+          go test -count=1 ./internal/handoff ./internal/agents ./internal/i18n ./internal/web ./internal/update
           node --test tests/js/agent-compare.test.cjs tests/js/handoff-workbench.test.cjs
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/orbitrun" ./cmd/onwatch
           bash scripts/parity/linux-smoke.sh "$RUNNER_TEMP/orbitrun"
@@ -54,7 +54,7 @@ jobs:
         shell: pwsh
         run: |
           git rev-parse HEAD
-          go test -count=1 ./internal/handoff ./internal/agents ./internal/i18n ./internal/web
+          go test -count=1 ./internal/handoff ./internal/agents ./internal/i18n ./internal/web ./internal/update
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test tests/js/agent-compare.test.cjs tests/js/handoff-workbench.test.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

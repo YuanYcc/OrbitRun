@@ -24,6 +24,7 @@ func (s *Server) StartDesktop(ln net.Listener, ticket, username, password string
 		username == "" || password == "" || s.handler == nil || s.handler.sessions == nil {
 		return fmt.Errorf("desktop server requires authenticated IPv4 loopback")
 	}
+	s.handler.desktopUI = true
 	s.httpServer.Handler = desktopHandler(s.httpServer.Handler, s.handler.Login, addr.String(), ticket, username, password, time.Now().Add(90*time.Second))
 	return s.httpServer.Serve(ln)
 }

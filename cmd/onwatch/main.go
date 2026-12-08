@@ -73,6 +73,13 @@ func (d dualHandler) WithGroup(name string) slog.Handler {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "desktop-pet" {
+		if err := runDesktopPetCLI(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "桌宠：%v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 1 && launchDesktopIfBuilt() {
 		return
 	}

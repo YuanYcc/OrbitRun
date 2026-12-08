@@ -109,3 +109,18 @@ func errorsIs(err, target error) bool {
 	}
 	return err != nil && target != nil && err.Error() == target.Error() || (err != nil && target != nil && err.Error() != "" && target.Error() != "" && err.Error()[:len(target.Error())] == target.Error())
 }
+
+func TestMoonshotWalletRejectsMissingCashOrUnsuccessfulBody(t *testing.T) {
+	for _, s := range []string{
+		`{"code":0,"data":{"available_balance":20,"voucher_balance":10}}`,
+		`{"code":99,"data":{"available_balance":20,"voucher_balance":10,"cash_balance":10}}`,
+	} {
+		if _, err := ParseMoonshotResponse([]byte(s)); err == nil {
+			t.Fatal("invalid response treated as a balance")
+		}
+	}
+	got, err := ParseMoonshotResponse([]byte(`{"code":0,"data":{"available_balance":20,"voucher_balance":20,"cash_balance":-5}}`))
+	if err != nil || got.Data.CashBalance != -5 {
+		t.Fatal(got, err)
+	}
+}

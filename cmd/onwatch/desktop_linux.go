@@ -16,7 +16,9 @@ package main
 static void *gtk;
 static void *webkit;
 static void *window;
-static const char *local_base;
+static const char *local_base, *pet_executable;
+static int pet_x11;
+static int (*pet_spawn)(const char *, char **, char **, int, void *, void *, void *, void **);
 static void (*gtk_main_quit_fn)(void);
 static unsigned int (*idle_add_fn)(int (*)(void *), void *);
 static const char *(*request_uri_fn)(void *);
@@ -70,7 +72,14 @@ static int desktop_policy(void *view, void *decision, int type, void *unused) {
     if (type == 0) {
         void *action = navigation_action_fn(decision);
         void *req = action ? action_request_fn(action) : NULL;
-        if (req && has_local_path(request_uri_fn(req))) return 0;
+        const char *uri = req ? request_uri_fn(req) : NULL;
+        if (uri && has_local_path(uri)) {
+            if (strcmp(uri + strlen(local_base), "/_orbitrun/open-pet-picker") != 0) return 0;
+            if (pet_x11 && pet_executable) {
+                char *argv[] = {(char*)pet_executable, "desktop-pet", NULL};
+                pet_spawn(NULL, argv, NULL, 0, NULL, NULL, NULL, NULL);
+            }
+        }
     }
     ignore_fn(decision);
     return 1;
@@ -123,7 +132,7 @@ static void orbit_gtk_quit_async(void) {
     idle_add_fn(desktop_idle_quit, NULL);
 }
 
-static const char *orbit_run_gtk(const char *base, const char *url) {
+static const char *orbit_run_gtk(const char *base, const char *url, const char *exe, int allow_x11) {
     void *(*window_new)(int), *(*context_new)(void), *(*view_new)(void *);
     void *(*manager_get)(void *), *(*script_new)(const char *, int, int, const char **, const char **);
     void (*title_set)(void *, const char *), (*size_set)(void *, int, int),
@@ -163,7 +172,10 @@ static const char *orbit_run_gtk(const char *base, const char *url) {
     LOAD(widget_destroy_fn, "gtk_widget_destroy");
     LOAD(context_unref, "g_object_unref");
 
+    LOAD(pet_spawn, "g_spawn_async");
     local_base = base;
+    pet_executable = exe;
+    pet_x11 = allow_x11;
     void *ctx = context_new();
     if (!ctx) { local_base = NULL; return "creating the ephemeral WebKitGTK context"; }
     // NO_PROXY: local dashboard requests must not be sent to the system proxy.
@@ -188,6 +200,7 @@ static const char *orbit_run_gtk(const char *base, const char *url) {
         "(() => { if (window.top !== window) return;"
         "const set=()=>document.documentElement.dataset.orbitNative='linux';"
         "if(document.documentElement)set();else document.addEventListener('DOMContentLoaded',set,{once:true});"
+
         "function guard(e){const a=e.target instanceof Element&&e.target.closest('a[href]');if(!a)return;"
         "if(a.protocol==='blob:'&&a.origin===location.origin&&"
         "(a.download==='OrbitRun-handoff.md'||a.download==='OrbitRun-context.json'))return;"
@@ -199,6 +212,10 @@ static const char *orbit_run_gtk(const char *base, const char *url) {
     if (script) {
         script_add(manager_get(view), script);
         script_unref(script);
+    }
+    if (pet_x11) {
+        script = script_new("document.addEventListener('DOMContentLoaded',()=>{const b=document.querySelector('[data-native-desktop-pet]');if(!b)return;b.hidden=false;b.addEventListener('click',e=>{if(e.isTrusted)location.assign('/_orbitrun/open-pet-picker');});},{once:true});", 1, 0, NULL, NULL);
+        if (script) { script_add(manager_get(view), script); script_unref(script); }
     }
 
     add(window, view);
@@ -220,6 +237,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 	"unsafe"
 
@@ -312,7 +330,17 @@ func runDesktopLinux() error {
 		case <-instance.stop:
 		}
 	}()
-	if why := C.orbit_run_gtk(cBase, url); why != nil {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	cExe := C.CString(exe)
+	defer C.free(unsafe.Pointer(cExe))
+	allowX11 := C.int(0)
+	if os.Getenv("DISPLAY") != "" && !strings.EqualFold(os.Getenv("XDG_SESSION_TYPE"), "wayland") {
+		allowX11 = 1
+	}
+	if why := C.orbit_run_gtk(cBase, url, cExe, allowX11); why != nil {
 		return fmt.Errorf("could not initialize the native window: %s", C.GoString(why))
 	}
 	select {

@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 (function () {
   var KEY = 'soundingline-lang';
-  var catalogs = {};
+  var catalogs = {}, pending = {};
+  var desktop = document.querySelector('meta[name=orbitrun-ui-language]');
+  var base = (document.querySelector('meta[name=base-path]') || {}).content || '';
+  var choice = desktop && desktop.content ? desktop.content : '';
+  var writes = Promise.resolve();
+  var applied = '';
   function saved() {
-    try { return localStorage.getItem(KEY) || 'auto'; } catch (e) { return 'auto'; }
+    if (choice) return choice;
+    try {
+      var local = localStorage.getItem(KEY);
+      if (local) return local;
+    } catch (e) {}
+    var match = String(document.cookie || '').match(/(?:^|; )orbitrun-ui-lang=([a-zA-Z-]+)(?:;|$)/);
+    return match ? match[1] : 'auto';
   }
   // Match the four shipped catalogs; unrecognized tags fall back to English.
   function matchLocale(tag) {
@@ -27,8 +38,13 @@
     }
     return 'en';
   }
-  function apply(table) {
-    document.documentElement.lang = detect();
+  function apply(table, lang) {
+    if (lang !== detect()) return;
+    var changed = applied !== lang;
+    applied = lang;
+    document.documentElement.lang = lang;
+    var title = document.querySelector('.settings-title [data-i18n]');
+    if (title && table['settings.title']) document.title = table['settings.title'] + ' - OrbitRun';
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var text = table[el.getAttribute('data-i18n')];
       if (text == null) return;
@@ -47,15 +63,15 @@
       if (text != null) el.setAttribute('title', text);
     });
     document.querySelectorAll('.lang-switch').forEach(function (sel) { sel.value = saved(); });
-    window.dispatchEvent(new Event('orbitrun:language'));
+    if (changed) window.dispatchEvent(new Event('orbitrun:language'));
   }
   function fill(lang, table) {
     catalogs[lang] = table;
-    if (lang === detect()) apply(table);
+    if (lang === detect()) apply(table, lang);
   }
-  window.slT = function (key, vars) {
+  window.slT = function (key, vars, fallback) {
     var table = catalogs[detect()] || catalogs.en || {};
-    var text = table[key] != null ? table[key] : (catalogs.en && catalogs.en[key]) || key;
+    var text = table[key] != null ? table[key] : (catalogs.en && catalogs.en[key]) || fallback || key;
     if (vars) {
       Object.keys(vars).forEach(function (name) {
         text = text.split('{' + name + '}').join(vars[name]);
@@ -65,19 +81,45 @@
   };
   window.slLang = detect;
   function load(lang) {
-    var base = document.querySelector('meta[name=base-path]');
-    return fetch((base ? base.content : '') + '/static/i18n/' + lang + '.json', { headers: { 'X-Requested-With': 'soundingline' } })
-      .then(function (res) { return res.ok ? res.json() : {}; })
-      .then(function (table) { fill(lang, table); });
+    if (pending[lang]) return pending[lang];
+    pending[lang] = fetch(base + '/static/i18n/' + lang + '.json', {
+      cache: 'no-cache', headers: {'X-Requested-With':'soundingline'}
+    }).then(function (res) {
+      if (!res.ok) throw new Error('Language catalog not available');
+      return res.json();
+    }).then(function (table) { fill(lang, table); })
+      .catch(function () {}).finally(function () { delete pending[lang]; });
+    return pending[lang];
+  }
+  function saveLocale(value) {
+    choice = value;
+    try { localStorage.setItem(KEY, value); } catch (e) {}
+    if (!desktop) {
+      if (/^(?:auto|en|zh-CN|zh-TW|ja)$/.test(value) && /^(?:\/[a-zA-Z0-9._/-]*)?$/.test(base)) {
+        document.cookie = 'orbitrun-ui-lang='+value+'; Path='+(base||'/')+'; Max-Age=31536000; SameSite=Lax';
+      }
+      return;
+    }
+    writes = writes.catch(function () {}).then(function () {
+      return fetch(base + '/api/v1/ui-language', {
+        method:'PUT', keepalive:true, headers:{'Content-Type':'application/json','X-Requested-With':'soundingline'},
+        body:JSON.stringify({language:value})
+      }).then(function (res) {
+        if (!res.ok) throw new Error('Language preference was not saved');
+      });
+    });
+    writes.catch(function () {});
   }
   document.querySelectorAll('.lang-switch').forEach(function (sel) {
     sel.addEventListener('change', function () {
-      try { localStorage.setItem(KEY, sel.value); } catch (e) {}
+      saveLocale(sel.value);
       document.querySelectorAll('.lang-switch').forEach(function (other) { other.value = sel.value; });
       var lang = detect();
-      if (catalogs[lang]) apply(catalogs[lang]);
+      if (catalogs[lang]) apply(catalogs[lang], lang);
       else load(lang);
     });
   });
-  Promise.all([load('en'), load('zh-CN'), load('zh-TW'), load('ja')]).catch(function () {});
+  var current = detect();
+  load(current);
+  if (current !== 'en') load('en');
 })();

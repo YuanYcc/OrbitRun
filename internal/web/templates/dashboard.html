@@ -239,7 +239,7 @@
 
         {{if eq .CurrentProvider "both"}}
         <div class="all-providers-view" id="all-providers-container" data-provider="both">
-            <p class="insight-text">Loading provider cards...</p>
+            <p class="insight-text" data-i18n="copy.30b1b664c00dc2">Loading provider cards...</p>
         </div>
         {{else if eq .CurrentProvider "copilot"}}
         <!-- Copilot quota cards (dynamically populated by JS) -->
@@ -296,16 +296,16 @@
         <p class="insight-text" id="zenmux-plan-info"></p>
         <div class="quota-grid" id="quota-grid-zenmux" data-provider="zenmux"></div>
         <section class="insights-panel" id="zenmux-usage-section" aria-labelledby="zenmux-usage-title">
-            <header class="section-header"><h3 class="section-title" id="zenmux-usage-title">Model usage (aggregated)</h3></header>
+            <header class="section-header"><h3 class="section-title" id="zenmux-usage-title" data-i18n="copy.08ce7353374f25">Model usage (aggregated)</h3></header>
             <form id="zenmux-usage-form" class="zenmux-usage-filters">
-                <label>Period <select class="page-size-select" id="zenmux-usage-dimension"><option value="BIZ_MTH">Month - daily buckets</option><option value="BIZ_DT">Day - hourly buckets</option><option value="BIZ_HOUR">Hour UTC - minute buckets</option></select></label>
+                <label>Period <select class="page-size-select" id="zenmux-usage-dimension"><option value="BIZ_MTH" data-i18n="copy.72cbe1a491111d">Month - daily buckets</option><option value="BIZ_DT" data-i18n="copy.0eb671ecbba54d">Day - hourly buckets</option><option value="BIZ_HOUR" data-i18n="copy.120bc60005ef1f">Hour UTC - minute buckets</option></select></label>
                 <label id="zenmux-usage-month-label">Month <input class="page-size-select" id="zenmux-usage-month" type="month"></label>
                 <label id="zenmux-usage-day-label" hidden>Day <input class="page-size-select" id="zenmux-usage-day" type="date"></label>
                 <label id="zenmux-usage-hour-label" hidden>Hour (UTC) <input class="page-size-select" id="zenmux-usage-hour" type="datetime-local" step="3600"></label>
-                <label>Billing <select class="page-size-select" id="zenmux-usage-billing"><option value="subscription">Subscription</option><option value="">All billing types</option><option value="metered">PAYG</option><option value="fallbackMetered">Subscription fallback to PAYG</option></select></label>
-                <button type="submit" class="page-size-select">Show usage</button>
+                <label>Billing <select class="page-size-select" id="zenmux-usage-billing"><option value="subscription" data-i18n="copy.4999c6c6c7badf">Subscription</option><option value="" data-i18n="copy.851949cfd55f38">All billing types</option><option value="metered" data-i18n="copy.90cd573b135eb0">PAYG</option><option value="fallbackMetered" data-i18n="copy.25b36edd602c3a">Subscription fallback to PAYG</option></select></label>
+                <button type="submit" class="page-size-select" data-i18n="copy.600bb870bb8c5f">Show usage</button>
             </form>
-            <p class="insight-text zenmux-usage-status-line"><span id="zenmux-usage-stale-dot" class="chart-stale-dot" role="img"></span><span id="zenmux-usage-status" role="status" aria-live="polite">Loading account usage...</span></p>
+            <p class="insight-text zenmux-usage-status-line"><span id="zenmux-usage-stale-dot" class="chart-stale-dot" role="img"></span><span id="zenmux-usage-status" role="status" aria-live="polite" data-i18n="copy.c7ddaa8699489d">Loading account usage...</span></p>
             <div id="zenmux-usage-results"></div>
             <div id="zenmux-endpoint-results"></div>
         </section>
@@ -329,7 +329,7 @@
                         <svg class="quota-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
                         </svg>
-                        <span id="title-tokensLimit">Tokens Limit</span>
+                        <span id="title-tokensLimit" data-i18n="copy.27f015aab65924">Tokens Limit</span>
                     </h2>
                     <span class="countdown" id="countdown-tokensLimit">--:--</span>
                 </header>
@@ -349,7 +349,7 @@
                         </svg>
                         Healthy
                     </span>
-                    <span class="reset-time" id="reset-tokensLimit">Resets: --</span>
+                    <span class="reset-time" id="reset-tokensLimit" data-i18n="copy.69e3e20d1e12ee">Resets: --</span>
                 </footer>
             </article>
 
@@ -360,7 +360,7 @@
                             <circle cx="12" cy="12" r="10"/>
                             <polyline points="12 6 12 12 16 14"/>
                         </svg>
-                        <span id="title-timeLimit">Time Limit</span>
+                        <span id="title-timeLimit" data-i18n="copy.6ee16297fb9079">Time Limit</span>
                     </h2>
                     <span class="countdown" id="countdown-timeLimit">--</span>
                 </header>
@@ -443,7 +443,7 @@
                         </svg>
                         Healthy
                     </span>
-                    <span class="reset-time" id="reset-subscription">Resets: --</span>
+                    <span class="reset-time" id="reset-subscription" data-i18n="copy.69e3e20d1e12ee">Resets: --</span>
                 </footer>
             </article>
 
@@ -474,7 +474,7 @@
                         </svg>
                         Healthy
                     </span>
-                    <span class="reset-time" id="reset-search">Resets: --</span>
+                    <span class="reset-time" id="reset-search" data-i18n="copy.69e3e20d1e12ee">Resets: --</span>
                 </footer>
             </article>
 
@@ -504,7 +504,7 @@
                         </svg>
                         Healthy
                     </span>
-                    <span class="reset-time" id="reset-toolCalls">Resets: --</span>
+                    <span class="reset-time" id="reset-toolCalls" data-i18n="copy.69e3e20d1e12ee">Resets: --</span>
                 </footer>
             </article>
             {{end}}
@@ -528,7 +528,7 @@
                     </h3>
                 </header>
                 <div class="insights-stats" id="api-integrations-all-time-stats">
-                    <p class="insight-text">Loading statistics...</p>
+                    <p class="insight-text" data-i18n="copy.ff08a9dbaee216">Loading statistics...</p>
                 </div>
             </section>
 
@@ -543,7 +543,7 @@
                     </h3>
                 </header>
                 <div class="insights-stats" id="api-integrations-recent-stats">
-                    <p class="insight-text">Loading statistics...</p>
+                    <p class="insight-text" data-i18n="copy.ff08a9dbaee216">Loading statistics...</p>
                 </div>
             </section>
         </div>
@@ -560,7 +560,7 @@
             </header>
             <div class="insights-stats" id="insights-stats"></div>
             <div class="insights-cards" id="insights-cards">
-                <p class="insight-text">Loading insights...</p>
+                <p class="insight-text" data-i18n="copy.2d7eb6ab7689d4">Loading insights...</p>
             </div>
         </section>
         {{end}}
@@ -578,10 +578,10 @@
                 <div class="chart-controls">
                     {{if eq .CurrentProvider "api-integrations"}}
                     <select class="page-size-select" id="api-integrations-metric-select" aria-label="API integrations chart metric">
-                        <option value="tokenPerCall">Tokens per Call</option>
-                        <option value="requestCount">Requests</option>
-                        <option value="accumulatedTokens">Accumulated Token Use</option>
-                        <option value="totalCostUsd">Cost (where available)</option>
+                        <option value="tokenPerCall" data-i18n="copy.e8c0b1c887eb97">Tokens per Call</option>
+                        <option value="requestCount" data-i18n="copy.ada27592c9578e">Requests</option>
+                        <option value="accumulatedTokens" data-i18n="copy.83d4dbf27653e3">Accumulated Token Use</option>
+                        <option value="totalCostUsd" data-i18n="copy.069b57ba1dda66">Cost (where available)</option>
                     </select>
                     {{end}}
                     <div class="range-selector" role="group" aria-label="Time range">
@@ -690,7 +690,7 @@
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="30">30</option>
-                        <option value="0">All</option>
+                        <option value="0" data-i18n="copy.a52ace420f2175">All</option>
                     </select>
                 </div>
             </header>
@@ -752,30 +752,30 @@
                     <tbody id="sessions-tbody">
                         <tr>
                             {{if eq .CurrentProvider "zai"}}
-                            <td colspan="5" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="5" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "codex"}}
-                            <td colspan="6" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="6" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "minimax"}}
-                            <td colspan="6" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="6" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "antigravity"}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "gemini"}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "openrouter"}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "moonshot"}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else if eq .CurrentProvider "deepseek"}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{else}}
-                            <td colspan="7" class="empty-state">No sessions recorded yet.</td>
+                            <td colspan="7" class="empty-state" data-i18n="copy.b3bb05e80ae5ab">No sessions recorded yet.</td>
                             {{end}}
                         </tr>
                     </tbody>
                 </table>
             </div>
             <div class="table-footer">
-                <span class="table-info" id="sessions-info">Showing 0-0 of 0</span>
+                <span class="table-info" id="sessions-info" data-i18n="copy.77c0efcb65b971">Showing 0-0 of 0</span>
                 <div class="table-pagination" id="sessions-pagination"></div>
             </div>
         </section>
@@ -793,7 +793,7 @@
                 </h3>
                 <div class="cycles-filters-inline">
                     <div class="filter-group">
-                        <span class="filter-label">Range</span>
+                        <span class="filter-label" data-i18n="copy.5de74a81b19230">Range</span>
                         <div class="filter-pills" id="cycle-range-pills" role="group" aria-label="Time range">
                             <button class="filter-pill" data-range="3600000">1h</button>
                             <button class="filter-pill active" data-range="259200000">3d</button>
@@ -812,7 +812,7 @@
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="30">30</option>
-                        <option value="0">All</option>
+                        <option value="0" data-i18n="copy.a52ace420f2175">All</option>
                     </select>
                 </div>
             </header>
@@ -841,7 +841,7 @@
                 </table>
             </div>
             <div class="table-footer">
-                <span class="table-info" id="cycles-info">Showing 0-0 of 0</span>
+                <span class="table-info" id="cycles-info" data-i18n="copy.77c0efcb65b971">Showing 0-0 of 0</span>
                 <span class="table-legend">{{if or (eq .CurrentProvider "cursor") (eq .CurrentProvider "opencode") (eq .CurrentProvider "mistral") (eq .CurrentProvider "ollama") (eq .CurrentProvider "muse") (eq .CurrentProvider "commandcode") (eq .CurrentProvider "alibaba")}}Δ = change since previous sample{{else}}⚡ = consumption rate per hour{{end}}</span>
                 <div class="table-pagination" id="cycles-pagination"></div>
             </div>
@@ -864,20 +864,20 @@
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="30">30</option>
-                        <option value="0">All</option>
+                        <option value="0" data-i18n="copy.a52ace420f2175">All</option>
                     </select>
                 </div>
             </header>
             <div class="table-wrapper">
                 <table class="data-table" id="overview-table">
-                    <thead id="overview-thead"><tr><th>Loading...</th></tr></thead>
+                    <thead id="overview-thead"><tr><th data-i18n="copy.47d2a515ef2f05">Loading...</th></tr></thead>
                     <tbody id="overview-tbody">
                         <tr><td class="empty-state">{{if or (eq .CurrentProvider "cursor") (eq .CurrentProvider "opencode") (eq .CurrentProvider "mistral") (eq .CurrentProvider "ollama") (eq .CurrentProvider "muse") (eq .CurrentProvider "commandcode") (eq .CurrentProvider "alibaba")}}Select a quota to compare monthly billing cycles.{{else}}Select a renewal period to view cross-quota data.{{end}}</td></tr>
                     </tbody>
                 </table>
             </div>
             <div class="table-footer">
-                <span class="table-info" id="overview-info">Showing 0-0 of 0</span>
+                <span class="table-info" id="overview-info" data-i18n="copy.77c0efcb65b971">Showing 0-0 of 0</span>
                 <span class="table-legend">{{if or (eq .CurrentProvider "cursor") (eq .CurrentProvider "opencode") (eq .CurrentProvider "mistral") (eq .CurrentProvider "ollama") (eq .CurrentProvider "muse") (eq .CurrentProvider "commandcode") (eq .CurrentProvider "alibaba")}}Monthly cycle comparison by quota{{else}}⚡ = consumption rate per hour{{end}}</span>
                 <div class="table-pagination" id="overview-pagination"></div>
             </div>
@@ -909,7 +909,7 @@
 <div class="modal-overlay" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
     <div class="modal-content">
         <header class="modal-header">
-            <h2 class="modal-title" id="modal-title">Quota Details</h2>
+            <h2 class="modal-title" id="modal-title" data-i18n="copy.e2f0c0dabb2b18">Quota Details</h2>
             <button class="modal-close" id="modal-close" aria-label="Close modal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M18 6L6 18M6 6l12 12"/>
@@ -928,28 +928,28 @@
     <div class="header-accounts">
         <div class="codex-profile-dropdown" id="codex-profile-dropdown" style="display: none;">
             <button class="codex-profile-trigger" id="codex-profile-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span class="codex-profile-label" id="codex-profile-label">Profile</span>
+                <span class="codex-profile-label" id="codex-profile-label" data-i18n="copy.d696a35bdd1883">Profile</span>
                 <svg class="codex-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <ul class="codex-profile-menu" id="codex-profile-menu" role="listbox" aria-label="Select Codex profile"></ul>
         </div>
         <div class="codex-profile-dropdown" id="minimax-profile-dropdown" style="display: none;">
             <button class="codex-profile-trigger" id="minimax-profile-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span class="codex-profile-label" id="minimax-profile-label">Account</span>
+                <span class="codex-profile-label" id="minimax-profile-label" data-i18n="copy.7e1b0d5641f264">Account</span>
                 <svg class="codex-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <ul class="codex-profile-menu" id="minimax-profile-menu" role="listbox" aria-label="Select MiniMax account"></ul>
         </div>
         <div class="codex-profile-dropdown" id="anthropic-profile-dropdown" style="display: none;">
             <button class="codex-profile-trigger" id="anthropic-profile-trigger" aria-haspopup="listbox" aria-expanded="false" aria-label="Claude account">
-                <span class="codex-profile-label" id="anthropic-profile-label">Account</span>
+                <span class="codex-profile-label" id="anthropic-profile-label" data-i18n="copy.7e1b0d5641f264">Account</span>
                 <svg class="codex-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <ul class="codex-profile-menu" id="anthropic-profile-menu" role="listbox" aria-label="Select Claude account"></ul>
         </div>
         <div class="codex-profile-dropdown" id="alibaba-profile-dropdown" style="display: none;">
             <button class="codex-profile-trigger" id="alibaba-profile-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span class="codex-profile-label" id="alibaba-profile-label">Account</span>
+                <span class="codex-profile-label" id="alibaba-profile-label" data-i18n="copy.7e1b0d5641f264">Account</span>
                 <svg class="codex-profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <ul class="codex-profile-menu" id="alibaba-profile-menu" role="listbox" aria-label="Select Alibaba account"></ul>

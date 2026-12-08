@@ -140,6 +140,8 @@ func (c *DeepSeekClient) FetchBalance(ctx context.Context) (*DeepSeekBalanceResp
 		return nil, fmt.Errorf("%w: %v", ErrDeepSeekInvalidResponse, err)
 	}
 
+	balanceResp.OfficialWallet = c.baseURL == "https://api.deepseek.com" && resp.Request != nil && resp.Request.URL.String() == url
+
 	// Log usage info
 	c.logger.Debug("DeepSeek balance fetched successfully",
 		"is_available", balanceResp.IsAvailable,

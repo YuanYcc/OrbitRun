@@ -50,6 +50,9 @@ func Supported() []Spec {
 
 // Evidence reports why an agent counts as present. It does not read file contents.
 func Evidence(spec Spec, home string, getenv func(string) string, lookPath func(string) bool) string {
+	if spec.ID == deepSeekHarnessID {
+		return DetectDSH(home, getenv, lookPath)
+	}
 	if getenv == nil {
 		getenv = os.Getenv
 	}

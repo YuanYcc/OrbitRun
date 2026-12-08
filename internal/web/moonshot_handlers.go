@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
 
@@ -51,6 +52,10 @@ func (h *Handler) buildMoonshotCurrent() map[string]interface{} {
 				"cash":        latest.CashBalance,
 				"rate":        0.0,
 				"status":      status,
+			}
+
+			if w := (agents.StoreReader{DB: h.store}).Wallet("moonshot", now); w != nil && w.ObservedAt.Equal(latest.CapturedAt) && len(w.Amounts) == 1 {
+				balance["currency"] = w.Amounts[0].Currency
 			}
 
 			// Enrich with tracker data

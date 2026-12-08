@@ -18,6 +18,15 @@
         !range(width, 24, 512) || !range(height, 32, 512) || !range(columns, 1, 12) ||
         !range(frames, 2, 96) || columns > frames || !range(period, 450, 6000) ||
         !range(step, 0, width)) bad();
+    const walkFrames=match.walkFrames??frames;
+    if(!range(walkFrames,2,frames))bad();
+    let pose=null;
+    if(match.pose!==undefined){
+      const {seat,gestureStart,gestureCount}=match.pose||{};
+      if(!range(gestureStart,walkFrames,frames-1)||!range(gestureCount,2,frames-gestureStart)||
+          (seat!=null&&(!range(seat,walkFrames,frames-1)||(seat>=gestureStart&&seat<gestureStart+gestureCount))))bad();
+      pose={seat:seat??null,gestureStart,gestureCount};
+    }
     const pos = 10 + length;
     if ([137, 80, 78, 71, 13, 10, 26, 10].some((v, i) => bytes[pos + i] !== v) ||
         view.getUint32(pos + 8) !== 13 || view.getUint32(pos + 12) !== 0x49484452 ||
@@ -39,10 +48,11 @@
       if (ended) break;
     }
     if (!ended || cursor !== bytes.length) bad();
-    return {name, width, height, columns, frames, period, step, png: bytes.subarray(pos)};
+    return {name, width, height, columns, frames, walkFrames, period, step, pose, png: bytes.subarray(pos)};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = {openPack, limit};
   if (!exports.document) return;
+  exports.OrbitPetPack = Object.freeze({openPack, limit});
   const area = document.getElementById('pet-studio');
   if (!area) return;
   const file = area.querySelector('input[type=file]');
@@ -63,7 +73,7 @@
   function draw(ms) {
     canvas.width = pack.width * 2;
     canvas.height = pack.height;
-    let index = Math.min(pack.frames - 1, Math.floor((ms % pack.period) / pack.period * pack.frames));
+    let index = Math.min(pack.walkFrames - 1, Math.floor((ms % pack.period) / pack.period * pack.walkFrames));
     let offset = pack.step ? ((ms / pack.period) * pack.step) % (pack.width * .70) : 0;
     let x = pack.step ? pack.width * .12 + offset : pack.width * .5;
     context.drawImage(sheet, (index%pack.columns)*pack.width, Math.floor(index/pack.columns)*pack.height,

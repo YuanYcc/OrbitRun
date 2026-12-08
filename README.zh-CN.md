@@ -1,0 +1,56 @@
+# OrbitRun
+
+[English](README.md) · [下载](https://github.com/mianbaodami-codeee/OrbitRun/releases) · [更新日志](CHANGELOG.md) · [文档](docs/README.md)
+
+**管理你已经在用的编程 Agent。** OrbitRun 把 Codex、Claude Code、Antigravity 等工具的额度记录、重置时间和使用历史汇总到本地面板，不替代这些官方工具。
+
+OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https://github.com/onllm-dev/onwatch) 提供项目基础。
+
+## 下载与启动
+
+在 [GitHub Releases](https://github.com/mianbaodami-codeee/OrbitRun/releases) 区分正式版和桌面测试版。**v1.0.0** 是 OrbitRun 开始独立编号后的首个发行版，在 GitHub 上标为预发行版，不替换正式分支。同一个 Release 按 **Windows** 和 **Linux** 分开列下载。请选择符合系统和架构的应用压缩包，GitHub 自动生成的 “Source code” 是源码，不是安装包。
+
+| 平台 | 启动方式 |
+| --- | --- |
+| Windows x64 | 解压后打开 `OrbitRun.exe`。桌面窗口需要 Microsoft Edge WebView2 Runtime。 |
+| Linux x64 | 解压后在图形会话中运行包内程序。Ubuntu 24.04 如缺运行库，可安装 GTK 3 和 WebKitGTK 4.1：`sudo apt install libgtk-3-0t64 libwebkit2gtk-4.1-0`。 |
+
+两套构建来自同一源码提交。各平台的功能差异和验证范围见[更新日志](CHANGELOG.md)；交叉编译通过不代表已在实体桌面运行。包内不带动画审片视频或第三方动作数据。
+
+## 主要功能
+
+- **看额度和重置窗口。** 百分比仅对应各服务自己的窗口，不是可直接横比的 Token 余额，也不保证任务跑得完。过期或缺失数据不会算作可用额度。[支持的 Agent 与数据源](docs/agents.md)。
+- **把选中的上下文交接到指定模型。** 可本地导出；发送到配置好的服务之前可审阅并确认，调用服务需要凭据且可能产生费用。[模型交接说明](docs/integrations/MODEL-HANDOFF.md)。
+- **手动接入 DeepSeek Harness。** 本地 Token 用量和可选的账户余额是两项独立数据；未配置或不受支持的字段显示为未知。[接入说明](docs/integrations/deepseek-harness/README.md)。
+- **按需自定义外观。** 在**设置 → 桌宠动画**导入兼容的本机 `.opet` 包（含透明精灵图集），再播放或暂停。动画只在面板里预览，不是操作系统浮窗；不附带角色素材。Windows 另有浮窗功能，但只显示用户自己选的静态图。[Windows 图片桌宠](docs/integrations/DESKTOP-PETS.md)。
+
+面板的本地数据留在设备上；启用的适配器可访问对应服务。模型交接前请检查发送内容，不要把账号密钥提交到 Git。
+
+## 从源码构建
+
+使用 [go.mod](go.mod) 声明的 Go 工具链。在 Linux 构建基础 CLI：
+
+```sh
+go build -o orbitrun ./cmd/onwatch
+./orbitrun --help
+./orbitrun doctor
+./orbitrun agents
+```
+
+Windows 原生预览的构建命令是 `go build -tags orbitdesktop -ldflags="-H windowsgui" -o OrbitRun.exe ./cmd/onwatch`。Linux 桌面版需 C 编译器：`CGO_ENABLED=1 go build -tags orbitdesktop -o orbitrun ./cmd/onwatch`，GTK 和 WebKitGTK 在运行时加载。不带平台标签的是 CLI 和本地面板。旧命令名 `onwatch`、配置变量及 Go 模块路径保持兼容。继承的安装脚本可能仍下载上游构建，请勿用它们代替此 Release。详见[文档索引及服务配置](docs/README.md#provider-setup)。
+
+## 仓库目录
+
+| 路径 | 内容 |
+| --- | --- |
+| [`cmd/onwatch/`](cmd/onwatch) | 命令行、面板和桌面入口 |
+| [`internal/`](internal) | 服务集成、额度数据、模型交接与界面 |
+| [`docs/`](docs) | 用户文档、接入方式和维护记录 |
+| [`tests/`](tests)、[`scripts/`](scripts) | 测试与构建工具 |
+| [`android/`](android)、[`extensions/`](extensions)、[`gnome-extension/`](gnome-extension) | 伴侣端和扩展源码，不在本次发包范围内 |
+
+[发布流程](docs/RELEASE-PROCESS.md)规定了版本号、日志、双端打包和核验方式。
+
+## 致谢与许可证
+
+OrbitRun 独立维护，基于 [onWatch](https://github.com/onllm-dev/onwatch) 改进，不是上游的官方产品。原始英文致谢保留在 [README](README.md#acknowledgments)。新增代码和组合发行采用 [AGPL-3.0](LICENSE)，上游部分继续遵循 [GPL-3.0](LICENSE-GPL-3.0)。详见[许可证说明](docs/LICENSING.md)。

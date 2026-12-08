@@ -1020,10 +1020,10 @@ func (h *Handler) triggerMenubarRefresh() {
 // SettingsPage renders the settings page.
 func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
 	data := map[string]interface{}{
-		"Title":         "Settings",
-		"Version":       h.version,
-		"BasePath":      h.getBasePath(),
-		"Experimental":  h.experimental(),
+		"Title":        "Settings",
+		"Version":      h.version,
+		"BasePath":     h.getBasePath(),
+		"Experimental": h.experimental(),
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -2670,6 +2670,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		"Providers":       providers,
 		"ProviderLabels":  providerLabels,
 		"CurrentProvider": currentProvider,
+		"RequestedAPI":    strings.EqualFold(r.URL.Query().Get("provider"), "api-integrations"),
 		"Version":         h.version,
 		"HasSynthetic":    hasSynthetic,
 		"HasZai":          hasZai,

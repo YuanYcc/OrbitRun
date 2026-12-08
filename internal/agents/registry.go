@@ -31,8 +31,8 @@ type Spec struct {
 }
 
 // Supported is the user-visible list. Each provider is read by QuotaHistory
-// or by a latest-snapshot query in the web handler. DeepSeek Harness is not
-// here; it is a planned stub.
+// or by a latest-snapshot query in the web handler, except Harness, which
+// reports distinct local-usage and optional wallet observations.
 func Supported() []Spec {
 	return []Spec{
 		{ID: "claude-code", Name: "Claude Code", Provider: "anthropic", Paths: []string{".claude/.credentials.json", ".claude.json"}},
@@ -44,6 +44,7 @@ func Supported() []Spec {
 		{ID: "grok", Name: "Grok CLI", Provider: "grok", Paths: []string{".grok/auth.json"}},
 		{ID: "minimax", Name: "MiniMax", Provider: "minimax", Env: []string{"MINIMAX_API_KEY"}},
 		{ID: "cursor", Name: "Cursor", Provider: "cursor"},
+		{ID: deepSeekHarnessID, Name: "DeepSeek Harness", Provider: deepSeekHarnessID, Binary: "dsh"},
 	}
 }
 

@@ -1,12 +1,7 @@
 {{define "content"}}
 <div class="app orbit-workspace" data-orbit-view="agents" data-poll-interval="{{.PollIntervalSec}}">
     <header class="app-header">
-        <a href="#" class="header-brand" id="scroll-top" aria-label="Scroll to top">
-            <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
-            </svg>
-            <span class="brand-text">OrbitRun</span>
-        </a>
+        <button type="button" class="header-btn workspace-toggle" aria-controls="workspace-nav" aria-expanded="false" aria-label="Workspace menu" data-i18n-aria="workspace.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a href="#" id="scroll-top" class="workspace-top-label" aria-label="Scroll to top" data-i18n="workspace.agents">Agents</a>
         {{if gt (len .Providers) 1}}
         {{/* Every provider but All sits in a searchable switcher, so the
              header never runs out of width however many providers are
@@ -76,16 +71,16 @@
             </button>
             <div class="notification-dropdown" id="notification-dropdown" role="menu" aria-label="Notifications">
                 <div class="notification-header">
-                    <span class="notification-title">Notifications</span>
+                    <span class="notification-title" data-i18n="settings.tab.notifications">Notifications</span>
                     <button class="notification-dismiss-all" id="dismiss-all-alerts" title="Dismiss all" aria-label="Clear all notifications">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M18 6L6 18M6 6l12 12"/>
                         </svg>
-                        Clear all
+                        <span data-i18n="workspace.clearNotifications">Clear all</span>
                     </button>
                 </div>
                 <div class="notification-list" id="notification-list">
-                    <div class="notification-empty">No notifications</div>
+                    <div class="notification-empty" data-i18n="workspace.noNotifications">No notifications</div>
                 </div>
             </div>
         </div>
@@ -93,7 +88,7 @@
         <div class="header-controls">
             <label class="lang-switch-wrap"><span class="visually-hidden" data-i18n="lang.label">Language</span>
                 <select class="lang-switch" data-i18n-aria="lang.label" aria-label="Language">
-                    <option value="auto">Auto</option>
+                    <option value="auto" data-i18n="appearance.system">Auto</option>
                     <option value="en">English</option>
                     <option value="zh-CN">简体中文</option>
                     <option value="zh-TW">繁體中文</option>
@@ -109,7 +104,7 @@
             <button class="header-btn" type="button" data-appearance-open data-i18n-aria="nav.appearance" data-i18n-title="nav.appearance" aria-label="Appearance" title="Appearance">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             </button>
-            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" data-i18n-aria="workspace.toggleTheme">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="5"/>
                     <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
@@ -124,14 +119,7 @@
         </div>
     </header>
 
-    <nav class="workspace-nav" aria-label="Workspace" data-i18n-aria="workspace.label">
-        <span class="workspace-nav-caption" data-i18n="workspace.label">Workspace</span>
-        <button type="button" data-orbit-page="agents" aria-current="page"><span aria-hidden="true">◎</span><span data-i18n="workspace.agents">Agents</span></button>
-        <button type="button" data-orbit-page="quota"><span aria-hidden="true">◷</span><span data-i18n="workspace.quota">Usage</span></button>
-        <button type="button" data-orbit-page="handoff"><span aria-hidden="true">⇄</span><span data-i18n="workspace.handoff">Handoff</span></button>
-        <button type="button" data-orbit-page="queue"><span aria-hidden="true">≡</span><span data-i18n="workspace.queue">Scheduling</span></button>
-        <a href="{{.BasePath}}/settings"><span aria-hidden="true">⚙</span><span data-i18n="nav.settings">Settings</span></a>
-    </nav>
+<nav class="workspace-nav" id="workspace-nav" aria-label="Workspace" data-i18n-aria="workspace.label"><a class="workspace-brand" href="{{.BasePath}}/" aria-label="OrbitRun"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16C5 9 12 4 18 5c5 1 3 5 0 8-4 4-11 7-14 6-1-.4-1.6-1.5-1-3ZM10 12l4 2m-1-4-2 6"/></svg></b><span>OrbitRun</span></a><span class="workspace-nav-caption" data-i18n="workspace.label">Workspace</span><button type="button" data-orbit-page="agents" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v6H4zm10 0h6v6h-6zM4 15h6v5H4zm10 0h6v5h-6z"/></svg><span data-i18n="workspace.agents">Agents</span></button><button type="button" data-orbit-page="quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-3m4 3V9m5 7V6"/></svg><span data-i18n="workspace.quota">Usage</span></button><button type="button" data-orbit-page="handoff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg><span data-i18n="workspace.handoff">Handoff</span></button><button type="button" data-orbit-page="queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v15H5zM8 3v4m8-4v4M5 10h14m-10 5h6"/></svg><span data-i18n="workspace.queue">Scheduling</span></button><a class="workspace-api-link" href="{{.BasePath}}/?provider=api-integrations#quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l-5 7 5 7m8-14 5 7-5 7m-3-15-2 16"/></svg><span data-i18n="workspace.api">API integrations</span></a><a class="workspace-settings-link" href="{{.BasePath}}/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span data-i18n="nav.settings">Settings</span></a></nav><button type="button" class="workspace-shade" tabindex="-1" aria-hidden="true" hidden></button>
     <main id="main-content" class="main-content workspace-content" tabindex="-1">
     <section class="v1-strip" id="v1-strip" data-orbit-panel="quota" aria-live="polite">
         <p class="v1-kicker" data-i18n="quota.kicker">Quota window</p>
@@ -148,12 +136,12 @@
         <p class="v1-kicker" data-i18n="agents.kicker">Agents</p>
         <h2 id="agent-monitor-title" data-i18n="agents.compareTitle">Compare agent quotas</h2>
         <p class="v1-meta" data-i18n="agents.compareNote">Compare recorded headroom, not task size or speed. Each agent has its own quota window.</p>
-        <label class="agent-threshold" for="agent-min-remaining"><span data-i18n="agents.minRemaining">Minimum remaining (%)</span>
+        <div class="workspace-agent-controls"><label class="agent-threshold" for="agent-min-remaining"><span data-i18n="agents.minRemaining">Minimum remaining (%)</span>
             <input id="agent-min-remaining" type="number" min="0" max="100" step="any" inputmode="decimal" value="20" aria-describedby="agent-compare-help">
         </label>
         <p class="v1-meta" id="agent-compare-help" data-i18n="agents.freshness">Only snapshots from the last 15 minutes with a future reset are compared.</p>
         <p class="agent-summary" id="agent-compare-summary" aria-live="polite"></p>
-        <div id="agent-list"></div>
+        </div><div id="agent-list"></div>
     </section>
 
     {{if .Experimental}}<section class="setup-board glass-surface" id="setup-board" data-orbit-panel="quota" hidden>
@@ -180,6 +168,26 @@
                     <strong data-i18n="handoff.title">Hand off to another agent</strong></span>
             </header>
             <div class="handoff-intro" data-i18n="handoff.note">Choose what to carry forward. Notes stay in this page until you copy them; nothing is sent to another tool automatically.</div>
+            <section class="orbit-model-handoff" aria-labelledby="model-handoff-title">
+                <h3 id="model-handoff-title" data-i18n="transfer.title">Direct model handoff</h3>
+                <p class="v1-meta" data-i18n="transfer.note">Choose a source conversation and an exact destination. Nothing is sent until you confirm the transfer.</p>
+                <div class="transfer-fields">
+                    <label><span data-i18n="transfer.sourceFile">Conversation file (ZIP, JSONL or JSON)</span><input id="transfer-file" type="file" accept=".zip,.jsonl,.json"></label>
+                    <label id="transfer-local-label" hidden><span data-i18n="transfer.localSessions">Local DSH sessions</span><select id="transfer-local" disabled></select></label>
+                    <label><span data-i18n="transfer.from">Source model</span><select id="transfer-source" disabled></select></label>
+                    <label><span data-i18n="transfer.provider">Destination provider</span><select id="transfer-provider" disabled></select></label>
+                    <label><span data-i18n="transfer.to">Destination model</span><select id="transfer-model" disabled></select></label>
+                    <label><span data-i18n="transfer.instruction">How to continue (optional)</span><input id="transfer-instruction" maxlength="1000"></label>
+                </div>
+                <details id="transfer-review" hidden><summary data-i18n="transfer.review">Review context to send</summary><pre id="transfer-preview" tabindex="0"></pre></details>
+                <p class="v1-meta" id="transfer-status" role="status"></p>
+                <button id="transfer-send" type="button" data-i18n="transfer.send" disabled>Confirm and transfer</button>
+                <div id="transfer-output" hidden>
+                    <h4 data-i18n="transfer.reply">Destination reply</h4><p id="transfer-receipt"></p><pre id="transfer-response" tabindex="0"></pre>
+                    <button type="button" id="transfer-export" data-i18n="transfer.export">Export result as OrbitRun JSON</button>
+                </div>
+            </section>
+            <h3 class="transfer-manual-title" data-i18n="transfer.manual">Manual handoff</h3>
             <div class="handoff-grid">
                 <div class="handoff-edit">
                     <label for="handoff-target" data-i18n="handoff.target">Continue in</label>
@@ -194,7 +202,7 @@
                 <div class="handoff-review">
                     <label for="handoff-preview" data-i18n="handoff.preview">Review the exact text to share</label>
                     <textarea id="handoff-preview" readonly rows="13"></textarea>
-                    <button id="handoff-copy" type="button" disabled data-i18n="handoff.copy">Copy handoff</button>
+                    <div class="workspace-handoff-actions"><button id="handoff-copy" type="button" disabled data-i18n="handoff.copy">Copy handoff</button><button id="handoff-download" type="button" disabled data-i18n="handoff.download">Download Markdown</button></div>
                     <p role="status" id="handoff-status"></p>
                 </div>
             </div>
@@ -218,6 +226,10 @@
         <h2 data-i18n="workspace.queue">Scheduling</h2>
         <p data-i18n="workspace.queueOff">Budget scheduling is experimental and disabled in this build. No tasks are dispatched here.</p>
         {{end}}</section>
+        {{if and .RequestedAPI (not .HasTools)}}<section data-orbit-panel="quota" class="workspace-api-unavailable">
+        <h2 data-i18n="workspace.api">API integrations</h2><p data-i18n="workspace.apiUnavailable">API ingest is not enabled or is hidden on this dashboard. Check the provider settings.</p>
+        <a href="{{.BasePath}}/settings#providers" data-i18n="settings.tab.providers">Providers</a>
+        </section>{{end}}
         <section class="workspace-reports" data-orbit-panel="quota">
         {{/* The page title is in the header already (the provider switcher);
              it stays here for screen readers only. */}}
@@ -618,16 +630,16 @@
             </div>
         </section>
 
-        <section class="insights-panel api-integrations-setup-section" id="api-integrations-setup-section">
-            <header class="section-header">
-                <h3 class="section-title">
+        <details class="insights-panel api-integrations-setup-section" id="api-integrations-setup-section">
+            <summary class="section-header">
+                <span class="section-title">
                     <svg class="section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
                     </svg>
                     <span data-i18n="ingest.guide">Setup Guide</span>
-                </h3>
-            </header>
+                </span>
+            </summary>
             <div class="provider-insights-box">
                 <div class="insights-cards">
                     <article class="insight-card severity-info expanded">
@@ -659,7 +671,7 @@
                     </article>
                 </div>
             </div>
-        </section>
+        </details>
         {{end}}
 
         {{if and (ne .CurrentProvider "both") (ne .CurrentProvider "zenmux") (ne .CurrentProvider "api-integrations") (ne .CurrentProvider "cursor") (ne .CurrentProvider "opencode") (ne .CurrentProvider "mistral") (ne .CurrentProvider "ollama") (ne .CurrentProvider "muse") (ne .CurrentProvider "commandcode") (ne .CurrentProvider "alibaba")}}

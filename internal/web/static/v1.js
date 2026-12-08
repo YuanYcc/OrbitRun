@@ -86,6 +86,28 @@
     var matchCount = 0;
     var knownCount = 0;
     var html = '';
+    function dshDetails(row) {
+      if (row.id !== 'deepseek-harness') return '';
+      var wallet = row.account_wallet, usage = row.local_usage;
+      function money(items) { return (items || []).map(function (item) { return item.currency + ' ' + item.balance; }).join(' · '); }
+      var output = '<div class="dsh-agent-details"><div><strong>' + escapeHTML(agentTranslate('agents.dshWallet', 'DSH account wallet')) + '</strong><small>' +
+        escapeHTML(wallet ? (money(wallet.balances) || agentTranslate('agents.unknown','Unknown')) : agentTranslate('agents.dshWalletUnknown','No native wallet sample')) + '</small>';
+      if (wallet && wallet.bonus_balances && wallet.bonus_balances.length) output += '<small>' +
+        escapeHTML(agentTranslate('agents.dshBonus','Bonus wallet') + ': ' + money(wallet.bonus_balances)) + '</small>';
+      if (wallet && wallet.stale) output += '<small>' + escapeHTML(agentTranslate('agents.dshStale','Snapshot is stale')) + '</small>';
+      output += '</div>';
+      if (usage && usage.models && usage.models.length) {
+        output += '<div><strong>' + escapeHTML(agentTranslate('agents.dshUsage','Local token usage')) + '</strong>' +
+          (usage.partial ? '<small>' + escapeHTML(agentTranslate('agents.dshPartial','Partial sample')) + '</small>' : '');
+        usage.models.forEach(function(m) {
+          var total = m.uncached_input_tokens + m.cache_read_tokens + m.cache_write_tokens + m.output_tokens;
+          output += '<small>' + escapeHTML(m.provider+' / '+m.model+' · '+String(total.toLocaleString())+' tokens · '+
+            agentTranslate('agents.dshCalls','{count} requests',{count:m.attempts})) + '</small>';
+        });
+        output += '</div>';
+      }
+      return output + '</div>';
+    }
     agentRows.forEach(function (row) {
       var measured = Number.isFinite(row.remaining_percent) && row.remaining_percent >= 0 && row.remaining_percent <= 100;
       var fresh = measured && Number.isFinite(row.age_seconds) && row.age_seconds >= 0 &&
@@ -100,14 +122,15 @@
       var timestamp = seen && Number.isFinite(seen.getTime()) ? seen.toLocaleString() : unknown;
       var remaining = measured ? Number(row.remaining_percent.toFixed(2)) + '%' : unknown;
       var reset = row.seconds_remaining == null ? unknown : formatSeconds(row.seconds_remaining);
-      html += '<div class="agent-row"><div><strong>' + escapeHTML(row.name) + '</strong>' +
-        '<small>' + escapeHTML(row.quota_window || unknown) + '</small></div><div><b>' + escapeHTML(remaining) +
+      html += '<div class="agent-row"><div class="agent-identity" data-agent-id="' + escapeHTML(row.id || '') + '"><div><strong>' + escapeHTML(row.name) + '</strong>' +
+        '<small>' + escapeHTML(agentTranslate('agents.state.' + row.status, unknown)) + (row.quota_window ? ' · ' + escapeHTML(row.quota_window) : '') + '</small></div></div><div><b>' + escapeHTML(remaining) +
         '</b><small>' + escapeHTML(agentTranslate('agents.resetIn', 'Reset in {time}', {time: reset})) +
         '</small></div><div><span class="agent-badge agent-badge-' + bucket + '">' + escapeHTML(label) +
         '</span><small>' + escapeHTML(agentTranslate('agents.sampleTime', 'Recorded: {time}', {time: timestamp})) +
-        '</small></div></div>';
+        '</small></div>' + dshDetails(row) + '</div>';
     });
     list.innerHTML = html;
+    window.dispatchEvent(new Event('orbitrun:agents-rendered'));
     text('agent-compare-summary', validCutoff ? agentTranslate('agents.summary',
       '{matches} meet the threshold · {known} comparable · {unknown} unknown',
       {matches: matchCount, known: knownCount, unknown: agentRows.length - knownCount}) :

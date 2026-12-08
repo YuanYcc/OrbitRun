@@ -15,9 +15,9 @@ import (
 func TestAgentsMonitorUsesStoredCodexQuota(t *testing.T) {
 	s := openV1Store(t)
 	reset := time.Now().UTC().Add(2 * time.Hour).Truncate(time.Second)
-	start := reset.Add(-4 * time.Hour)
+	start := time.Now().UTC().Add(-5 * time.Minute).Truncate(time.Second)
 	for i, used := range []float64{10, 20, 30, 40} {
-		at := start.Add(time.Duration(i) * time.Hour)
+		at := start.Add(time.Duration(i) * time.Minute)
 		resetAt := reset
 		if _, err := s.InsertCodexSnapshot(&api.CodexSnapshot{
 			CapturedAt: at,
@@ -35,8 +35,23 @@ func TestAgentsMonitorUsesStoredCodexQuota(t *testing.T) {
 	if rr.Code != http.StatusOK || !strings.Contains(body, `"id":"codex"`) && !strings.Contains(body, `"id": "codex"`) {
 		t.Fatalf("%d %s", rr.Code, body)
 	}
-	if strings.Contains(body, "deepseek-harness") {
-		t.Fatal(body)
+	var result struct {
+		Agents []agents.Row `json:"agents"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	dshFound := false
+	for _, row := range result.Agents {
+		if row.ID == "deepseek-harness" {
+			dshFound = true
+			if row.RemainingPercent != nil {
+				t.Fatalf("DSH must not invent a balance: %#v", row)
+			}
+		}
+	}
+	if !dshFound {
+		t.Fatal("DSH agent is not registered")
 	}
 	if !strings.Contains(body, `"status":"live"`) && !strings.Contains(body, `"status": "live"`) {
 		t.Fatalf("codex not live: %s", body)

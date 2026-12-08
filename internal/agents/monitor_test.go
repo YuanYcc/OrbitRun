@@ -18,13 +18,10 @@ func TestSupportedAgentsUseRealProviders(t *testing.T) {
 		}
 		ids[spec.ID] = true
 	}
-	for _, id := range []string{"claude-code", "codex", "antigravity", "gemini", "kimi", "copilot", "grok", "minimax", "cursor"} {
+	for _, id := range []string{"claude-code", "codex", "antigravity", "gemini", "kimi", "copilot", "grok", "minimax", "cursor", deepSeekHarnessID} {
 		if !ids[id] {
 			t.Fatalf("missing %s", id)
 		}
-	}
-	if ids["deepseek-harness"] {
-		t.Fatal("planned harness must stay off the monitor")
 	}
 }
 

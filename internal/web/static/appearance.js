@@ -1,10 +1,10 @@
 (function () {
   var KEY = 'soundingline-theme';
   var presets = {
-    harbour: { mode: 'light', accent: '#7280D3', background: '#F1F3F9', glass: 100, blur: 0, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' },
+    harbour: { mode: 'system', accent: '', background: '', backgroundMode: 'system', glass: 100, blur: 0, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' },
     paper: { mode: 'light', accent: '#3D7F96', background: '#F3F7F8', glass: 100, blur: 0, font: 100, density: 0.92, radius: 0.5, motion: 'on', perf: 'off' },
     mist: { mode: 'light', accent: '#7785DD', background: '#EBEFFA', glass: 68, blur: 16, font: 106, density: 1.08, radius: 1.35, motion: 'on', perf: 'off' },
-    night: { mode: 'dark', accent: '#7EBFD0', background: '#0E1C22', glass: 78, blur: 16, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' }
+    night: { mode: 'dark', accent: '#98AFFF', background: '#141821', glass: 78, blur: 16, font: 100, density: 1, radius: 1, motion: 'on', perf: 'off' }
   };
 
   function read() {
@@ -18,6 +18,7 @@
   function apply(state) {
     var root = document.documentElement;
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (!state.backgroundMode && state.background) state.backgroundMode = state.mode === 'dark' && /^(#0E1C22|#141821)$/i.test(state.background) ? 'dark' : 'light';
     var theme = state.mode === 'dark' || state.mode === 'light' ? state.mode : (prefersDark ? 'dark' : 'light');
     root.setAttribute('data-theme', theme);
     try { localStorage.setItem('onwatch-theme', theme); } catch (e) { /* optional */ }
@@ -31,7 +32,7 @@
       else root.style.setProperty(name, value);
     };
     set('--accent-teal', state.accent);
-    set('--surface-page', state.background);
+    set('--surface-page', state.backgroundMode && state.backgroundMode !== theme ? null : state.background);
     set('--glass', state.glass + '%');
     set('--glass-blur', state.blur + 'px');
     set('--font-scale', String(state.font / 100));
@@ -46,7 +47,9 @@
     if (!accent) return '';
     var ratio = contrast('#0B1220', accent);
     if (ratio >= 4.5) return '';
-    return 'This accent is ' + ratio.toFixed(1) + ':1 against the button text. The ice default clears 4.5:1. Reset restores it.';
+    var k = 'appearance.contrastWarning';
+    var msg = window.slT ? window.slT(k, {ratio:ratio.toFixed(1)}) : k;
+    return msg === k ? 'Accent contrast is ' + ratio.toFixed(1) + ':1 against button text.' : msg;
   }
   function contrast(fg, bg) {
     function lum(hex) {
@@ -67,6 +70,7 @@
       mode: value('appearance-mode'),
       accent: value('appearance-accent'),
       background: value('appearance-background'),
+      backgroundMode: document.documentElement.dataset.theme,
       glass: num('appearance-glass', 82),
       blur: num('appearance-blur', 14),
       font: num('appearance-font', 100),
@@ -134,11 +138,25 @@
   dialog.addEventListener('click', function (event) {
     if (event.target === dialog) close();
   });
-  dialog.addEventListener('input', function () { write(formState()); });
-  dialog.addEventListener('change', function () { write(formState()); });
+  function changeAppearance(event) {
+    if (!event.target.matches('input[id^="appearance-"],select[id^="appearance-"]')) return;
+    var next = formState(), prior = read();
+    if (event.target.id !== 'appearance-background') {
+      next.background = prior.background;
+      next.backgroundMode = prior.backgroundMode;
+    }
+    if (event.target.id !== 'appearance-accent') next.accent = prior.accent;
+    write(next);
+  }
+  dialog.addEventListener('input', changeAppearance);
+  dialog.addEventListener('change', changeAppearance);
+  window.addEventListener('orbitrun:language', function () {
+    document.getElementById('appearance-contrast').textContent = contrastWarning(read().accent);
+  });
   dialog.querySelectorAll('[data-preset]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var state = Object.assign({}, presets[btn.getAttribute('data-preset')]);
+      state.backgroundMode = state.mode;
       fill(state);
       write(state);
     });

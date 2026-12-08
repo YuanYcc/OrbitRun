@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,9 @@ import (
 	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
 )
+
+//go:embed assets/orbitrun-icon.dib
+var desktopIconResource []byte
 
 var desktopUser32 = windows.NewLazySystemDLL("user32.dll")
 
@@ -105,21 +109,34 @@ func runDesktopWindow() error {
 	}
 	window := webview.NewWithOptions(webview.WebViewOptions{
 		DataPath: filepath.Join(root, "WebView2"), AutoFocus: true,
-		WindowOptions: webview.WindowOptions{Title: "OrbitRun", Width: 1100, Height: 760},
+		WindowOptions: webview.WindowOptions{Title: "OrbitRun", Width: 1160, Height: 780, Center: true},
 	})
 	if window == nil {
 		return errors.New("OrbitRun could not initialize its WebView2 window.")
+	}
+	window.SetSize(480, 400, webview.HintMin)
+	hwnd := uintptr(window.Window())
+	defer showDesktopPetLauncher(hwnd)()
+	// Keep the OS caption and resize behavior. Supply our own window/taskbar icon.
+	icon, _, _ := desktopUser32.NewProc("CreateIconFromResourceEx").Call(
+		uintptr(unsafe.Pointer(&desktopIconResource[0])), uintptr(len(desktopIconResource)), 1, 0x00030000, 32, 32, 0)
+	if icon != 0 {
+		defer desktopUser32.NewProc("DestroyIcon").Call(icon)
+		_, _, _ = desktopUser32.NewProc("SendMessageW").Call(hwnd, 0x0080, 0, icon)
+		_, _, _ = desktopUser32.NewProc("SendMessageW").Call(hwnd, 0x0080, 1, icon)
 	}
 	encodedBase, _ := json.Marshal(base)
 	// Do not load third-party links inside the local app. No host RPCs are bound.
 	window.Init(`(() => {
 		if (location.origin !== ` + string(encodedBase) + `) return;
-		document.documentElement.dataset.orbitNative = "windows";
+		if (document.documentElement) document.documentElement.dataset.orbitNative = "windows";
+		else document.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.orbitNative = "windows"; }, { once: true });
 		function local(href) { try { return new URL(href, location.href).origin === location.origin; } catch { return false; } }
 		function guard(event) {
 			const link = event.target instanceof Element && event.target.closest('a[href]');
 			if (!link) return;
-			if (!local(link.href)) { event.preventDefault(); return; }
+			if ((link.download === 'OrbitRun-handoff.md' || link.download === 'OrbitRun-context.json') && link.protocol === 'blob:' && local(link.href)) return;
+			if (!local(link.href) || link.protocol === 'blob:') { event.preventDefault(); return; }
 			if (link.target || event.type === 'auxclick') { event.preventDefault(); if (event.type === 'click') location.assign(link.href); }
 		}
 		if (window.top !== window) return;

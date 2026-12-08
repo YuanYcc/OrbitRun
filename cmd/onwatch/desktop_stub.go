@@ -1,4 +1,4 @@
-//go:build !windows || !orbitdesktop
+//go:build !orbitdesktop || (!windows && (!linux || !cgo))
 
 // SPDX-License-Identifier: AGPL-3.0-only
 

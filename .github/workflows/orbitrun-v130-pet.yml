@@ -1,0 +1,50 @@
+name: OrbitRun v1.3.0 Pet download
+on:
+  push:
+    branches: [preview/desktop-v1.3.0]
+    paths: ['Pet/**', '.github/workflows/orbitrun-v130-pet.yml']
+permissions:
+  contents: write
+concurrency:
+  group: orbitrun-v130-pet-asset
+  cancel-in-progress: false
+jobs:
+  publish-pet:
+    if: github.repository_id == '1488011459' && github.ref == 'refs/heads/preview/desktop-v1.3.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Append the separate Pet starter download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v1.3.0
+          source=ce20cb7a38526d6102106cf497c84f6a495a8515
+          pack="OrbitRun-$tag-Pet-Starter.zip"
+          cmp Pet/Orbit-Bot.opet tests/fixtures/pets/Orbit-Bot.opet
+          zip -q -j "$pack" Pet/Orbit-Bot.opet Pet/README.md LICENSE
+          unzip -tq "$pack"
+          sha256sum "$pack" > Pet-SHA256SUMS
+          for i in {1..24}; do
+            if gh release view "$tag" -R "$REPOSITORY" --json tagName,isPrerelease,assets,body > /tmp/orbitrun-release.json; then break; fi
+            sleep 15
+          done
+          test "$(git ls-remote https://github.com/$REPOSITORY.git refs/tags/$tag | cut -f1)" = "$source"
+          jq -e '.isPrerelease and ([.assets[].name] | index("OrbitRun-v1.3.0-Windows-x64.zip") and index("OrbitRun-v1.3.0-Linux-x64.tar.gz"))' /tmp/orbitrun-release.json >/dev/null
+          for asset in "$pack" Pet-SHA256SUMS; do
+            if ! jq -e --arg name "$asset" '.assets | any(.name == $name)' /tmp/orbitrun-release.json >/dev/null; then
+              label="Pet · SHA-256"
+              [[ "$asset" != "$pack" ]] || label="Pet · Cross-platform starter"
+              gh release upload "$tag" "$asset#$label" -R "$REPOSITORY"
+            fi
+          done
+          if ! jq -r '.body' /tmp/orbitrun-release.json | grep -Fq '<!-- orbitrun-v130-pet -->'; then
+            jq -r '.body' /tmp/orbitrun-release.json > /tmp/orbitrun-release-notes.md
+            printf '\n<!-- orbitrun-v130-pet -->\n## 下载分类 / Downloads\n\n- **Windows**：x64 桌面客户端（ZIP）。\n- **Linux**：x64 桌面客户端（tar.gz）；系统桌面桌宠需要 X11。\n- **Pet**：跨平台 .opet 入门素材（ZIP）。解压后到「设置 → 桌宠」加载；不是客户端，也不包含社区角色。\n' >> /tmp/orbitrun-release-notes.md
+            gh release edit "$tag" -R "$REPOSITORY" --notes-file /tmp/orbitrun-release-notes.md
+          fi

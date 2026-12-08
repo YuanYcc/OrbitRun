@@ -12,7 +12,7 @@ import (
 // local rebuild of the same version.
 var staticAssetVersions = func() map[string]string {
 	versions := map[string]string{}
-	for _, name := range []string{"style.css", "app.js", "theme-init.js", "v1.js", "appearance.js", "i18n.js"} {
+	for _, name := range []string{"style.css", "app.js", "theme-init.js", "v1.js", "appearance.js", "i18n.js", "handoff.css", "handoff.js"} {
 		data, err := staticFS.ReadFile("static/" + name)
 		if err != nil {
 			panic(err)

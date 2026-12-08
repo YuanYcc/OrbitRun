@@ -23,7 +23,10 @@ python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["ok"] is True' 
 curl --noproxy '*' -fsS --max-time 5 --data-urlencode 'username=admin' --data-urlencode "password=$pass" -c "$d/session" "$base/login" -o /dev/null
 curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/" -o "$d/dashboard.html"
 for marker in handoff-workbench agent-min-remaining appearance-dialog; do grep -Fq "$marker" "$d/dashboard.html"; done
-for asset in handoff.js handoff.css appearance.js; do curl --noproxy '*' -fsS --max-time 5 "$base/static/$asset" -o /dev/null; done
+curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/settings" -o "$d/settings.html"
+grep -Fq 'id="pet-studio"' "$d/settings.html"
+grep -Fq '/static/pet-studio.js?v=' "$d/settings.html"
+for asset in handoff.js handoff.css appearance.js pet-studio.js; do curl --noproxy '*' -fsS --max-time 5 "$base/static/$asset" -o /dev/null; done
 curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/api/v1/agents" -o "$d/agents.json"
 python3 -c 'import json,sys; rows=json.load(open(sys.argv[1]))["agents"]; assert rows and all("remaining_percent" not in row for row in rows)' "$d/agents.json"
 printf 'Goal: verify a sample import.\nVerified: local parser fixture.\nNext: review the output.\n' >"$d/notes.md"

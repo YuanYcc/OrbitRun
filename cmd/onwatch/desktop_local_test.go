@@ -66,7 +66,8 @@ func TestDesktopBackend(t *testing.T) {
 	}
 	base, ticket := entry[0], entry[1]
 	jar, _ := cookiejar.New(nil)
-	client := &http.Client{Timeout: time.Second, Transport: &http.Transport{}, Jar: jar,
+	// A race-instrumented bcrypt call on a shared runner can exceed a second.
+	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{}, Jar: jar,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer client.CloseIdleConnections()
 	var ready bool

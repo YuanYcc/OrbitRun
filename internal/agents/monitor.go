@@ -4,6 +4,8 @@ package agents
 
 import (
 	"math"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/sounding"
@@ -30,24 +32,29 @@ type Reader interface {
 
 // Row is one agent on the monitor. Numbers are omitted when they are not known.
 type Row struct {
-	ID               string   `json:"id"`
-	Name             string   `json:"name"`
-	Provider         string   `json:"provider"`
-	Status           string   `json:"status"`
-	QuotaWindow      string   `json:"quota_window,omitempty"`
-	AgeSeconds       *int     `json:"age_seconds,omitempty"`
-	Evidence         string   `json:"evidence,omitempty"`
-	RemainingPercent *float64 `json:"remaining_percent,omitempty"`
-	ResetsAt         string   `json:"resets_at,omitempty"`
-	SecondsRemaining *int     `json:"seconds_remaining,omitempty"`
-	LastUpdated      string   `json:"last_updated,omitempty"`
-	Verdict          string   `json:"verdict"`
-	Reason           string   `json:"reason"`
-	Samples          int      `json:"samples"`
+	ID               string     `json:"id"`
+	Name             string     `json:"name"`
+	Provider         string     `json:"provider"`
+	Status           string     `json:"status"`
+	QuotaWindow      string     `json:"quota_window,omitempty"`
+	AgeSeconds       *int       `json:"age_seconds,omitempty"`
+	Evidence         string     `json:"evidence,omitempty"`
+	RemainingPercent *float64   `json:"remaining_percent,omitempty"`
+	ResetsAt         string     `json:"resets_at,omitempty"`
+	SecondsRemaining *int       `json:"seconds_remaining,omitempty"`
+	LastUpdated      string     `json:"last_updated,omitempty"`
+	Verdict          string     `json:"verdict"`
+	Reason           string     `json:"reason"`
+	Samples          int        `json:"samples"`
+	LocalUsage       *DSHUsage  `json:"local_usage,omitempty"`
+	AccountWallet    *DSHWallet `json:"account_wallet,omitempty"`
 }
 
 // Monitor builds the user-visible rows. taskCost nil means the verdict stays unknown.
 func Monitor(home string, getenv func(string) string, lookPath func(string) bool, reader Reader, taskCost *float64, now time.Time) ([]Row, error) {
+	if getenv == nil {
+		getenv = os.Getenv
+	}
 	rows := make([]Row, 0, len(Supported()))
 	for _, spec := range Supported() {
 		row := Row{
@@ -58,6 +65,28 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 			Reason:   "no stored quota",
 		}
 		row.Evidence = Evidence(spec, home, getenv, lookPath)
+		if spec.ID == deepSeekHarnessID {
+			// Installing dsh is not permission to read every session. The local
+			// reader activates only for an explicitly configured absolute home.
+			configured := getenv("ORBITRUN_DSH_HOME")
+			if filepath.IsAbs(configured) {
+				row.LocalUsage = readDSHUsage(configured)
+				if row.LocalUsage != nil {
+					row.Evidence = "configured DSH session store"
+				}
+			}
+			row.AccountWallet = readDSHWallet(getenv("ORBITRUN_DSH_WALLET_FILE"), now)
+			if row.Evidence == "" && row.AccountWallet != nil {
+				row.Evidence = "configured DSH account snapshot"
+			}
+			row.Status = StatusNotDetected
+			if row.Evidence != "" {
+				row.Status = StatusNoSample
+			}
+			row.Reason = "DSH account remaining quota is unavailable; local tokens do not imply remaining quota"
+			rows = append(rows, row)
+			continue
+		}
 		var win Window
 		var err error
 		if reader != nil {

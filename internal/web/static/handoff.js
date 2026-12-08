@@ -13,6 +13,7 @@
     var unsafe = secret.test([goal, done, next].join('\n'));
     var valid = Boolean(goal && !unsafe);
     el('copy').disabled = !valid;
+    if (el('download')) el('download').disabled = !valid;
     el('status').textContent = unsafe ? t('secret', 'Possible credential detected. Remove it before copying.') : '';
     if (!valid) { el('preview').value = ''; return; }
     var target = el('target').value;
@@ -40,6 +41,18 @@
       field.select();
       el('status').textContent = t('manualCopy', 'Selected. Use your browser’s copy command.');
     }
+  });
+  if (el('download')) el('download').addEventListener('click', function () {
+    render();
+    if (el('download').disabled) return;
+    var link = document.createElement('a');
+    var blob = URL.createObjectURL(new Blob([el('preview').value], {type:'text/markdown;charset=utf-8'}));
+    link.href = blob;
+    link.download = 'OrbitRun-handoff.md';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(blob); }, 1500);
   });
   if (window.addEventListener) window.addEventListener('orbitrun:language', render);
   render();

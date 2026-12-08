@@ -21,7 +21,7 @@
     if (appearance.motion === 'off') root.setAttribute('data-motion', 'off');
     const set = (name, value) => { if (value !== '' && value != null) root.style.setProperty(name, value); };
     set('--accent-teal', appearance.accent);
-    set('--surface-page', appearance.background);
+    if (!appearance.backgroundMode || appearance.backgroundMode === theme) set('--surface-page', appearance.background);
     if (appearance.glass != null) set('--glass', appearance.glass + '%');
     if (appearance.blur != null) set('--glass-blur', appearance.blur + 'px');
     if (appearance.font != null) set('--font-scale', String(appearance.font / 100));

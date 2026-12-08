@@ -3308,7 +3308,8 @@
     const localTime = d.toLocaleTimeString("en-US", timeOpts);
     const localDate = resetDay === today ? "" : `${d.toLocaleDateString("en-US", dateOpts)}, `;
     const offset = tz ? formatTimezoneOffsetLabel(tz, d) : "";
-    return `Reset at ${localDate}${localTime}${offset ? " " + offset : ""}`;
+    const time = localDate + localTime + (offset ? " " + offset : "");
+    return uiString("workspace.resetAt", "Resets at {time}").replace("{time}", time);
   }
   function setResetTimeElement(el, isoString) {
     if (!el) return;
@@ -3327,9 +3328,9 @@
     const d = parseDateValue(value) || /* @__PURE__ */ new Date();
     lastUpdated.dataset.lastUpdatedAt = d.toISOString();
     const clock = formatClockTime(d);
-    lastUpdated.textContent = `Updated ${clock}`;
+    lastUpdated.textContent = uiString("workspace.updated", "Updated {time}").replace("{time}", clock);
     const tz = typeof getEffectiveTimezone === "function" ? getEffectiveTimezone() : "";
-    lastUpdated.title = tz ? `Last updated at ${clock} (${tz})` : `Last updated at ${clock}`;
+    lastUpdated.title = lastUpdated.textContent + (tz ? " (" + tz + ")" : "");
   }
   function refreshTimezoneSensitiveText() {
     updateBadgeText();
@@ -3341,6 +3342,7 @@
       setLastUpdated(lastUpdated.dataset.lastUpdatedAt);
     }
   }
+  window.addEventListener("orbitrun:language", refreshTimezoneSensitiveText);
   function getThemeColors() {
     const style = getComputedStyle(document.documentElement);
     const isDark = document.documentElement.getAttribute("data-theme") !== "light";
@@ -7452,26 +7454,26 @@
     const summary = entry.summary || {};
     const statusMeta = getAPIIntegrationsStatusMeta(entry.health);
     return `<section class="provider-card ${collapsed ? "collapsed" : ""} api-integrations-summary-card" data-card-key="${escapeHTML(entry.cardKey)}" data-provider="api-integrations" data-api-integrations-link="true">
-    <header class="provider-card-header">
-      <div class="provider-card-title">
-        <span>${escapeHTML(entry.title)}</span>
-        <span class="provider-card-badge">${statusMeta.label}</span>
-      </div>
-      <button class="provider-card-collapse-btn" type="button" data-card-key="${escapeHTML(entry.cardKey)}" aria-expanded="${collapsed ? "false" : "true"}" aria-label="${collapsed ? "Expand" : "Collapse"} ${escapeHTML(entry.title)}">
-        <svg class="provider-card-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="m9 6 6 6-6 6"/>
-        </svg>
-      </button>
-    </header>
-    <div class="provider-card-body">
-      <div class="api-integrations-summary-grid">
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Tracked Integrations:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.integrationCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Requests:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.requestCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Tokens:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.totalTokens || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Status:</span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
-      </div>
+  <header class="provider-card-header">
+    <div class="provider-card-title">
+      <span>${escapeHTML(entry.title)}</span>
+      <span class="provider-card-badge">${statusMeta.label}</span>
     </div>
-  </section>`;
+    <button class="provider-card-collapse-btn" type="button" data-card-key="${escapeHTML(entry.cardKey)}" aria-expanded="${collapsed ? "false" : "true"}" aria-label="${collapsed ? "Expand" : "Collapse"} ${escapeHTML(entry.title)}">
+      <svg class="provider-card-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m9 6 6 6-6 6"/>
+      </svg>
+    </button>
+  </header>
+  <div class="provider-card-body">
+    <div class="api-integrations-summary-grid">
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("trackedIntegrations", "Tracked Integrations")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.integrationCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardRequests", "Requests")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.requestCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardTokens", "Tokens")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.totalTokens || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("status", "Status")}:</span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+    </div>
+  </div>
+</section>`;
   }
   function getSingleViewInsightStats(provider, stats) {
     if (provider !== "minimax" && provider !== "gemini" && provider !== "cursor") return stats;
@@ -7564,17 +7566,17 @@
   }
   function getAPIIntegrationsStatusMeta(health = State.apiIntegrationsHealth) {
     const status = getAPIIntegrationsHealthStatus(health);
-    if (status === "disabled") return { label: "Disabled", badgeStatus: "critical" };
-    if (status === "alert") return { label: "Alert", badgeStatus: "warning" };
-    if (status === "running") return { label: "Running", badgeStatus: "healthy" };
-    return { label: "Idle", badgeStatus: "danger" };
+    if (status === "disabled") return { label: ingestLabel("disabled", "Disabled"), badgeStatus: "critical" };
+    if (status === "alert") return { label: ingestLabel("alert", "Alert"), badgeStatus: "warning" };
+    if (status === "running") return { label: ingestLabel("running", "Running"), badgeStatus: "healthy" };
+    return { label: ingestLabel("idle", "Idle"), badgeStatus: "danger" };
   }
   function renderAPIIntegrationsCards() {
     const container = document.getElementById("api-integrations-grid");
     if (!container) return;
     const entries = getAPIIntegrationEntries();
     if (entries.length === 0) {
-      container.innerHTML = '<p class="insight-text">No API integration usage yet.</p>';
+      container.innerHTML = '<p class="insight-text" data-i18n="ingest.noUsage">' + ingestLabel("noUsage", "No API integration usage yet.") + "</p>";
       return;
     }
     container.innerHTML = entries.map((entry) => {
@@ -7584,22 +7586,22 @@
       const promptTokens = Number(entry.promptTokens || 0);
       const completionTokens = Number(entry.completionTokens || 0);
       return `<article class="quota-card api-integrations-card">
-      <header class="card-header">
-        <div class="quota-title-block">
-          <h2 class="quota-title">${escapeHTML(entry.integration)}</h2>
-          <div class="api-integrations-header-meta">
-            <span class="api-integrations-provider-pill"><strong>Providers:</strong> ${escapeHTML(providerSummary || "No providers yet")}</span>
-          </div>
+    <header class="card-header">
+      <div class="quota-title-block">
+        <h2 class="quota-title">${escapeHTML(entry.integration)}</h2>
+        <div class="api-integrations-header-meta">
+          <span class="api-integrations-provider-pill"><strong>${ingestLabel("cardProviders", "Providers")}:</strong> ${providerSummary ? escapeHTML(providerSummary) : ingestLabel("cardNoProviders", "No providers yet")}</span>
         </div>
-        <span class="countdown">${entry.lastCapturedAt ? escapeHTML(formatDateTime(entry.lastCapturedAt)) : "--"}</span>
-      </header>
-      <div class="api-integrations-card-stats">
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Requests: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.requestCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Total Tokens: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.totalTokens || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Input / Output: </span><span class="api-integrations-stat-value">${formatNumber(promptTokens)} / ${formatNumber(completionTokens)}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Cost (where available): </span><span class="api-integrations-stat-value">${entry.totalCostUsd != null ? formatCurrencyUSD(Number(entry.totalCostUsd || 0)) : "--"}</span></div>
       </div>
-    </article>`;
+      <span class="countdown">${entry.lastCapturedAt ? escapeHTML(formatDateTime(entry.lastCapturedAt)) : "--"}</span>
+    </header>
+    <div class="api-integrations-card-stats">
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardRequests", "Requests")}: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.requestCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardTokens", "Total Tokens")}: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.totalTokens || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardIO", "Input / Output")}: </span><span class="api-integrations-stat-value">${formatNumber(promptTokens)} / ${formatNumber(completionTokens)}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardCost", "Cost (where available)")}: </span><span class="api-integrations-stat-value">${entry.totalCostUsd != null ? formatCurrencyUSD(Number(entry.totalCostUsd || 0)) : "--"}</span></div>
+    </div>
+  </article>`;
     }).join("");
   }
   function ingestLabel(key, fallback) {
@@ -7607,7 +7609,10 @@
     const value = window.slT ? window.slT(id) : id;
     return escapeHTML(value === id ? fallback : value);
   }
-  window.addEventListener("orbitrun:language", renderAPIIntegrationsHealth);
+  window.addEventListener("orbitrun:language", () => {
+    renderAPIIntegrationsHealth();
+    renderAPIIntegrationsCards();
+  });
   function renderAPIIntegrationsHealth() {
     const summaryEl = document.getElementById("api-integrations-health-summary");
     const alertsEl = document.getElementById("api-integrations-health-alerts");
@@ -7615,43 +7620,43 @@
     if (!summaryEl || !alertsEl || !tbody) return;
     const health = State.apiIntegrationsHealth;
     if (!health) {
-      summaryEl.innerHTML = `<p class="insight-text">${ingestLabel("loading","Loading API integration status…")}</p>`;
+      summaryEl.innerHTML = `<p class="insight-text">${ingestLabel("loading", "Loading API integration status\u2026")}</p>`;
       alertsEl.innerHTML = "";
-      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty", "No API integration events recorded yet.")}</td></tr>`;
       return;
     }
     const statusMeta = getAPIIntegrationsStatusMeta(health);
     summaryEl.innerHTML = `
-    <div class="api-integrations-health-grid">
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status","Status")}: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("tracked","Tracked files")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("alerts","Alerts")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
-    </div>
-    <div class="api-integrations-health-copy">
-      <p>${ingestLabel("rotate","Rename the active JSONL file and let your script create a new one. Existing charts keep their historical data.")}</p>
-    </div>
-  `;
+  <div class="api-integrations-health-grid">
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status", "Status")}: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("tracked", "Tracked files")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("alerts", "Alerts")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
+  </div>
+  <div class="api-integrations-health-copy">
+    <p>${ingestLabel("rotate", "Rename the active JSONL file and let your script create a new one. Existing charts keep their historical data.")}</p>
+  </div>
+`;
     const alerts = Array.isArray(health.alerts) ? health.alerts : [];
     alertsEl.innerHTML = alerts.length > 0 ? alerts.slice(0, 3).map((alert2) => `
-      <article class="insight-card provider-mini-insight severity-${escapeHTML(alert2.severity || "warning")}">
-        <div class="insight-card-header">
-          <span class="insight-card-title">${escapeHTML(alert2.title || "Alert")}</span>
-        </div>
-        <div class="provider-mini-insight-note">${escapeHTML(alert2.message || "")}</div>
-      </article>
-    `).join("") : "";
+    <article class="insight-card provider-mini-insight severity-${escapeHTML(alert2.severity || "warning")}">
+      <div class="insight-card-header">
+        <span class="insight-card-title">${escapeHTML(alert2.title || "Alert")}</span>
+      </div>
+      <div class="provider-mini-insight-note">${escapeHTML(alert2.message || "")}</div>
+    </article>
+  `).join("") : "";
     const files = Array.isArray(health.files) ? health.files : [];
     if (files.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty", "No API integration events recorded yet.")}</td></tr>`;
       return;
     }
     tbody.innerHTML = files.map((file) => `
-    <tr>
-      <td>${escapeHTML(file.sourcePath || "--")}</td>
-      <td>${formatBytes(Number(file.fileSize || 0))}</td>
-      <td>${file.lastCapturedAt ? escapeHTML(formatDateTime(file.lastCapturedAt)) : "--"}</td>
-    </tr>
-  `).join("");
+  <tr>
+    <td>${escapeHTML(file.sourcePath || "--")}</td>
+    <td>${formatBytes(Number(file.fileSize || 0))}</td>
+    <td>${file.lastCapturedAt ? escapeHTML(formatDateTime(file.lastCapturedAt)) : "--"}</td>
+  </tr>
+`).join("");
   }
   function buildAPIIntegrationsChartDatasets(historyRows, range, metric) {
     const integrationNames = Object.keys(historyRows || {}).sort((a, b) => {
@@ -10181,6 +10186,7 @@
   }
   function setupSettingsTabs() {
     const tabs = document.querySelectorAll(".settings-tab");
+    if (location.hash === "#providers") queueMicrotask(() => activateSettingsTab("providers"));
     const panels = document.querySelectorAll(".settings-panel");
     tabs.forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -11196,12 +11202,12 @@
   }
   function providerStatusBadge(configured, autoDetectable, isPolling) {
     if (!configured) {
-      return autoDetectable ? '<span class="badge">Auto-detect</span>' : '<span class="badge">Not configured</span>';
+      return autoDetectable ? '<span class="badge" data-i18n="settings.provider.autodetect">' + escapeHTML(uiString("settings.provider.autodetect", "Auto-detect")) + "</span>" : '<span class="badge" data-i18n="settings.provider.unconfigured">' + escapeHTML(uiString("settings.provider.unconfigured", "Not configured")) + "</span>";
     }
     if (isPolling) {
-      return '<span class="badge">Polling</span>';
+      return '<span class="badge" data-i18n="settings.provider.polling">' + escapeHTML(uiString("settings.provider.polling", "Polling")) + "</span>";
     }
-    return '<span class="badge">Idle</span>';
+    return '<span class="badge" data-i18n="ingest.idle">' + escapeHTML(uiString("ingest.idle", "Idle")) + "</span>";
   }
   function updateProviderVisibilityState(provider, role, enabled) {
     if (!State.providerVisibility || typeof State.providerVisibility !== "object") {
@@ -11221,35 +11227,35 @@
     const baseKey = isSubProfile ? key.split(":")[0] : key;
     const hasSettings = !isSubProfile && providerSettingsConfig[baseKey] != null;
     const gearHTML = hasSettings ? `
-      <button class="provider-settings-btn" data-provider-key="${baseKey}" title="Configure ${name}" aria-label="Configure ${name}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>` : '<div class="settings-toggle-gear-slot" aria-hidden="true"></div>';
+    <button class="provider-settings-btn" data-provider-key="${baseKey}" title="Configure ${name}" aria-label="Configure ${name}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>` : '<div class="settings-toggle-gear-slot" aria-hidden="true"></div>';
     row.innerHTML = `
-    <div class="settings-toggle-info">
-      <div class="settings-toggle-label">${name} ${badge}</div>
-      <div class="settings-toggle-sublabel">${desc}</div>
+  <div class="settings-toggle-info">
+    <div class="settings-toggle-label">${escapeHTML(name)} ${badge}</div>
+    <div class="settings-toggle-sublabel">${/usage tracking$/i.test(desc || "") ? escapeHTML(uiString("settings.provider.usage", "{name} usage tracking").replace("{name}", name)) : escapeHTML(desc || "")}</div>
+  </div>
+  <div class="settings-toggle-group">
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.telemetry">${escapeHTML(uiString("settings.provider.telemetry", "Telemetry"))}</div>
+      <label class="settings-toggle" title="${isDeleted ? "Telemetry unavailable - profile deleted" : "Track usage data in background"}">
+        <input type="checkbox" data-provider="${key}" data-role="polling" ${vis.polling !== false && !isDeleted ? "checked" : ""} ${telemetryDisabled}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-    <div class="settings-toggle-group">
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Telemetry</div>
-        <label class="settings-toggle" title="${isDeleted ? "Telemetry unavailable - profile deleted" : "Track usage data in background"}">
-          <input type="checkbox" data-provider="${key}" data-role="polling" ${vis.polling !== false && !isDeleted ? "checked" : ""} ${telemetryDisabled}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Dashboard</div>
-        <label class="settings-toggle" title="${isDeleted ? "Show historical data" : "Show as individual tab"}">
-          <input type="checkbox" data-provider="${key}" data-role="dashboard" ${vis.dashboard !== false ? "checked" : ""}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      ${gearHTML}
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.dashboard">${escapeHTML(uiString("settings.provider.dashboard", "Dashboard"))}</div>
+      <label class="settings-toggle" title="${isDeleted ? "Show historical data" : "Show as individual tab"}">
+        <input type="checkbox" data-provider="${key}" data-role="dashboard" ${vis.dashboard !== false ? "checked" : ""}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-  `;
+    ${gearHTML}
+  </div>
+`;
     row.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
       cb.addEventListener("change", async (event) => {
         const input = event.target;
@@ -11307,22 +11313,22 @@
     row.className = "settings-toggle-row settings-toggle-row-dual";
     const statusMeta = getAPIIntegrationsStatusMeta(health);
     row.innerHTML = `
-    <div class="settings-toggle-info">
-      <div class="settings-toggle-label">API Integrations <span class="badge">${statusMeta.label}</span></div>
-      <div class="settings-toggle-sublabel">Local JSONL API telemetry tracking for your own automated integrations.</div>
+  <div class="settings-toggle-info">
+    <div class="settings-toggle-label"><span data-i18n="workspace.api">${escapeHTML(uiString("workspace.api", "API Integrations"))}</span> <span class="badge">${statusMeta.label}</span></div>
+    <div class="settings-toggle-sublabel" data-i18n="ingest.descSettings">${ingestLabel("descSettings", "Import usage from local JSONL files written by your integrations.")}</div>
+  </div>
+  <div class="settings-toggle-group">
+    <div class="settings-toggle-item" aria-hidden="true"></div>
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.dashboard">${escapeHTML(uiString("settings.provider.dashboard", "Dashboard"))}</div>
+      <label class="settings-toggle" title="Show as a dedicated dashboard tab">
+        <input type="checkbox" data-provider="api-integrations" data-role="api-integrations-dashboard" ${visibility?.dashboard ?? true ? "checked" : ""}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-    <div class="settings-toggle-group">
-      <div class="settings-toggle-item" aria-hidden="true"></div>
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Dashboard</div>
-        <label class="settings-toggle" title="Show as a dedicated dashboard tab">
-          <input type="checkbox" data-provider="api-integrations" data-role="api-integrations-dashboard" ${visibility?.dashboard ?? true ? "checked" : ""}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      <div class="settings-toggle-gear-slot" aria-hidden="true"></div>
-    </div>
-  `;
+    <div class="settings-toggle-gear-slot" aria-hidden="true"></div>
+  </div>
+`;
     row.querySelector('input[type="checkbox"]')?.addEventListener("change", async (event) => {
       const input = event.target;
       const enabled = input.checked;
@@ -12995,6 +13001,10 @@
     if (!str) return "";
     return escapeHTML(str);
   }
+  function uiString(key, fallback) {
+    const value = window.slT ? window.slT(key) : key;
+    return value === key ? fallback : value;
+  }
   async function updateNotificationCenter() {
     const alerts = await fetchSystemAlerts();
     _notificationAlerts = alerts;
@@ -13008,7 +13018,7 @@
       badge.style.display = "none";
     }
     if (alerts.length === 0) {
-      list.innerHTML = '<div class="notification-empty">No notifications</div>';
+      list.innerHTML = '<div class="notification-empty" data-i18n="workspace.noNotifications">' + escapeHTML(uiString("workspace.noNotifications", "No notifications")) + "</div>";
     } else {
       list.innerHTML = alerts.map(renderNotificationItem).join("");
       list.querySelectorAll(".notification-dismiss").forEach((btn) => {

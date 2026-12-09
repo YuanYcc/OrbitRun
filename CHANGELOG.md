@@ -4,7 +4,15 @@ Changes to released builds are recorded here. Stable versions and release candid
 
 ## Unreleased / 未发布
 
-- Add user-visible changes here before publishing a new version. / 每次发版前，把面向用户的改动补在这里。
+### v1.4.2 Preview — Windows candidate / Windows 预览候选版
+
+Not yet published. Candidate source revision: `033f57681e501361dced0501c20f5850840060a7`. / 尚未公开发行，候选源码提交如上。v1.3.1 remains the stable release. / v1.3.1 仍为稳定版。
+
+- Improved manual handoff: review and edit a source excerpt, specify a target model, copy or save the handoff, and verify its content on re-import. / 改进手动模型交接：审阅和编辑来源正文、指定目标模型、复制或另存，并在重新导入时核验内容。
+- Added an optional built-in DeepSeek Harness wallet connector for supported official CLI installations, with explicit consent. Live account balance access is not yet verified. / 新增可选的内置 DSH 钱包连接入口，适用于受支持的官方 CLI，须明确授权；真实账户余额读取尚未验收。
+- Added local scheduling workspace, drafts and read-only receipts for offline testing. Automatic provider execution and cross-agent relay are not enabled for public use. / 新增本地调度工作区、草稿与只读回执，供离线验证；真实自动执行与跨 Agent 接力尚未开放。
+- Windows x64 candidate was cross-built and checked with synthetic desktop scenarios; native Windows WebView2 testing and matching public source distribution remain pending. / Windows x64 候选包已交叉构建并进行合成桌面用例检查；原生 Windows WebView2 实机验收及对应源码公开仍待完成。
+- Experimental Colab tools and unfinished desktop-pet fixes are not part of this candidate. / 本候选版不包含 Colab 临时验收工具及尚未完成的桌宠动作修复。
 
 ## v1.3.1 - Optional desktop pets / 桌宠独立下载
 

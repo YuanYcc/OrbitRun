@@ -5,10 +5,10 @@
 <p align="center"><strong>See which AI coding agent has room for your next task.</strong><br>One local dashboard for quotas, reset times, and usage across Codex, Claude Code, Antigravity, and more.</p>
 
 <p align="center">
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Windows-x64.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-2563eb?style=flat-square"></a>
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-475569?style=flat-square"></a>
+  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-2563eb?style=flat-square"></a>
+  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-475569?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-0f766e?style=flat-square"></a>
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0"><img alt="Release: v1.3.0 preview" src="https://img.shields.io/badge/Release-v1.3.0%20preview-7c3aed?style=flat-square"></a>
+  <a href="https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1"><img alt="Release: v1.3.1 stable" src="https://img.shields.io/badge/Release-v1.3.1%20stable-7c3aed?style=flat-square"></a>
 </p>
 
 <p align="center"><a href="#quick-download"><b>Quick download</b></a> · <a href="#中文">简体中文</a> · <a href="docs/README.md">Documentation</a></p>
@@ -22,21 +22,21 @@
 - **Check before you start.** Compare recorded quotas and when they reset. With enough samples, estimate whether your next task fits. Missing data stays unknown.
 - **See usage and estimated cost.** Track usage history and reference API prices. Configured official DeepSeek and Kimi wallets can show balances separately from plan quotas; MiniMax cash is entered manually.
 - **Switch tools without starting from scratch.** Write, review, and copy a handoff brief for the next agent. OrbitRun doesn't automatically transfer vendor sessions.
-- **Bring your own desktop pet.** Open an optional local `.opet` from Settings → Desktop pets → Open pet on the desktop. The starter pack is a separate download.
+- **Bring your own desktop pet.** Open an optional local `.opet` from Settings → Desktop pets → Open pet on the desktop. Use the ZIP download link in Settings, or get the pack from the separate Pet release.
 
-[Supported agents and data sources](docs/agents.md) · [Release notes and verification](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0)
+[Supported agents and data sources](docs/agents.md) · [Changelog](CHANGELOG.md) · [Release notes and verification](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
 
 ## Quick download
 
-**v1.3.0 desktop preview** is a prerelease. Choose one app package below; the Pet pack works with either.
+**v1.3.1 is the current stable desktop release.** Choose one client package; the HD Pet pack is optional.
 
 | Download | Start here |
 | --- | --- |
-| [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Windows-x64.zip) | Extract and run `OrbitRun.exe`. Requires Microsoft Edge WebView2 Runtime. |
-| [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Linux-x64.tar.gz) | Extract and run `OrbitRun`. Requires GTK 3 and WebKitGTK 4.1; desktop pets require X11. |
-| [Pet Starter](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Pet-Starter.zip) | Optional sample robot. Extract and select the included `.opet` in Settings → Desktop pets. |
+| [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) | Extract and run `OrbitRun.exe`. Requires Microsoft Edge WebView2 Runtime. |
+| [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) | Extract and run `OrbitRun`. Requires GTK 3 and WebKitGTK 4.1; desktop pets require X11. |
+| [HD Pet Pack](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) | Eight unofficial characters, each in detailed and chibi styles. Extract and select an `.opet` in Settings → Desktop pets. |
 
-[All release files](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0) · [Client SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/SHA256SUMS) · [Pet SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/Pet-SHA256SUMS) · [Pet guide](https://github.com/YuanYcc/OrbitRun/tree/preview/desktop-v1.3.0/Pet)
+[All release files](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1) · [Client SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/SHA256SUMS) · [Pet SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/Pet-SHA256SUMS) · [Separate Pet release](https://github.com/YuanYcc/OrbitRun/releases/tag/pet-pack-v1.0.0)
 
 Linux X11 was tested in a graphical session. Windows builds and automated tests passed; hands-on Windows GUI testing is still pending.
 
@@ -46,9 +46,9 @@ Linux X11 was tested in a graphical session. Windows builds and automated tests 
 
 - **额度和现金分开看：** 已配置的官方 DeepSeek、Kimi API 钱包可读余额；MiniMax 现金手动记录，不等于 Token Plan。API 标价估算不代表实际账单。
 - **换 Agent 也能接着做：** 整理、审阅后手动复制交接摘要，不会自动迁移会话。
-- **桌宠独立下载：** 两端用同一份 `.opet`，从「设置 → 桌宠 → 打开桌面桌宠」导入。公开包内是演示机器人。
+- **桌宠独立下载：** 两端用同一份 `.opet`，从「设置 → 桌宠 → 打开桌面桌宠」导入。高清包包含 8 个角色、精致和 Q 版共 16 个 `.opet`，不随客户端安装。
 
-**v1.3.0 桌面预发行：** [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Linux-x64.tar.gz) · [Pet 素材](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.0/OrbitRun-v1.3.0-Pet-Starter.zip) · [更新日志](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.0)
+**v1.3.1 正式版：** [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) · [Pet 素材](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) · [更新日志](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
 
 Linux 截图使用演示数据，桌宠在 X11 图形环境验证。Windows 已通过构建和自动测试，原生窗口仍待实机验收。
 
@@ -63,7 +63,7 @@ go build -o orbitrun ./cmd/onwatch
 ./orbitrun agents
 ```
 
-For a monitored dashboard, configure your provider using [the documented setup](docs/README.md#provider-setup). Keep credentials out of Git. The dashboard reads locally stored samples; enabled provider adapters may make requests to their service. For the desktop preview, use the downloads above. The inherited installation scripts may still fetch upstream onWatch packages, so use the build above for source on this branch.
+For a monitored dashboard, configure your provider using [the documented setup](docs/README.md#provider-setup). Keep credentials out of Git. The dashboard reads locally stored samples; enabled provider adapters may make requests to their service. For the desktop app, use the downloads above. The inherited installation scripts may still fetch upstream onWatch packages, so use the build above for source on this branch.
 
 ## Repository layout
 

@@ -16,7 +16,9 @@ package main
 static void *gtk;
 static void *webkit;
 static void *window;
-static const char *local_base, *pet_executable;
+static const char *local_base, *pet_executable, *pet_download;
+static int (*open_uri_fn)(const char *, void *, void **);
+static int (*user_gesture_fn)(void *);
 static int pet_x11;
 static int (*pet_spawn)(const char *, char **, char **, int, void *, void *, void *, void **);
 static void (*gtk_main_quit_fn)(void);
@@ -73,6 +75,9 @@ static int desktop_policy(void *view, void *decision, int type, void *unused) {
         void *action = navigation_action_fn(decision);
         void *req = action ? action_request_fn(action) : NULL;
         const char *uri = req ? request_uri_fn(req) : NULL;
+        if (uri && pet_download && action && strcmp(uri, pet_download) == 0 && user_gesture_fn(action)) {
+            open_uri_fn(pet_download, NULL, NULL);
+        }
         if (uri && has_local_path(uri)) {
             if (strcmp(uri + strlen(local_base), "/_orbitrun/open-pet-picker") != 0) return 0;
             if (pet_x11 && pet_executable) {
@@ -132,7 +137,7 @@ static void orbit_gtk_quit_async(void) {
     idle_add_fn(desktop_idle_quit, NULL);
 }
 
-static const char *orbit_run_gtk(const char *base, const char *url, const char *exe, int allow_x11) {
+static const char *orbit_run_gtk(const char *base, const char *url, const char *exe, int allow_x11, const char *download_url) {
     void *(*window_new)(int), *(*context_new)(void), *(*view_new)(void *);
     void *(*manager_get)(void *), *(*script_new)(const char *, int, int, const char **, const char **);
     void (*title_set)(void *, const char *), (*size_set)(void *, int, int),
@@ -172,9 +177,12 @@ static const char *orbit_run_gtk(const char *base, const char *url, const char *
     LOAD(widget_destroy_fn, "gtk_widget_destroy");
     LOAD(context_unref, "g_object_unref");
 
+    LOAD(open_uri_fn, "g_app_info_launch_default_for_uri");
+    LOAD(user_gesture_fn, "webkit_navigation_action_is_user_gesture");
     LOAD(pet_spawn, "g_spawn_async");
     local_base = base;
     pet_executable = exe;
+    pet_download = download_url;
     pet_x11 = allow_x11;
     void *ctx = context_new();
     if (!ctx) { local_base = NULL; return "creating the ephemeral WebKitGTK context"; }
@@ -204,6 +212,7 @@ static const char *orbit_run_gtk(const char *base, const char *url, const char *
         "function guard(e){const a=e.target instanceof Element&&e.target.closest('a[href]');if(!a)return;"
         "if(a.protocol==='blob:'&&a.origin===location.origin&&"
         "(a.download==='OrbitRun-handoff.md'||a.download==='OrbitRun-context.json'))return;"
+        "if(a.hasAttribute('data-pet-download')&&e.type==='click'&&e.isTrusted)return;"
         "if(a.origin!==location.origin||a.protocol==='blob:')e.preventDefault();"
         "else if(a.target||e.type==='auxclick'){e.preventDefault();if(e.type==='click')location.assign(a.href);}}"
         "document.addEventListener('click',guard,true);document.addEventListener('auxclick',guard,true);"
@@ -340,7 +349,9 @@ func runDesktopLinux() error {
 	if os.Getenv("DISPLAY") != "" && !strings.EqualFold(os.Getenv("XDG_SESSION_TYPE"), "wayland") {
 		allowX11 = 1
 	}
-	if why := C.orbit_run_gtk(cBase, url, cExe, allowX11); why != nil {
+	downloadURL := C.CString(desktopPetDownloadURL)
+	defer C.free(unsafe.Pointer(downloadURL))
+	if why := C.orbit_run_gtk(cBase, url, cExe, allowX11, downloadURL); why != nil {
 		return fmt.Errorf("could not initialize the native window: %s", C.GoString(why))
 	}
 	select {

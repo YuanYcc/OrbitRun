@@ -141,6 +141,13 @@ func runDesktopWindow() error {
 		})
 		return true
 	}) == nil
+	_ = window.Bind("orbitrunDownloadDesktopPet", func(token string) bool {
+		if subtle.ConstantTimeCompare([]byte(token), []byte(instance.ticket)) != 1 {
+			return false
+		}
+		return windows.ShellExecute(0, windows.StringToUTF16Ptr("open"),
+			windows.StringToUTF16Ptr(desktopPetDownloadURL), nil, nil, 1) == nil
+	})
 	petNonce, _ := json.Marshal(instance.ticket)
 	if petBridge {
 		encodedOrigin, _ := json.Marshal(base)
@@ -163,7 +170,7 @@ func runDesktopWindow() error {
 		_, _, _ = desktopUser32.NewProc("SendMessageW").Call(hwnd, 0x0080, 1, icon)
 	}
 	encodedBase, _ := json.Marshal(base)
-	// Do not load third-party links inside the local app. The only native bridge is the opt-in desktop pet picker above.
+	// Do not load third-party links inside the local app. The desktop pet link opens only the fixed ZIP URL in the default browser.
 	window.Init(`(() => {
 		if (location.origin !== ` + string(encodedBase) + `) return;
 		if (document.documentElement) document.documentElement.dataset.orbitNative = "windows";
@@ -173,6 +180,13 @@ func runDesktopWindow() error {
 			const link = event.target instanceof Element && event.target.closest('a[href]');
 			if (!link) return;
 			if ((link.download === 'OrbitRun-handoff.md' || link.download === 'OrbitRun-context.json') && link.protocol === 'blob:' && local(link.href)) return;
+			if (link.hasAttribute('data-pet-download')) {
+				event.preventDefault();
+				if (event.type === 'click' && event.isTrusted && typeof window.orbitrunDownloadDesktopPet === 'function') {
+					window.orbitrunDownloadDesktopPet(` + string(petNonce) + `).catch(()=>{});
+				}
+				return;
+			}
 			if (!local(link.href) || link.protocol === 'blob:') { event.preventDefault(); return; }
 			if (link.target || event.type === 'auxclick') { event.preventDefault(); if (event.type === 'click') location.assign(link.href); }
 		}

@@ -25,6 +25,7 @@ curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/" -o "$d/dashboard.h
 for marker in handoff-workbench agent-min-remaining appearance-dialog; do grep -Fq "$marker" "$d/dashboard.html"; done
 curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/settings" -o "$d/settings.html"
 grep -Fq 'id="pet-studio"' "$d/settings.html"
+grep -Fq 'href="https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip" data-pet-download data-i18n="wallet.petDownload"' "$d/settings.html"
 grep -Fq '/static/pet-studio.js?v=' "$d/settings.html"
 for asset in handoff.js handoff.css appearance.js pet-studio.js; do curl --noproxy '*' -fsS --max-time 5 "$base/static/$asset" -o /dev/null; done
 curl --noproxy '*' -fsS --max-time 5 -b "$d/session" "$base/api/v1/agents" -o "$d/agents.json"

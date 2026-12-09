@@ -521,6 +521,7 @@
   "wallet.detected": "已检测到本机 DSH",
   "wallet.notDetected": "在已知路径中暂未检测到 DSH",
   "wallet.nativePet": "打开桌面桌宠",
+  "wallet.petDownload": "下载桌宠包（ZIP）",
   "wallet.nativeHelp": "上方按钮在系统桌面打开独立浮窗。下方只在 OrbitRun 窗口内预览。",
   "wallet.inApp": "应用内预览"
 }

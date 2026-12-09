@@ -6,6 +6,11 @@ Changes to released builds are recorded here. Stable versions and release candid
 
 - Add user-visible changes here before publishing a new version. / 每次发版前，把面向用户的改动补在这里。
 
+## v1.3.1 - Optional desktop pets / 桌宠独立下载
+
+- Settings → Desktop pets includes a direct ZIP download link for the optional HD pack. / 设置 → 桌宠可直接下载高清桌宠 ZIP，不会自动安装。
+- Import a local `.opet` after extracting the archive. Native Linux pets still require X11. / 解压后导入本机 `.opet`，Linux 原生桌宠仍需 X11。
+
 ## v1.3.0 — Native desktop entry and wallets / 桌面入口与钱包
 
 - Windows 和 Linux/X11 使用同一桌宠入口，默认尽量按素材原像素绘制；保持现有帧率。 / Unified native pet launcher and native-pixel rendering where practical.

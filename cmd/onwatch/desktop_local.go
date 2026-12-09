@@ -20,6 +20,9 @@ type desktopInstance struct {
 // Set before starting the backend; immutable until the process exits.
 var desktopRun *desktopInstance
 
+// The native app only opens this first-party download outside its local web view.
+const desktopPetDownloadURL = "https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip"
+
 func newDesktopInstance(root string) (*desktopInstance, error) {
 	var secrets [64]byte
 	if _, err := rand.Read(secrets[:]); err != nil {

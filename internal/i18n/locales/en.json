@@ -521,6 +521,7 @@
   "wallet.detected": "DSH detected on this computer",
   "wallet.notDetected": "DSH is not detected in known locations",
   "wallet.nativePet": "Open pet on the desktop",
+  "wallet.petDownload": "Download desktop pet pack (ZIP)",
   "wallet.nativeHelp": "The desktop button opens an independent pet. The controls below preview it inside OrbitRun.",
   "wallet.inApp": "In-app preview"
 }

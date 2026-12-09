@@ -88,3 +88,7 @@ OrbitRun's additions and the combined distribution use [AGPL-3.0](LICENSE). The 
 This project is an independently maintained and substantially enhanced derivative of onWatch. Special thanks to the original authors and contributors for providing the foundation for this project. This project follows its own development roadmap and is not officially affiliated with onWatch.
 
 Upstream: [onWatch](https://github.com/onllm-dev/onwatch).
+
+## Project roadmap and sustainability / 开发路线与可持续发展
+
+[Development roadmap / 开发路线](docs/ROADMAP.md) · [Project sustainability and support / 项目可持续发展与资助](docs/SUSTAINABILITY.md)

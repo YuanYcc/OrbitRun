@@ -18,7 +18,11 @@ mkdir -p "$output"
 output=$(cd "$output" && pwd)
 tag="v$version"
 label="$tag"
-if [[ $source_state == dirty ]]; then label="$tag-local-unverified"; fi
+if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
+  [[ $ORBITRUN_TEST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]]
+  label="v$ORBITRUN_TEST_VERSION"
+fi
+if [[ $source_state == dirty ]]; then label="$label-local-unverified"; fi
 linux="OrbitRun-${label}-Linux-x64.tar.gz"
 windows="OrbitRun-${label}-Windows-x64.zip"
 scratch=$(mktemp -d)
@@ -45,18 +49,21 @@ for platform in "${platforms[@]}"; do
     cp docs/architecture/manual-handoff-acceptance.zh-CN.md "$target/examples/MANUAL-HANDOFF-TEST.zh-CN.md"
   fi
   if [[ $source_state == clean ]]; then
-    printf 'Version: %s\nSource commit: %s\nSource state: clean\n' "$tag" "$source_commit" > "$target/BUILD.txt"
+    printf 'Version: %s\nSource commit: %s\nSource state: clean\n' "$label" "$source_commit" > "$target/BUILD.txt"
   else
     printf 'Version: %s\nBase commit only: %s\nSource state: dirty (private local build, do not publish)\n' "$label" "$source_commit" > "$target/BUILD.txt"
   fi
+  if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
+    printf 'Status: Unreleased development build, not a stable release.\n' >> "$target/BUILD.txt"
+  fi
   if [[ $platform == Linux ]]; then
     [[ "$(go env GOHOSTOS)" == linux && "$(go env GOHOSTARCH)" == amd64 ]]
-    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -trimpath -tags orbitdesktop -ldflags "-X main.version=$build_version" -o "$target/OrbitRun" ./cmd/onwatch
+    CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -buildvcs=true -trimpath -tags orbitdesktop -ldflags "-X main.version=$build_version" -o "$target/OrbitRun" ./cmd/onwatch
     "$target/OrbitRun" --version | grep -F "$label"
     assets+=("$linux")
     tar -czf "$output/$linux" -C "$scratch/$platform" OrbitRun
   else
-    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -tags orbitdesktop -ldflags "-H windowsgui -X main.version=$build_version" -o "$target/OrbitRun.exe" ./cmd/onwatch
+    CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=true -trimpath -tags orbitdesktop -ldflags "-H windowsgui -X main.version=$build_version" -o "$target/OrbitRun.exe" ./cmd/onwatch
     (cd "$scratch/$platform" && zip -q -r "$output/$windows" OrbitRun)
     unzip -tq "$output/$windows"
     assets+=("$windows")

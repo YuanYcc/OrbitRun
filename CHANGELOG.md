@@ -8,7 +8,9 @@ Changes to released builds are recorded here. Stable versions and release candid
 
 - Codex CLI auto-discovery and opt-in DeepSeek Harness connectivity no longer depend on a user's drive letter. DSH local usage and optional wallet data are separate; unavailable data stays unavailable. / 自动查找 Codex CLI，不写死盘符；DSH 本地用量与可选钱包余额分开显示，数据不可用时不编造。
 - Native task details show a completion result only when the receipt matches the original scope, thread and turn. Unverified results remain unknown and do not reopen a run action. / 只有回执与原任务范围、线程及轮次一致才显示终态；无法确认时不开放重跑。
-- The opt-in Linux coding lab and read-only B3 handoff receipt checks are experimental. A real product run and true cross-Agent handoff are not yet accepted, and the Linux coding lab is not available in the Windows build. / Linux 编码试验入口及 B3 只读接力回执校验仍属实验功能，尚未通过真实产品运行或跨 Agent 接力验收；Windows 构建不提供该编码入口。
+- Local coding experiment (Linux): OrbitRun made one real Qwen call on a T4, applied the returned Python to an isolated fixture, and passed all 24 original tests. This does not certify native Codex or the Windows build. / Linux 本地编码试验已在 T4 上由 OrbitRun 实际调用 Qwen，应用返回的 Python 后原有 24 项测试全部通过；不代表原生 Codex 或 Windows 已验此能力。
+- [Windows and Linux x64 native smoke checks](https://github.com/YuanYcc/OrbitRun/actions/runs/48461149804) passed for startup, sign-in and local manual handoff. The Windows run also verified DPAPI. Interactive WebView and tray behavior were not part of this run. / 双平台已通过无界面启动、登录和本地手动交接，Windows 也通过了 DPAPI；未验证 WebView 和托盘交互。
+- Cross-agent recovery, automatic relay and independent model review are not certified. Uncertain state does not trigger a replay or an automatic send. / 跨 Agent 接力、断连恢复和独立双模型审查未通过真实环境验收；状态不明时不重发、不自动派发。
 - Design references and attribution: [v1.4.2 seven-design acceptance notes](docs/architecture/V1.4.2-seven-designs-acceptance.zh-CN.md). / 七项设计参考及致谢见链接，并保留原上游许可与署名。
 
 ### Earlier unreleased changes / 此前未发布变更

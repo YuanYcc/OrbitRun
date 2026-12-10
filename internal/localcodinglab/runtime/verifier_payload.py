@@ -13,7 +13,8 @@ import tempfile
 import zlib
 
 TOTAL = 24
-instructions = """Return only a complete Python function def Covered(spans):. Use ordinary Python, with no imports, helper functions, annotations, or I/O. Simple assignments, if, for, and calls to sorted, len, min, max, and ValueError are fine. Iterate over sorted(spans) without changing spans. Track the covered end and add only new coverage; reject a reversed interval with ValueError. A single Python code fence is also fine."""
+instructions = """Write only def Covered(spans): in ordinary Python. Use one loop over sorted(spans). No list methods such as .append or .sort, no lambda, imports, type annotations, or helper functions. The only calls allowed are sorted, len, min, max, and ValueError.
+Use None for 'no current end': starts and ends can be negative. Check each pair for reversal. Count the uncovered part of each valid interval, including when it overlaps but extends past the current covered end. Example: [(1,4),(3,7)] covers 6, not 3; the tail [4,7] still counts. Do not change spans. Return the whole function, optionally in one Python code fence."""
 
 _BASE = b"""def Covered(spans):
     if not spans:

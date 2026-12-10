@@ -239,7 +239,7 @@ def _plain_python(raw):
     _require(fn.name=="Covered" and not fn.decorator_list and fn.returns is None
              and not getattr(fn,"type_params",[]) and fn.type_comment is None)
     _require(ast.dump(fn.args)==ast.dump(ast.parse("def Covered(spans): pass").body[0].args))
-    calls={"sorted","len","min","max","ValueError"}
+    calls={"sorted","len","min","max","ValueError","range"}
     allowed={ast.Assign,ast.AugAssign,ast.Name,ast.Store,ast.Load,ast.Constant,
              ast.Call,ast.For,ast.Tuple,ast.List,ast.If,ast.Pass,ast.Return,ast.Raise,
              ast.Break,ast.Continue,ast.UnaryOp,ast.USub,ast.Not,ast.BinOp,ast.Add,ast.Sub,
@@ -252,6 +252,10 @@ def _plain_python(raw):
                 if type(n.ctx) is ast.Store: _require(n.id not in calls)
             elif type(n) is ast.Call:
                 _require(type(n.func) is ast.Name and n.func.id in calls and not n.keywords)
+                if n.func.id=="range":
+                    # Iterating over the length of a fixture list is bounded.
+                    _require(len(n.args)==1 and type(n.args[0]) is ast.Call and type(n.args[0].func) is ast.Name
+                             and n.args[0].func.id=="len" and len(n.args[0].args)==1 and type(n.args[0].args[0]) is ast.Name)
             elif type(n) is ast.Subscript: _require(type(n.ctx) is ast.Load)
             elif type(n) is ast.Constant: _require(n.value is None or type(n.value) in (int,bool,str))
     try: compile(src,"elapsed.py","exec")

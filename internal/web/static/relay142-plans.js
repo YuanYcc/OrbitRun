@@ -227,7 +227,14 @@
   };
   const words = () => labels[language()] || labels.en;
   const t = key => words()[key] || labels.en[key];
-  let saved = null, actual = null, hypothetical = null, busy = false, notice = [], statusStamp = 0;
+  const receiptLabels = {
+    en: ['Check original DSH receipt', 'One original acceptance verified', 'No original DSH acceptance verified', 'DSH package', 'Installed', 'Not found', 'Unverified', 'Unavailable'],
+    zh: ['核对 DSH 原始回执', '已核对到一次原始接收', '未核对到有效的 DSH 原始接收', 'DSH 安装包', '已检测到', '未找到', '未核实', '无法检测'],
+    ja: ['元の DSH 受領を確認', '元の受領を一件確認', '元の DSH 受領は未確認', 'DSH パッケージ', 'インストール済み', '未検出', '未検証', '確認不可'],
+    ko: ['원래 DSH 수락 확인', '원래 수락 1건 확인', '원래 DSH 수락 미확인', 'DSH 패키지', '설치 확인', '찾을 수 없음', '미검증', '확인 불가'],
+  };
+  function receiptText(n){return (receiptLabels[language()]||receiptLabels.en)[n];}
+  let saved = null, actual = null, hypothetical = null, bReceipt = null, busy = false, notice = [], statusStamp = 0;
   const slug = /^[a-z0-9][a-z0-9_.:-]{0,63}$/i;
   const shaId = /^[a-f0-9]{32}$/;
   const secret = /(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{16,}|github_pat_[\w]{16,})|(?:authorization|bearer|api[_ -]?key|(?:access|refresh)[_ -]?token|password|cookie)\s*(?:[:=]\s*|\s+)[\w+/=-]{12,})/i;
@@ -289,7 +296,7 @@
     return v;
   }
   function reload(v) {
-    saved=planView(v);actual=hypothetical=null;
+    saved=planView(v);actual=hypothetical=bReceipt=null;
     const s=v.plan;
     for(const [role,target] of [['from',s.source],['to',s.destination]]) {
       for(const k of ['platform','account','model'])el(role+'-'+k).value=target[k];
@@ -319,6 +326,20 @@
   function render() {
     root.querySelectorAll('[data-r142p]').forEach(n=>{n.textContent=n.dataset.r142p==='originTask'?(originText[document.documentElement.lang]||originText.en):t(n.dataset.r142p);});
     const canSee=saved?.id===val('id');
+    const canCheck=canSee&&saved?.plan?.source?.platform==='codex'&&saved?.plan?.destination?.platform==='deepseek-harness';
+    el('b3').hidden=!canCheck;
+    el('b3-check').textContent=receiptText(0);
+    el('b3-check').disabled=busy||!canCheck;
+    const rs=el('b3-result');
+    rs.hidden=!canCheck||!bReceipt;
+    if (rs.hidden) rs.textContent='';
+    else {
+      const {receipt,install}=bReceipt;
+      const code=/^[a-z0-9_]{1,96}$/.test(receipt.reason)?receipt.reason:'';
+      const state=({detected:4,absent:5,unverified:6,unavailable:7})[install?.state]||7;
+      const ver=state===4&&/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9a-zA-Z.+-]{1,40})?$/.test(install?.version)?' '+install.version:'';
+      rs.textContent=[receiptText(receipt.oneNativeAcceptance?1:2)+(code?' ['+code+']':''),receiptText(3)+': '+receiptText(state)+ver].join('\n');
+    }
     for(const k of ['edit','preview','dry'])el(k).disabled=busy||!canSee;
     el('status').disabled=busy;el('draft').disabled=busy;
     el('saved').hidden=!canSee;
@@ -334,7 +355,11 @@
   async function api(payload) {
     const r=await fetch(base,{method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json','X-Requested-With':'soundingline','X-OrbitRun-Relay':'1'},body:JSON.stringify(payload)});
-    const data=await r.json();if(!r.ok)throw Object.assign(new Error('error'),{detail:typeof data.error==='string'?data.error:''});
+    const data=await r.json();
+    if(payload.action==='b-receipt-check'&&(r.ok||r.status===409)&&
+       data.bReceipt?.maySend===false&&data.bReceipt?.taskPassed===false&&
+       typeof data.bReceipt.oneNativeAcceptance==='boolean'&&(!data.bReceipt.oneNativeAcceptance||r.ok))return data;
+    if(!r.ok)throw Object.assign(new Error('error'),{detail:typeof data.error==='string'?data.error:''});
     return data;
   }
   async function action(kind) {
@@ -352,15 +377,19 @@
       }
       const result=await api(payload);
       if(stamp!==statusStamp)return;
-      if(kind==='preview'||kind==='dry-run'){
+      if(kind==='b-receipt-check'){
+        if(result.bReceipt?.maySend!==false||result.bReceipt?.taskPassed!==false||
+           typeof result.bReceipt.oneNativeAcceptance!=='boolean')throw new Error('error');
+        bReceipt={receipt:result.bReceipt,install:result.dshInstall};
+      }else if(kind==='preview'||kind==='dry-run'){
         if(!result.preview || Boolean(result.preview.hypothetical)!==(kind==='dry-run'))throw new Error('error');
         if(kind==='preview')actual=result.preview;else hypothetical=result.preview;
       }else {reload(result.view);statusMessage({draft:'savedDone',status:'loaded','edit-rules':'edited'}[kind]);}
     }catch(e){if(stamp===statusStamp)statusMessage(['bad','noPlan','error'].includes(e.message)?e.message:'error',e.detail);}
     finally{busy=false;render();}
   }
-  for(const [k,actionName] of [['draft','draft'],['edit','edit-rules'],['status','status'],['preview','preview'],['dry','dry-run']])el(k).onclick=()=>action(actionName);
-  el('id').addEventListener('input',()=>{statusStamp++;notice=[];render();});
+  for(const [k,actionName] of [['draft','draft'],['edit','edit-rules'],['status','status'],['preview','preview'],['dry','dry-run'],['b3-check','b-receipt-check']])el(k).onclick=()=>action(actionName);
+  el('id').addEventListener('input',()=>{statusStamp++;notice=[];bReceipt=null;render();});
   const sourceTaskID=new URLSearchParams(location.search).get('relay_source_task');
   if(sourceTaskID&&shaId.test(sourceTaskID)){
     el('origin-task').value=sourceTaskID;

@@ -135,8 +135,12 @@ func testReviewWorkbench(t *testing.T, notice, allAgree bool) {
 	if !bytes.Contains(get("/dispatch", 200), []byte("crossReviewWorkbench")) {
 		t.Fatal("no workbench entry")
 	}
-	if !bytes.Contains(get("/cross-review", 200), []byte("cross-review.js?v=")) {
-		t.Fatal("no review page")
+	page := get("/cross-review", 200)
+	if !bytes.Contains(page, []byte("cross-review.js?v=")) || !bytes.Contains(page, []byte("cross-review-manual.js?v=")) || !bytes.Contains(page, []byte(`id="manualConsent"`)) {
+		t.Fatal("review page or manual beta entry missing")
+	}
+	if !bytes.Contains(get("/static/cross-review-manual.js", 200), []byte("Manual second opinion")) {
+		t.Fatal("manual beta asset missing")
 	}
 	post := func(body any, origin string, want int) []byte {
 		t.Helper()

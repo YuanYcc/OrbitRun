@@ -228,6 +228,12 @@ func (h *Handler) Relay142(w http.ResponseWriter, r *http.Request) {
 		if slot := h.dispatchNative.Load(); slot != nil {
 			reader, _ = slot.resolver.(continuation.B3LocalReceiptReader)
 		}
+		// Manifest detection is separate from receipt verification and never
+		// starts DSH or reads a profile. It cannot change maySend/taskPassed.
+		if h.dshManager != nil {
+			state, version := h.dshManager.Installed()
+			out["dshInstall"] = map[string]string{"state": state, "version": version}
+		}
 		var b continuation.B3ReceiptCheck
 		b, e = svc.CheckB3Receipt(ctx, in.ID, reader)
 		out["bReceipt"] = b

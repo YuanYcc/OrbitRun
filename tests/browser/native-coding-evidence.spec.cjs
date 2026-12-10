@@ -15,7 +15,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   await ctx.route('**/*',route=>{
    const req=route.request(),u=new URL(req.url());
    if(/^https?:$/.test(u.protocol)&&u.origin!==base){external.push(u.origin);return route.abort()}
-   if(req.method()==='POST'){posts.push(u.pathname);return route.abort()}
+   if(req.method()==='POST'){
+    const payload=req.postDataJSON();posts.push({path:u.pathname,payload});
+    if(u.pathname==='/api/v1/dispatch'&&payload?.action==='codex-coding-read-owned')return route.continue();
+    return route.abort();
+   }
    return route.continue();
   });
   p.setDefaultTimeout(7000);
@@ -48,6 +52,15 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const localRefresh=p.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname==='/api/v1/dispatch'&&new URL(r.url()).searchParams.get('id')===tracking);
   await record.getByRole('button',{name:'刷新本机记录'}).click();
   assert.equal((await localRefresh).status(),200);
+  assert.deepEqual(posts,[]); // Selecting, and ordinary refresh, never submit.
+  const recovery=p.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/v1/dispatch');
+  const check=record.getByRole('button',{name:'只读核对原轮次'});
+  await check.dblclick();
+  const refused=await recovery;
+  assert.equal(refused.status(),409);
+  assert.equal((await refused.json()).error,'verified_native_coding_authority_unavailable');
+  assert.equal(await check.isEnabled(),false);
+  assert.deepEqual(posts,[{path:'/api/v1/dispatch',payload:{action:'codex-coding-read-owned',id:tracking,nativeRun:'b'.repeat(32),reviewed:true}}]);
 
   await select(completed,'原生轮次已结束，代码和测试尚未验收');
   await openDetails();
@@ -94,7 +107,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.doesNotMatch(await record.innerText(),/原生轮次：|收到回执|原生轮次结果/);
   assert.equal(await p.getByRole('button',{name:/开始.*编码|启动.*编码|请求停止|查询原轮/}).count(),0);
   assert.doesNotMatch(await detail.innerText(),/SYNTHETIC_ONLY_DO_NOT_DISPLAY|marker-fixture|scope-fixture|binding-fixture/);
-  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(posts,[]);
-  console.log('PASS desktop ticket -> real SQLite synthetic native evidence in zh-CN, split acknowledgement/stop/terminal/test verification, swapped receipts, wrong turn and transplanted row with wrong ACK stay unknown in detail and list, refresh GET only, 390px no overflow. No provider calls.');
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(posts.length,1);
+  console.log('PASS desktop ticket -> real SQLite synthetic native evidence in zh-CN, split acknowledgement/stop/terminal/test verification, swapped receipts, wrong turn and transplanted row with wrong ACK stay unknown in detail and list, refresh GET only, one explicit same-run POST refused by stock host, 390px no overflow. No provider calls.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

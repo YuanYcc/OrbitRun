@@ -93,7 +93,23 @@ const assert=require('node:assert/strict');
   assert.equal(await el('from-account').inputValue(),'link-demo-account');
   assert.equal(await el('goal').inputValue(),'');
   assert.equal(requests.length,5,'queue link must not issue an automatic relay action');
+  assert.equal(await el('b3-check').isVisible(),false,'no receipt action before a saved Codex→DSH plan');
+  for(const [field,value] of Object.entries({'from-platform':'codex','to-platform':'deepseek-harness',
+    'to-account':'dsh-test-label','to-model':'deepseek-v4','from-cap':'0','to-cap':'0',
+    'expiry':expire.toISOString().slice(0,16),'goal':'Review original B receipt only.',
+    'steps':'receipt | check the original record'})) await el(field).fill(value);
+  await el('draft').click();
+  await el('b3-check').waitFor();
+  assert.equal(requests.length,6,'saving a plan must not read or send a receipt');
+  const b3id=await el('id').inputValue();
+  await el('b3-check').click();
+  await el('b3-result').filter({hasText:/independent_endpoint_reviews_missing/}).waitFor();
+  assert.match(await el('b3-result').innerText(),/未核对到有效的 DSH 原始接收/);
+  assert.deepEqual(requests.at(-1),{verb:'POST',body:{action:'b-receipt-check',id:b3id}});
+  assert.equal(requests.length,7);
+  await el('id').fill('');
+  assert.equal(await el('b3-result').isVisible(),false,'original receipt must not follow the changed ID');
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log('PASS real-provider authoring through StartDesktop, exactly five local non-execution requests; scope/caps, actual unknown, hypothetical crossing, durable edit/reload, no network provider contact.');
+  console.log('PASS real-provider authoring through StartDesktop, local non-execution requests including original B receipt without sending; scope/caps, actual unknown, hypothetical crossing, durable edit/reload, no network provider contact.');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

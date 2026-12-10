@@ -28,6 +28,19 @@ const recordedCodingStage=new Map([['reserved','reserved'],['thread-requested','
 const terminalCodingOutcome=new Set(['completed','interrupted','failed']);
 const codingDetails={en:'Session and evidence details','zh-CN':'会话与证据详情','zh-TW':'工作階段與證據詳情',ja:'セッションと証拠の詳細',ko:'세션 및 증거 세부정보'};
 const codingDetailLabel=codingDetails[document.documentElement.lang]||codingDetails[language]||(language==='zh'?codingDetails['zh-CN']:codingDetails.en);
+const codingRecoveryWords={
+ en:['Check original turn (read-only)','Original turn record checked','Recovery needs the original host; nothing was resubmitted.'],
+ 'zh-CN':['只读核对原轮次','已核对原轮次记录','当前无法通过原宿主核对；未重新提交任务。'],
+ 'zh-TW':['唯讀核對原輪次','已核對原輪次紀錄','目前無法透過原主機核對；未重新提交任務。'],
+ ja:['元のターンを読み取り専用で確認','元のターンの記録を確認しました','元のホストで確認できません。再送信していません。'],
+ ko:['원래 턴을 읽기 전용으로 확인','원래 턴의 기록을 확인했습니다','원래 호스트에서 확인할 수 없습니다. 다시 제출하지 않았습니다.']
+};
+const codingRecoveryText=codingRecoveryWords[document.documentElement.lang]||codingRecoveryWords[language]||(language==='zh'?codingRecoveryWords['zh-CN']:codingRecoveryWords.en);
+const checkedCodingRuns=new Set();
+function canCheckCoding(t){
+ const c=t?.nativeCoding;
+ return Boolean(c&&['turn-requested','tracking'].includes(c.stage)&&c.nativeThread&&c.nativeSession&&!c.nativeTerminal&&/^[a-f0-9]{32}$/.test(t.id)&&/^[a-f0-9]{32}$/.test(t.runID));
+}
 const codingSeparator=language==='zh'||language==='ja'?'：':': ';
 // Only the read-side server attestation establishes terminal identity.
 function trustedCodingTerminal(c){return c?.terminalIdentityVerified===true&&terminalCodingOutcome.has(c.nativeTerminal)}
@@ -57,7 +70,24 @@ function renderCoding(t) {
   const observed=new Date(c.observedAtUnixMs);if(Number.isFinite(observed.getTime()))field('observed',new Intl.DateTimeFormat(document.documentElement.lang||'en',{dateStyle:'short',timeStyle:'medium'}).format(observed),details);
  }
  if(details.children.length>1)box.appendChild(details);
- paragraph(codingText.actionsUnavailable);
+ if(canCheckCoding(t)){
+  const check=document.createElement('button');check.id='checkOriginalNativeCoding';check.type='button';check.textContent=codingRecoveryText[0];
+  check.disabled=checkedCodingRuns.has(t.runID)||busy;
+  check.onclick=async()=>{
+   if(busy||checkedCodingRuns.has(t.runID)||list.value!==t.id||selected?.task?.id!==t.id||selected.task.runID!==t.runID||!canCheckCoding(selected.task))return;
+   checkedCodingRuns.add(t.runID);busy=true;check.disabled=true;setButtons();
+   try{
+    await call(base,{action:'codex-coding-read-owned',id:t.id,nativeRun:t.runID,reviewed:true});
+    if(list.value===t.id&&selected?.task?.runID===t.runID){await detail();if(selected?.task?.id===t.id&&selected.task.runID===t.runID)notice.textContent=codingRecoveryText[1]}
+   }catch(e){
+    if(list.value===t.id&&selected?.task?.runID===t.runID){
+     if(e.message==='verified_native_coding_authority_unavailable')notice.textContent=codingRecoveryText[2];
+     else showErr(e);
+    }
+   }finally{busy=false;setButtons()}
+  };
+  box.appendChild(check);
+ }else paragraph(codingText.actionsUnavailable);
  const refresh=document.createElement('button');refresh.id='refreshNativeCodingEvidence';refresh.type='button';refresh.textContent=codingText.refresh;
  refresh.onclick=()=>{if(!busy&&selected?.task?.id===t.id&&selected.task.runID===t.runID&&list.value===t.id){
   const wasOpen=details.open;
@@ -74,6 +104,7 @@ function setButtons(){
  const t=selected?.task,r=selected?.readiness,review=$('ack').checked,codingMode=Boolean(t?.nativeCoding);
  for(const row of [$('run').parentElement,$('ack').closest('label'),$('reviewLabel')])row.style.display=codingMode?'none':'';
  for(const [id,enabled] of Object.entries({run:t&&['pending','planning','assigned'].includes(t.phase)&&Object.entries(choice()).every(([k,v])=>t.choice[k]===v)&&r.eligible&&review,resume:t?.phase==='paused'&&review,verify:t?.phase==='verifying'&&t.hasVerifier,checkpoint:t?.phase==='verifying',cancel:t&&['pending','planning','assigned','paused'].includes(t.phase),reconcile:t&&['starting','running','resuming','needs-evidence'].includes(t.phase)}))$(id).disabled=busy||codingMode||!enabled;
+ const check=$('checkOriginalNativeCoding');if(check)check.disabled=busy||!canCheckCoding(t)||checkedCodingRuns.has(t.runID);
  $('create').disabled=busy;
 }
 async function call(url,data){const r=await fetch(url,data?{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'OrbitRun-Dispatch'},body:JSON.stringify(data)}:{cache:'no-store'});let b;try{b=await r.json()}catch{throw Error('unavailable')};if(!r.ok)throw Error(b.readiness?.reasons?.[0]?.code||b.error||'unavailable');return b}

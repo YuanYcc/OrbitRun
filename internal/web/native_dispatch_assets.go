@@ -8,7 +8,7 @@ import (
 
 var dispatchAssets = func() map[string]string {
 	out := map[string]string{}
-	for _, name := range []string{"native-dispatch.css", "native-dispatch.js", "native-dispatch-queue.js", "cross-review.js", "personal-ai.css", "personal-ai.js"} {
+	for _, name := range []string{"native-dispatch.css", "native-dispatch.js", "native-dispatch-queue.js", "cross-review.js", "cross-review-manual.js", "personal-ai.css", "personal-ai.js"} {
 		b, e := staticFS.ReadFile("static/" + name)
 		if e != nil {
 			panic(e)

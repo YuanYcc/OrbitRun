@@ -5,4 +5,6 @@
 
 #queuePanel{border-block:1px solid var(--line);margin:1rem 0;padding:.6rem 0;overflow-wrap:anywhere}#queuePanel summary{cursor:pointer;font-weight:600}#queuePanel p{font-size:.9rem}#queuePanel select{min-height:4.5rem}#queueState{font-variant-numeric:tabular-nums}
 
-#diff,#casePreview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;font-size:.85rem;line-height:1.45}#status{overflow-wrap:anywhere}
+#diff,#casePreview,#manualReport{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;font-size:.85rem;line-height:1.45}#status{overflow-wrap:anywhere}
+
+#manualReview{margin-top:18px}

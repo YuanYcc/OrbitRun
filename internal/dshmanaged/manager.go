@@ -76,6 +76,28 @@ func (m *Manager) view() (View, string, bool) {
 	return View{state, false}, "", m.used
 }
 
+// Installed checks only local package metadata. It neither starts the DSH
+// workspace nor reads its account, wallet, credentials, or sessions.
+func (m *Manager) Installed() (state, packageVersion string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return "unavailable", ""
+	}
+	r, state := m.resolve()
+	switch state {
+	case "detected":
+		if version.MatchString(r.Version) {
+			return state, r.Version
+		}
+		return "unverified", ""
+	case "absent", "unverified":
+		return state, ""
+	default:
+		return "unavailable", ""
+	}
+}
+
 // Detect forgets only a previous connection error. It never starts a process,
 // reads an account, or re-enables a previously disconnected manual snapshot.
 func (m *Manager) Detect() View {

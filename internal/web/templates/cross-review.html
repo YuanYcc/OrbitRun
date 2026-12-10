@@ -1,6 +1,6 @@
-<!doctype html><html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrbitRun · Cross-review</title><link rel="stylesheet" href="{{.BasePath}}/static/native-dispatch.css?v={{dispatchVersion "native-dispatch.css"}}"><script src="{{.BasePath}}/static/cross-review.js?v={{dispatchVersion "cross-review.js"}}" defer></script></head>
+<!doctype html><html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrbitRun · Cross-review</title><link rel="stylesheet" href="{{.BasePath}}/static/native-dispatch.css?v={{dispatchVersion "native-dispatch.css"}}"><script src="{{.BasePath}}/static/cross-review.js?v={{dispatchVersion "cross-review.js"}}" defer></script><script src="{{.BasePath}}/static/cross-review-manual.js?v={{dispatchVersion "cross-review-manual.js"}}" defer></script></head>
 <body data-base="{{.BasePath}}"><main><nav><a href="{{.BasePath}}/dispatch" id="back"></a><small>OrbitRun · 1.4.2</small></nav>
-<header><h1 id="title"></h1><p id="intro"></p><p id="transportGate" role="status"></p></header><div class="columns"><section><h2 id="snapshot"></h2>
+<header><h1 id="title"></h1><p id="intro"></p><p id="transportGate" role="status"></p><a href="#manualReview" id="manualJump"></a></header><div class="columns"><section><h2 id="snapshot"></h2>
 <label><span id="sourceLabel"></span><select id="source"></select></label>
 <label><span id="baseLabel"></span><input id="base" maxlength="64" autocomplete="off"></label><label><span id="headLabel"></span><input id="head" maxlength="64" autocomplete="off"></label>
 <label><span id="fileLabel"></span><textarea id="files" rows="2" maxlength="1288"></textarea></label><button id="preview" type="button"></button><pre id="diff" tabindex="0"></pre>
@@ -8,4 +8,16 @@
 <label class="ack"><input id="reviewed" type="checkbox"><span id="ackLabel"></span></label><button type="button" id="save"></button><button type="button" id="revise"></button></section>
 <section><h2 id="reports"></h2><label><span id="savedLabel"></span><select id="cases"></select></label><div id="status" aria-live="polite"></div><button type="button" id="caseDiff"></button><pre id="casePreview" tabindex="0"></pre>
 <label><span id="roleLabel"></span><select id="roles"></select></label><label class="ack"><input id="permission" type="checkbox"><span id="permissionLabel"></span></label>
-<div class="actions"><button type="button" id="confirm"></button><button type="button" id="receipt"></button></div><p id="message" role="status"></p></section></div></main></body></html>
+<div class="actions"><button type="button" id="confirm"></button><button type="button" id="receipt"></button></div><p id="message" role="status"></p></section></div>
+<section id="manualReview" aria-labelledby="manualTitle">
+<h2 id="manualTitle"></h2><p id="manualIntro"></p>
+<label><span id="manualAuthorLabel"></span><input id="manualAuthor" maxlength="120" autocomplete="off"></label>
+<label><span id="manualReviewerLabel"></span><input id="manualReviewer" maxlength="120" autocomplete="off"></label>
+<label><span id="manualDiffLabel"></span><textarea id="manualDiff" rows="6" maxlength="12288" spellcheck="false"></textarea></label>
+<label class="ack"><input id="manualConsent" type="checkbox"><span id="manualConsentLabel"></span></label>
+<div class="actions"><button id="manualPrepare" type="button" disabled></button><button id="manualCopy" type="button" disabled></button></div>
+<label><span id="manualPacketLabel"></span><textarea id="manualPacket" rows="6" readonly spellcheck="false"></textarea></label>
+<label><span id="manualResponseLabel"></span><textarea id="manualResponse" rows="4" maxlength="8192" spellcheck="false"></textarea></label>
+<div class="actions"><button id="manualView" type="button" disabled></button><button id="manualClear" type="button"></button></div>
+<p id="manualStatus" role="status"></p><pre id="manualReport" tabindex="0"></pre>
+</section></main></body></html>

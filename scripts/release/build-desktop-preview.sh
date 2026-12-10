@@ -19,7 +19,7 @@ output=$(cd "$output" && pwd)
 tag="v$version"
 label="$tag"
 if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
-  [[ $ORBITRUN_TEST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev$ ]]
+  [[ $ORBITRUN_TEST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-(dev|preview\.[1-9][0-9]*)$ ]]
   label="v$ORBITRUN_TEST_VERSION"
 fi
 if [[ $source_state == dirty ]]; then label="$label-local-unverified"; fi
@@ -42,6 +42,7 @@ for platform in "${platforms[@]}"; do
   cp LICENSE LICENSE-GPL-3.0 README.md README.zh-CN.md CHANGELOG.md "$target/"
   if [[ -f THIRD_PARTY_NOTICES.md ]]; then cp THIRD_PARTY_NOTICES.md "$target/"; fi
   if [[ -f "docs/RELEASE-$tag.md" ]]; then cp "docs/RELEASE-$tag.md" "$target/"; fi
+  if [[ $label != "$tag" && -f "docs/RELEASE-$label.md" ]]; then cp "docs/RELEASE-$label.md" "$target/"; fi
   if [[ -f docs/pets/LINUX-X11.zh-CN.md ]]; then cp docs/pets/LINUX-X11.zh-CN.md "$target/"; fi
   cp tests/fixtures/pets/Orbit-Bot.opet "$target/examples/"
   if [[ -f tests/testdata/manual-handoff/source.jsonl ]]; then
@@ -54,7 +55,7 @@ for platform in "${platforms[@]}"; do
     printf 'Version: %s\nBase commit only: %s\nSource state: dirty (private local build, do not publish)\n' "$label" "$source_commit" > "$target/BUILD.txt"
   fi
   if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
-    printf 'Status: Unreleased development build, not a stable release.\n' >> "$target/BUILD.txt"
+    printf 'Status: Preview build, not a stable release.\n' >> "$target/BUILD.txt"
   fi
   if [[ $platform == Linux ]]; then
     [[ "$(go env GOHOSTOS)" == linux && "$(go env GOHOSTARCH)" == amd64 ]]

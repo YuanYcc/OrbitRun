@@ -380,7 +380,7 @@ func (s *Service) runNewCoding(action, life context.Context, h CodexCodingHost, 
 		return dispatchflow.ErrUncertain
 	}
 	turn := ack.Turn.ID
-	if e = s.codingStage(life, sc, "turn-requested", "tracking", thread, turn); e != nil {
+	if e = s.bindObservedCodingTurn(life, sc, th.Thread.SessionID, thread, turn, message); e != nil {
 		return e
 	}
 	st, e := s.states.Read(life, sc.Task)
@@ -540,7 +540,8 @@ func (s *Service) ReconcileCodexCoding(ctx context.Context, id string) (Task, er
 		return t, dispatchflow.ErrUncertain
 	}
 	turn := got.Thread.Turns[0]
-	if !nativeID(turn.ID) || (row.Turn != "" && row.Turn != turn.ID) || !fitsTerminal(turn) {
+	ongoing := turn.Status == "inProgress" && (len(turn.Error) == 0 || string(turn.Error) == "null")
+	if !nativeID(turn.ID) || (row.Turn != "" && row.Turn != turn.ID) || (!ongoing && !fitsTerminal(turn)) {
 		return t, dispatchflow.ErrUncertain
 	}
 	matched := 0
@@ -554,6 +555,21 @@ func (s *Service) ReconcileCodexCoding(ctx context.Context, id string) (Task, er
 	}
 	if matched != 1 {
 		return t, dispatchflow.ErrUncertain
+	}
+	if ongoing {
+		// A single native thread/read confirmed the identity, not success, a stop,
+		// fresh task execution, or continuing authority to spend. Do not apply a
+		// synthetic launch/terminal receipt or release either reservation.
+		if s.queue.CheckHeldCodingRun(bounded, sc.Task, sc.Run, p.QueueWorktree, sc.Directory) != nil {
+			return t, ErrCodingLocked
+		}
+		if _, e = checkCoding(bounded, h, sc, true, row.binding); e != nil {
+			return t, e
+		}
+		if e = s.bindObservedCodingTurn(bounded, sc, row.Session, row.Thread, turn.ID, row.message); e != nil {
+			return t, e
+		}
+		return s.Read(ctx, id)
 	}
 	if e = s.codingTerminal(bounded, sc, p.QueueWorktree, row.Thread, turn.ID, turn.Status, "thread/read"); e != nil {
 		return t, e

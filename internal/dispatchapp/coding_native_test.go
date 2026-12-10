@@ -132,6 +132,18 @@ func codingFixturePeer() int {
 			if mode == "lost-turn-ack" || mode == "lost-wrong-user" || mode == "lost-wrong-digest" || mode == "lost-ambiguous" {
 				return 0
 			}
+			if mode == "recover-active-delayed-ack" {
+				deadline := time.Now().Add(6 * time.Second)
+				for {
+					if _, e := os.Stat(filepath.Join(h, "release-synthetic-ack")); e == nil {
+						break
+					}
+					if time.Now().After(deadline) {
+						return 76
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+			}
 			if mode == "early-terminal" {
 				emitTurn(fThread, fTurn, "completed")
 			}
@@ -188,6 +200,17 @@ func codingFixturePeer() int {
 				history.Text += " changed"
 			}
 			one := map[string]any{"id": fTurn, "status": "completed", "items": []any{map[string]any{"type": "userMessage", "id": "item-user", "clientId": history.Message, "content": []any{map[string]string{"type": "text", "text": history.Text}}}}}
+			if strings.HasPrefix(mode, "recover-active") {
+				one["status"] = "inProgress"
+				switch mode {
+				case "recover-active-wrong-input":
+					one["items"] = []any{map[string]any{"type": "userMessage", "clientId": history.Message, "content": []any{map[string]string{"type": "text", "text": "not original"}}}}
+				case "recover-active-other-turn":
+					one["id"] = "different-native-turn"
+				case "recover-active-error":
+					one["error"] = map[string]any{"message": "not a running observation"}
+				}
+			}
 			turns := []any{one}
 			if mode == "lost-ambiguous" {
 				turns = append(turns, one)

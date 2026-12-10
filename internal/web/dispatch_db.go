@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/onllm-dev/onwatch/v2/internal/continuation/localstore"
 )
 
 // The authenticated desktop dispatch interfaces share a single app-owned
@@ -22,12 +24,7 @@ func (h *Handler) openDispatchDB() (*sql.DB, error) {
 	}
 	path += ".dispatch.sqlite"
 	if _, e = os.Lstat(path); errors.Is(e, os.ErrNotExist) {
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-		if err == nil {
-			if e = f.Close(); e != nil {
-				return nil, e
-			}
-		} else if !errors.Is(err, os.ErrExist) {
+		if err := localstore.CreatePrivateFile(path); err != nil && !errors.Is(err, os.ErrExist) {
 			return nil, err
 		}
 	}

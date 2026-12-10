@@ -9,17 +9,33 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// MkdirPrivate assigns a protected DACL at creation, not after a public interval.
-func MkdirPrivate(path string) error {
+func privateWindowsAttributes(directory bool) (windows.SecurityAttributes, error) {
+	var attrs windows.SecurityAttributes
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
-		return err
+		return attrs, err
 	}
 	if user == nil || user.User.Sid == nil {
-		return os.ErrPermission
+		return attrs, os.ErrPermission
 	}
 	sid := user.User.Sid.String()
-	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;OICI;FA;;;" + sid + ")(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)")
+	flags := ""
+	if directory {
+		flags = "OICI"
+	}
+	ace := "(A;" + flags + ";FA;;;"
+	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P" + ace + sid + ")" + ace + "SY)" + ace + "BA)")
+	if err != nil {
+		return attrs, err
+	}
+	attrs.SecurityDescriptor = sd
+	attrs.Length = uint32(unsafe.Sizeof(attrs))
+	return attrs, nil
+}
+
+// MkdirPrivate assigns a protected DACL at creation, without changing existing data.
+func MkdirPrivate(path string) error {
+	attrs, err := privateWindowsAttributes(true)
 	if err != nil {
 		return err
 	}
@@ -27,11 +43,33 @@ func MkdirPrivate(path string) error {
 	if err != nil {
 		return err
 	}
-	attrs := windows.SecurityAttributes{SecurityDescriptor: sd}
-	attrs.Length = uint32(unsafe.Sizeof(attrs))
 	err = windows.CreateDirectory(p, &attrs)
-	runtime.KeepAlive(sd)
+	runtime.KeepAlive(attrs)
 	return err
+}
+
+func createPrivateFile(_ *os.Root, path, _ string) error {
+	return CreatePrivateFile(path)
+}
+
+// CreatePrivateFile creates only a new file, with an explicit user owner and ACL.
+func CreatePrivateFile(path string) error {
+	attrs, err := privateWindowsAttributes(false)
+	if err != nil {
+		return err
+	}
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	h, err := windows.CreateFile(p, windows.GENERIC_READ|windows.GENERIC_WRITE,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, &attrs,
+		windows.CREATE_NEW, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	runtime.KeepAlive(attrs)
+	if err != nil {
+		return err
+	}
+	return windows.CloseHandle(h)
 }
 
 func relayPrivate(path string, _ os.FileInfo, directory bool) bool {

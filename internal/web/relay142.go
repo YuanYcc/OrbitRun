@@ -156,6 +156,9 @@ func (h *Handler) Relay142(w http.ResponseWriter, r *http.Request) {
 	defer ledgerRoot.Close()
 	db, e := localstore.OpenDesktopLedger(ctx, ledgerRoot, ledgerDir, filepath.Base(p)+".dispatch.sqlite", in.Action == "draft")
 	if e != nil {
+		if in.Action == "draft" {
+			slog.Warn("private dispatch ledger unavailable", "reason", e.Error())
+		}
 		respondError(w, 409, "private_dispatch_ledger_unavailable_or_draft_first")
 		return
 	}

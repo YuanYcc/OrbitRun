@@ -69,12 +69,7 @@ func openPrivateDB(ctx context.Context, root *os.Root, dir, name string, create 
 		}
 	}
 	if create {
-		f, e := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
-		if e == nil {
-			if f.Close() != nil {
-				return nil, errors.New("handoff relay: could not initialize state file")
-			}
-		}
+		e := createPrivateFile(root, path, name)
 		if e != nil && !errors.Is(e, os.ErrExist) {
 			return nil, errors.New("handoff relay: could not initialize state file")
 		}

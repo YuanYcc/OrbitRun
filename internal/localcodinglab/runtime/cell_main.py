@@ -246,6 +246,9 @@ def main():
                "green_output":"","diff":"","changed_files":[],"base_commit":SEED_HEAD,
                "before_sha256":SEED_BEFORE,"after_sha256":SEED_BEFORE,"raw_sha256":digest}
         else:
+            # Keep the bounded synthetic proposal locally to explain a rejection.
+            if kind=="returned" and 0<len(content)<=16384:
+                with (job/"model-proposal.txt").open("xb") as f:f.write(content)
             a=verifier.evaluate_case(case,content)
         keys={"status","passed","total","red_output","green_output","changed_files","diff","base_commit","before_sha256","after_sha256","raw_sha256","reason","red_exit","green_exit","green_ran"}
         v["case_result"]={k:a[k] for k in keys if k in a}

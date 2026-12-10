@@ -25,6 +25,8 @@
     go test -race -count=1 -run '^(TestDSHOriginalNativeReceiveProjection|TestB3DSHOriginalAdapter)$' ./internal/dshingress ./internal/continuation
     node --test internal/dshingress/project.test.mjs
 
+**单发末端已实现但未对外开放：** `writeNewDSHPrompt` 只在原生宿主持有已授权、独占的实体工作树和已登记专用 DSH 管道期间，原子消费全新的 B3 intent，并写入一帧官方 `session/prompt`。已有 intent、失去 ACK 或提交结果不明均不重发，写成功不等于接收。下一步只接**真实源停写后转移租约的专用 DSH 宿主**：它须在同一事务核实新的可执行自动授权、硬预算、账户、模型与进程身份；现版没有这个宿主，不把只读批准或 SQLite 中的摘要当作 OS 证明。
+
 ## 缺失的最短生产接线（不是现成权限）
 
 - **先补真正的源/工作树 owner**：从实际 Codex 单次原始运行确认 interrupted；OS 保持整棵源写手/外部写入通道封锁，读取实树并与主体绑定，再原子改派物理工作树独占租约。证明不了就不让目标接触仓库。

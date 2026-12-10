@@ -160,6 +160,11 @@ func (s *Service) CheckB3Receipt(ctx context.Context, id string, reader B3LocalR
 		out.Reason = why
 		return out, e
 	}
+	// Route by the authorized target read from this ledger, never by request
+	// fields or an injected resolver. DSH looks up only its already sealed row.
+	if q.Target.Platform == "deepseek-harness" {
+		reader = s.B3DSHLocalReader()
+	}
 	if reader == nil {
 		out.Reason = "no_bound_readonly_original_receiver"
 		return out, ErrBlocked

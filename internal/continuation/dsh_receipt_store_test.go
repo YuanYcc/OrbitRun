@@ -127,7 +127,15 @@ func TestB3DSHOriginalAdapter(t *testing.T) {
 		}
 	}
 	r := s.B3DSHLocalReader()
-	out, e := s.CheckB3Receipt(ctx, i.Relay, r)
+	// Match the shipping desktop path: an authenticated receipt read needs no
+	// injected provider. An installed resolver must not replace the DSH ledger.
+	out, e := s.CheckB3Receipt(ctx, i.Relay, nil)
+	if _, err := s.CheckB3Receipt(ctx, i.Relay, b3TestRead(func(context.Context, B3ReceiptQuery) (B3Snapshot, error) {
+		t.Fatal("DSH receipt read contacted resolver")
+		return B3Snapshot{}, ErrBlocked
+	})); err != nil {
+		t.Fatal(err)
+	}
 	if e != nil || !out.ExactlyOne || out.MaySend || out.TaskPassed {
 		t.Fatal(out, e)
 	}

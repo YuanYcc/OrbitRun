@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ci/windows-linux-parity
+      - dev/v1.4.2
 
 permissions:
   contents: read

@@ -338,9 +338,18 @@ def _bind_preloaded(content,root):
         for fd in reversed(list(opened.values())):
             if fd is not None:os.close(fd)
     return {"pins_sha256":PINS_SHA256,"verified_bytes":TOTAL,"files":len(FILES),"source":"preloaded_official_snapshot"}
+def _chat_tokenizer(directory):
+    from transformers import AutoTokenizer
+    tok=AutoTokenizer.from_pretrained(str(directory),local_files_only=True,trust_remote_code=False,use_fast=True,token=False)
+    # <|im_end|> stops a chat turn; <|endoftext|> pads.
+    _require(tok.is_fast and tok.eos_token_id==248046 and tok.pad_token_id==248044,"WRONG_TOKENIZER")
+    return tok
+
 def _validate_and_stage(root):
     _network_lock();_require(not _socket_fds(),"SOCKET_INHERITED_BEFORE_WEIGHTS")
-    return _bind_preloaded(Path("/content"),root)
+    proof=_bind_preloaded(Path("/content"),root)
+    _chat_tokenizer(root/"model") # Before reserving the only model generation.
+    return proof
 def _bounded_candidate_text(decoded):
     # A generated reply is data, never instructions or code for this module.
     # Keep its CUDA receipt even if blank, over-limit, Markdown or invalid JSON.
@@ -351,16 +360,14 @@ def _bounded_candidate_text(decoded):
 def _offline_generate(root,args,proof):
     # Caller sends prompt only after this very process sealed CUDA and verified math.
     import torch
-    from transformers import AutoTokenizer, GenerationConfig
+    from transformers import GenerationConfig
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5ForConditionalGeneration
     directory=root/"model"; _require(directory.is_dir() and not directory.is_symlink(),"BAD_MODEL_TREE")
     _require(set(x.name for x in directory.iterdir())==set(FILES),"BAD_MODEL_TREE")
     for name,expected in FILES.items(): _digest_file(directory/name,expected)
     _require(set(json.loads((directory/"model.safetensors.index.json").read_text())["weight_map"].values())=={n for n in FILES if n.endswith(".safetensors")},"BAD_WEIGHT_INDEX")
     conf=json.loads((directory/"config.json").read_text());_require(conf.get("model_type")=="qwen3_5" and conf.get("architectures")==["Qwen3_5ForConditionalGeneration"] and "auto_map" not in conf,"WRONG_MODEL_ARCHITECTURE")
-    tok=AutoTokenizer.from_pretrained(str(directory),local_files_only=True,trust_remote_code=False,use_fast=True,token=False)
-    # The official chat tokenizer ends turns with <|im_end|>, not the pad token.
-    _require(tok.is_fast and tok.eos_token_id==248046 and tok.pad_token_id==248044,"WRONG_TOKENIZER")
+    tok=_chat_tokenizer(directory)
     text=tok.apply_chat_template([{"role":"system","content":args["system"]},{"role":"user","content":args["prompt"]}],tokenize=False,add_generation_prompt=True,enable_thinking=False)
     inp=tok(text,add_special_tokens=False,return_tensors="pt")
     n=int(inp["input_ids"].shape[-1]);_require(0<n<=MAX_INPUT,"PROMPT_TOKEN_LIMIT")

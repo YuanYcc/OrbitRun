@@ -30,6 +30,7 @@ func RelayBWriteFenceScope(sc CodingScope, receipt, pair string) string {
 
 var ErrRelayBStop = errors.New("original_native_interrupt_not_verified")
 var ErrRelayBWriter = errors.New("retained_source_writer_fence_unavailable")
+var ErrRelayBPeer = errors.New("original_source_peer_not_cleanly_reaped")
 
 type RelayBStopObservation struct {
 	Terminal          bool
@@ -41,7 +42,13 @@ func (s *Service) InspectRelayBStoppedTree(ctx context.Context, id, run string, 
 	if len(id) != 32 || len(run) != 32 || !digestOK(pair) || !want.valid() || capture == nil {
 		return out, ErrInput
 	}
+	// This check only takes a snapshot under a pre-existing, independently
+	// enforced retained fence. It never releases a lease or authorizes a target.
+	var sampledUntil time.Time
 	check := func() (string, string, error) {
+		if err := ctx.Err(); err != nil {
+			return "", "", err
+		}
 		t, e := s.Read(ctx, id)
 		if e != nil || t.RunID != run || t.Choice != want || t.Coding == nil {
 			return "", "", ErrRelayBStop
@@ -63,14 +70,28 @@ func (s *Service) InspectRelayBStoppedTree(ctx context.Context, id, run string, 
 			return "", "", ErrRelayBStop
 		}
 		out.Terminal = true
+		// Persisted specifically by runNewCoding, after wait(2) on the original
+		// writing peer, never by a later thread/read reconciliation process.
+		// A native interrupted notification can reach SQLite before that wait.
+		// Require both, then STILL require the host fence for descendants,
+		// background tools and outstanding write capabilities.
+		if r.LocalWait != "wait-after-stdio-close" || r.LocalExitCode == nil || *r.LocalExitCode != 0 {
+			return "", "", ErrRelayBPeer
+		}
 		f, ok := h.(RelayBWriteFenceObserver)
 		if !ok {
 			return "", "", ErrRelayBWriter
 		}
 		w, e := f.ObserveRetainedRelayBWriteFence(ctx, sc, receipt, pair)
 		scope := RelayBWriteFenceScope(sc, receipt, pair)
-		if e != nil || w.Scope != scope || !digestOK(w.Identity) || !w.Expires.After(time.Now()) {
+		now := time.Now()
+		if e != nil || w.Scope != scope || !digestOK(w.Identity) || !w.Expires.After(now) || (!sampledUntil.IsZero() && !sampledUntil.After(now)) {
+			// Identical scope and identity can be re-attested. Never use the
+			// renewed sample to cover a gap after the first sample expired.
 			return "", "", ErrRelayBWriter
+		}
+		if sampledUntil.IsZero() {
+			sampledUntil = w.Expires
 		}
 		return sc.Directory, dispatchadapter.TextDigest(scope + "\x00" + r.binding + "\x00" + w.Identity), nil
 	}
@@ -85,7 +106,7 @@ func (s *Service) InspectRelayBStoppedTree(ctx context.Context, id, run string, 
 	if e != nil {
 		return out, e
 	}
-	if dir != dir2 || stamp != s2 {
+	if dir != dir2 || stamp != s2 || ctx.Err() != nil || !sampledUntil.After(time.Now()) {
 		return out, ErrRelayBWriter
 	}
 	out.SourceFingerprint = stamp

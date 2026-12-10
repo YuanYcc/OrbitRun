@@ -62,7 +62,9 @@ func (s *Service) PinBSource(ctx context.Context, id, run, git string, res dispa
 	})
 	out.NativeInterrupt = stop.Terminal
 	if e != nil {
-		if errors.Is(e, dispatchapp.ErrRelayBWriter) {
+		if errors.Is(e, dispatchapp.ErrRelayBPeer) {
+			out.Reason = "native_interrupt_seen_original_peer_not_cleanly_reaped"
+		} else if errors.Is(e, dispatchapp.ErrRelayBWriter) {
 			out.Reason = "native_interrupt_seen_writer_fence_missing"
 		} else if errors.Is(e, ErrWorkScope) {
 			out.Reason = "bounded_git_checkpoint_unavailable"

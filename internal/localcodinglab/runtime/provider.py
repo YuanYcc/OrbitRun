@@ -10,7 +10,7 @@ cannot be attested here; the operator must verify it before local GPU use.
 """
 from __future__ import annotations
 import ctypes, errno, hashlib, importlib.metadata, importlib.util, json, os
-import platform, shutil, signal, socket, stat, subprocess, sys, tempfile
+import platform, select, shutil, signal, socket, stat, subprocess, sys, tempfile
 import threading, time
 from pathlib import Path
 
@@ -33,6 +33,7 @@ GiB=1<<30
 VALIDATE_SECONDS=900
 INFERENCE_SECONDS=600  # includes file re-verification and CUDA loading
 MAX_INPUT=2048; MAX_OUTPUT=1024; MAX_CHARS=24*1024
+_CUDA_READY=bytes([30])  # private pipe record separator, never a JSON first byte
 SNAPSHOT=Path("/content/orbitrun-qwen-hf/models--Qwen--Qwen3.5-4B/snapshots")/REV
 # The official immutable Git/LFS cache blob identifier per pinned API record.
 # A SHA-1 Git object ID authorizes the path only; SHA-256 verifies every byte.
@@ -78,31 +79,85 @@ def _env(root):
       "DO_NOT_TRACK":"1","TORCH_HOME":str(h/"torch"),"TRITON_CACHE_DIR":str(h/"triton"),
       "TORCHINDUCTOR_CACHE_DIR":str(h/"inductor"),"CUDA_CACHE_PATH":str(h/"cuda"),
       "TOKENIZERS_PARALLELISM":"false","HF_HUB_DISABLE_PROGRESS_BARS":"1","CUDA_VISIBLE_DEVICES":"0"}
-def _network_lock():
-    # Linux/amd64, dedicated subprocess only; default kernel network permissions of
-    # Colab itself remain untouched. Block socket creation including Unix sockets
-    # and alternate asynchronous creation. Inherited descriptors are stdin/out/err.
+def _network_lock(*,unix_boot=False):
+    # Before the trusted CUDA bootstrap only AF_UNIX may be created. After it,
+    # deny all sockets, including pairs and alternate asynchronous submission.
     _require(sys.platform=="linux" and platform.machine()=="x86_64","NETWORK_LOCK_UNAVAILABLE")
+    class Arg(ctypes.Structure):
+        _fields_=[("arg",ctypes.c_uint),("op",ctypes.c_uint),("a",ctypes.c_uint64),("b",ctypes.c_uint64)]
     try:
-        c=ctypes.CDLL(None,use_errno=True)
-        s=ctypes.CDLL("libseccomp.so.2",use_errno=True)
-        u=ctypes.c_uint32; p=ctypes.c_void_p; i=ctypes.c_int
+        c=ctypes.CDLL(None,use_errno=True);s=ctypes.CDLL("libseccomp.so.2",use_errno=True)
+        u=ctypes.c_uint32;p=ctypes.c_void_p;i=ctypes.c_int
         s.seccomp_init.argtypes=[u];s.seccomp_init.restype=p
         s.seccomp_syscall_resolve_name.argtypes=[ctypes.c_char_p];s.seccomp_syscall_resolve_name.restype=i
-        s.seccomp_rule_add.argtypes=[p,u,i,ctypes.c_uint];s.seccomp_rule_add.restype=i
+        s.seccomp_rule_add_array.argtypes=[p,u,i,u,ctypes.POINTER(Arg)];s.seccomp_rule_add_array.restype=i
+        s.seccomp_attr_set.argtypes=[p,u,u];s.seccomp_attr_set.restype=i
         s.seccomp_load.argtypes=[p];s.seccomp_load.restype=i;s.seccomp_release.argtypes=[p]
         _require(c.prctl(38,1,0,0,0)==0,"NETWORK_LOCK_UNAVAILABLE")
         f=s.seccomp_init(0x7fff0000);_require(f,"NETWORK_LOCK_UNAVAILABLE")
         try:
-            for n in (b"socket",b"connect",b"bind",b"listen",b"accept",b"accept4",b"io_uring_setup"):
+            # SCMP_FLTATR_CTL_TSYNC=4: load must also apply to existing CUDA threads.
+            _require(s.seccomp_attr_set(f,4,1)==0,"NETWORK_TSYNC_UNAVAILABLE")
+            names=(b"socket",b"socketpair",b"io_uring_setup",b"io_uring_register",b"io_uring_enter")
+            for n in names+(() if unix_boot else (b"connect",b"bind",b"listen",b"accept",b"accept4")):
                 num=s.seccomp_syscall_resolve_name(n)
-                _require(num>=0 and s.seccomp_rule_add(f,0x00050000|errno.EPERM,num,0)==0,"NETWORK_LOCK_UNAVAILABLE")
+                limited=unix_boot and n in (b"socket",b"socketpair")
+                arg=Arg(0,1,socket.AF_UNIX,0) # SCMP_CMP_NE
+                _require(num>=0 and s.seccomp_rule_add_array(f,0x50000|errno.EPERM,num,int(limited),ctypes.byref(arg) if limited else None)==0,"NETWORK_LOCK_UNAVAILABLE")
             _require(s.seccomp_load(f)==0,"NETWORK_LOCK_UNAVAILABLE")
         finally:s.seccomp_release(f)
-        try: probe=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-        except OSError as e: _require(e.errno==errno.EPERM,"NETWORK_LOCK_UNVERIFIED")
-        else: probe.close(); raise Locked("NETWORK_LOCK_UNVERIFIED")
-    except (OSError,AttributeError): raise Locked("NETWORK_LOCK_UNAVAILABLE") from None
+        for family in (socket.AF_INET,socket.AF_INET6)+(() if unix_boot else (socket.AF_UNIX,)):
+            try: probe=socket.socket(family,socket.SOCK_STREAM)
+            except OSError as e: _require(e.errno==errno.EPERM,"NETWORK_LOCK_UNVERIFIED")
+            else: probe.close();raise Locked("NETWORK_LOCK_UNVERIFIED")
+        if not unix_boot:
+            try:a,b=socket.socketpair()
+            except OSError as e:_require(e.errno==errno.EPERM,"NETWORK_LOCK_UNVERIFIED")
+            else:a.close();b.close();raise Locked("NETWORK_LOCK_UNVERIFIED")
+    except (OSError,AttributeError):raise Locked("NETWORK_LOCK_UNAVAILABLE") from None
+
+def _socket_fds():
+    # Check even non-shared descriptor tables of this disposable worker's threads.
+    out=set()
+    try:
+        for tid in os.listdir("/proc/self/task"):
+            base="/proc/self/task/"+tid
+            try:
+                fds=os.listdir(base+"/fd")
+            except FileNotFoundError:
+                _require(not os.path.isdir(base),"CUDA_FD_AUDIT_UNAVAILABLE");continue  # task exited
+            for n in fds:
+                try: st=os.stat(base+"/fd/"+n)
+                except FileNotFoundError:continue  # task exited or enumeration fd closed
+                if stat.S_ISSOCK(st.st_mode):out.add((int(n),st.st_dev,st.st_ino))
+    except OSError:raise Locked("CUDA_FD_AUDIT_UNAVAILABLE") from None
+    return out
+
+def _cuda_init():
+    try:
+        import torch  # trusted installed system package only; no model or HF imports
+        torch.cuda.init()
+    except Exception:raise Locked("CUDA_INIT_FAILED_BEFORE_DATA") from None
+
+def _seal_cuda(init=_cuda_init):
+    _network_lock(unix_boot=True)
+    _require(not _socket_fds(),"SOCKET_INHERITED_BEFORE_CUDA")
+    init()
+    opened=_socket_fds();_require(len(opened)<=1,"AMBIGUOUS_CUDA_SOCKETS")
+    _network_lock()
+    _require(_socket_fds()==opened,"CUDA_SOCKET_IDENTITY_CHANGED")
+    if opened:
+        fd,dev,ino=next(iter(opened))
+        # A retained duplicate pins the original socket object while its
+        # exact identity and family are checked. Never close inherited/unknown FDs.
+        try:
+            with socket.socket(fileno=os.dup(fd)) as sock:
+                held=os.fstat(sock.fileno());cur=os.fstat(fd)
+                _require(fd>2 and (held.st_dev,held.st_ino)==(dev,ino)==(cur.st_dev,cur.st_ino)
+                         and sock.getsockopt(socket.SOL_SOCKET,socket.SO_DOMAIN)==socket.AF_UNIX,"CUDA_SOCKET_IDENTITY_CHANGED")
+                os.close(fd)
+        except OSError:raise Locked("CUDA_SOCKET_IDENTITY_CHANGED") from None
+    _require(not _socket_fds(),"SOCKET_REMAINS_AFTER_CUDA")
 def _memory():
     mem=int(next(x.split()[1] for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:")))*1024
     for limit,used in (("/sys/fs/cgroup/memory.max","/sys/fs/cgroup/memory.current"),("/sys/fs/cgroup/memory/memory.limit_in_bytes","/sys/fs/cgroup/memory/memory.usage_in_bytes")):
@@ -124,6 +179,10 @@ def _hardware():
     _require(name in ("Tesla T4","NVIDIA T4","NVIDIA Tesla T4") and torch.cuda.get_device_capability(0)==(7,5),"T4_REQUIRED")
     free,total=torch.cuda.mem_get_info(0)
     _require(total>=14*GiB and free>=12*GiB,"INSUFFICIENT_T4_VRAM")
+    try:
+        _require(torch.tensor([1,2,3,4],device="cuda:0",dtype=torch.int32).sum().item()==10,"CUDA_MATH_AFTER_SEAL_FAILED")
+        torch.cuda.synchronize(0)
+    except Exception:raise Locked("CUDA_MATH_AFTER_SEAL_FAILED") from None
     versions={n:importlib.metadata.version(n) for n in ("torch","transformers","accelerate","safetensors","tokenizers")}
     return {"gpu":name,"cuda_capability":"7.5","vram_free_bytes":free,"vram_total_bytes":total,"versions":versions,"network":"seccomp_no_socket"}
 def _owned_regular(st):
@@ -280,7 +339,7 @@ def _bind_preloaded(content,root):
             if fd is not None:os.close(fd)
     return {"pins_sha256":PINS_SHA256,"verified_bytes":TOTAL,"files":len(FILES),"source":"preloaded_official_snapshot"}
 def _validate_and_stage(root):
-    _network_lock()
+    _network_lock();_require(not _socket_fds(),"SOCKET_INHERITED_BEFORE_WEIGHTS")
     return _bind_preloaded(Path("/content"),root)
 def _bounded_candidate_text(decoded):
     # A generated reply is data, never instructions or code for this module.
@@ -289,8 +348,8 @@ def _bounded_candidate_text(decoded):
     raw=decoded.encode("utf-8");n=len(raw);digest=hashlib.sha256(raw).hexdigest()
     if n>32*1024:return "", "over-limit-withheld", digest, n
     return decoded, ("returned" if decoded.strip() else "empty"), digest, n
-def _offline_generate(root,args):
-    _network_lock();proof=_hardware()  # before torch/HF imports in this process
+def _offline_generate(root,args,proof):
+    # Caller sends prompt only after this very process sealed CUDA and verified math.
     import torch
     from transformers import AutoTokenizer, GenerationConfig
     from transformers.models.qwen3_5.modeling_qwen3_5 import Qwen3_5ForConditionalGeneration
@@ -329,9 +388,17 @@ def _invoke(root,stage,payload,limit):
     _require(src.is_file() and not str(src).startswith("/content/drive/"),"LOCAL_PROVIDER_FILE_REQUIRED")
     stdin=json.dumps(payload,ensure_ascii=False,separators=(",",":")).encode()
     p=subprocess.Popen([sys.executable,"-I","-B",str(src),"__isolated",stage,str(os.getpid())],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=_env(root),start_new_session=False,close_fds=True)
+    deadline=time.monotonic()+limit;prefix=b"";ready=(stage!="generate")
     try:
-        try: out,_=p.communicate(stdin,timeout=limit)
+        if not ready:
+            # Keep actual prompt bytes in the controller. An init failure returns
+            # ordinary JSON, never a ready byte; no prompt is written in that case.
+            _require(select.select([p.stdout],[],[],limit)[0],"SUBPROCESS_DEADLINE")
+            prefix=os.read(p.stdout.fileno(),1)
+            if prefix==_CUDA_READY:ready=True;prefix=b""
+        try: out,_=p.communicate(stdin if ready else None,timeout=max(0,deadline-time.monotonic()))
         except subprocess.TimeoutExpired: raise Locked("SUBPROCESS_DEADLINE") from None
+        out=prefix+out
     finally:
         if p.poll() is None:
             try:p.kill()
@@ -341,6 +408,7 @@ def _invoke(root,stage,payload,limit):
     try: result=_strict_obj(out)
     except (ValueError,UnicodeError):raise Locked("RUNTIME_DID_NOT_RETURN_VALID_EVIDENCE") from None
     _require(p.returncode==0 and result.get("ok") is True,str(result.get("code","RUNTIME_FAILURE"))[:100])
+    _require(ready,"CUDA_READY_GATE_NOT_RECEIVED")
     return result["result"]
 class _Handle: pass
 _lock=threading.Lock();_active=None;_used=False
@@ -387,13 +455,15 @@ def _child():
         expected_parent=int(sys.argv[3]);_require(expected_parent>1 and ctypes.CDLL(None).prctl(1,signal.SIGKILL,0,0,0)==0 and os.getppid()==expected_parent,"PARENT_DISAPPEARED")
         root=Path.cwd()
         _require(root.parent==Path("/content") and root.name.startswith("orbitrun-lab-qwen-") and root.stat().st_uid==os.getuid() and root.stat().st_mode&0o077==0,"BAD_EPHEMERAL_DIRECTORY")
-        raw=sys.stdin.buffer.read(60*1024+1);_require(len(raw)<=60*1024,"INPUT_BOUND");args=_strict_obj(raw)
         stage=sys.argv[2]
-        if stage=="check":_network_lock();out=_hardware()
-        elif stage=="validate":out=_validate_and_stage(root)
-        elif stage=="generate":
-            _require(set(args)=={"system","prompt"} and all(isinstance(v,str) and 0<len(v.encode())<=MAX_CHARS for v in args.values()),"PROMPT_SIZE_LIMIT")
-            out=_offline_generate(root,args)
+        if stage=="validate":out=_validate_and_stage(root) # no CUDA, full lock before hashes
+        elif stage in ("check","generate"):
+            _seal_cuda();out=_hardware()
+            if stage=="generate":
+                os.write(protocol,_CUDA_READY) # private pipe, not part of the JSON terminal
+                raw=sys.stdin.buffer.read(60*1024+1);_require(len(raw)<=60*1024,"INPUT_BOUND");args=_strict_obj(raw)
+                _require(set(args)=={"system","prompt"} and all(isinstance(v,str) and 0<len(v.encode())<=MAX_CHARS for v in args.values()),"PROMPT_SIZE_LIMIT")
+                out=_offline_generate(root,args,out)
         else:raise Locked("UNSUPPORTED_STAGE")
         frame={"ok":True,"result":out};rc=0
     except Locked as e: frame={"ok":False,"code":str(e)[:100]};rc=2

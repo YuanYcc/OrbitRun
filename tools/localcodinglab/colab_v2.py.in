@@ -1,0 +1,76 @@
+"""OrbitRun A v2: offline Python fixture; one explicit product turn, not the old Go suite."""
+import base64,hashlib,json,os,pathlib,platform,re,select,shutil,subprocess,sys,tempfile,time,zlib
+P=pathlib.Path
+SOURCE="@@SOURCE@@";SHA="@@EXE@@";REV="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+DATA=@@DATA@@
+def say(x): print(x,flush=True)
+def product(exe,args,timeout=15):
+    p=subprocess.run([str(exe),*args],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
+    text=p.stdout.decode("utf-8","replace")
+    return p.returncode,text
+def main(args):
+    if args not in ([],["--run-once-confirmed-free-t4"]):raise SystemExit("仅支持明确允许一次运行，不接受模型路径、任意命令或在线参数")
+    if not args:
+        say("被动打开不运行模型。这个包使用 Python 合成仓、Git 和已下载模型，不依赖系统 Go，也不会触碰旧 Go 测试或 Windows。");return 0
+    if sys.platform!="linux" or platform.machine()!="x86_64" or not P("/content").is_dir():
+        say("此附件只在已选的 Colab Linux x64 / T4 生效；未生成、未下载。");return 2
+    base=P(tempfile.mkdtemp(prefix="orbitrun-product-v2-",dir="/tmp"));base.chmod(0o700)
+    b=zlib.decompress(base64.b85decode(DATA));exe=base/"orbitrun-local-agent"
+    if len(b)>8<<20 or hashlib.sha256(b).hexdigest()!=SHA:raise SystemExit("产品文件校验失败")
+    with exe.open("xb") as f:f.write(b)
+    exe.chmod(0o700);rc,s=product(exe,["plan","--case","elapsed-python-intervals-v2","--model","Qwen/Qwen3.5-4B","--revision",REV])
+    if rc: say(s);return rc
+    plan=json.loads(s); tid=plan["taskID"]; scope=plan["scopeSHA256"]
+    say("已创建产品任务 "+tid+"；将执行一次受限本机 Qwen，绝不重新下载或安装 Go。")
+    cmd=[str(exe),"run","--task",tid,"--scope",scope,"--confirm","one-local-free-t4-fixture"]
+    # In notebooks an OS subprocess may not inherit the cell's display stream. Forward explicitly.
+    proc=subprocess.Popen(cmd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,bufsize=0)
+    lines=bytearray(); last_stage=""; last_tick=0
+    try:
+        while proc.poll() is None:
+            ready,_,_=select.select([proc.stdout],[],[],1.0)
+            if ready:
+                block=os.read(proc.stdout.fileno(),16384)
+                if block:
+                    lines=(lines+block)[-65536:];say(block.decode("utf-8","replace").rstrip())
+            try:
+                ap=P("/tmp")/("orbitrun-product-local-coding-python-v2-"+str(os.getuid()))/tid/"attempt.json"
+                a=json.loads(ap.read_bytes())
+                if a.get("taskID")!=tid or not re.fullmatch("[0-9a-f]{32}",a.get("runID","")):raise ValueError()
+                job=P("/tmp")/("orbitrun-colab-job-"+a["runID"])
+                st=json.loads((job/"stage.json").read_bytes()); cur=st.get("stage","")
+                if st.get("run_id")==a["runID"] and (cur!=last_stage or time.monotonic()-last_tick>40):
+                    labels={"verifying-red-baseline":"正在运行 Python 合成仓的原始红测","checking-T4-and-already-downloaded-pinned-model":"正在核验本地 Qwen 快照与 T4；不下载","installing-offline-guard":"开启独立进程禁网","one-generation-fenced":"已为本次生成留位，正在加载或推理（不会重发）","independently-checking-model-output":"已获得真实模型返回，正在实际跑测试和比较 Git","isolated-case-passed-not-native-A":"Python 合成仓已通过，正在核对产品回执"}
+                    if cur in labels: say(labels[cur])
+                    last_stage=cur;last_tick=time.monotonic()
+            except (OSError,ValueError,TypeError,KeyError):pass
+    except KeyboardInterrupt:
+        proc.terminate()
+        try:proc.wait(timeout=4)
+        except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=4)
+        say("已中断产品客户端；没有原生终态就不会宣称成功，也不会自动再发。")
+    tail=proc.stdout.read(65536)
+    if tail:say(tail.decode("utf-8","replace").rstrip())
+    rc,s=product(exe,["status","--task",tid])
+    if rc:say(s);return rc
+    status=json.loads(s)
+    say("最终产品状态："+status["state"]+"；本地模型是否确有返回："+str(status["localModelReturned"]))
+    out=P(tempfile.mkdtemp(prefix="OrbitRun-product-A-v2-evidence-",dir="/content"))
+    (out/"product-status.json").write_text(s)
+    wd=status.get("workerDirectory","")
+    if isinstance(wd,str) and re.fullmatch(r"/tmp/orbitrun-colab-job-[a-f0-9]{32}",wd):
+        for n in ("evidence.json","candidate.diff","accepted-program.json"):
+            f=P(wd)/n
+            if not f.is_symlink() and f.is_file() and f.stat().st_size<180000:shutil.copyfile(f,out/n)
+        ef=out/"evidence.json"
+        if ef.is_file():
+            e=json.loads(ef.read_bytes());case=e.get("case_result",{})
+            if e.get("stop_reason"):say("具体原因："+str(e["stop_reason"]))
+            if case:say("通过 "+str(case.get("passed"))+"/"+str(case.get("total"))+"；改动："+str(case.get("changed_files",[])));say(str(case.get("green_output",""))[:2000])
+    say("本次产品结果目录："+str(out)+"；这不是原 Go 组或原生 Codex 的完成证明。")
+    return proc.returncode or 0
+if __name__=="__main__":
+    code=main(sys.argv[1:])
+    if code:
+        print("OrbitRun 退出码",code,flush=True)
+        raise SystemExit(code)

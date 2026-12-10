@@ -5,8 +5,8 @@ from __future__ import annotations
 import ctypes, errno, fcntl, hashlib, importlib.util, json, os, platform, re, secrets, signal, socket, stat, sys, tempfile, time
 from pathlib import Path
 
-SCHEMA = "orbitrun.colab-bounded-evidence/v1"
-CLASS = "isolated-model-subvalidation-not-native-A"
+SCHEMA = "orbitrun.product-python-evidence/v2"
+CLASS = "product-local-python-fixture-not-original-go-A"
 REV = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
 MODEL = "Qwen/Qwen3.5-4B"
 
@@ -96,8 +96,8 @@ def no_drive():
                 raise RuntimeError("Drive is mounted; use a fresh runtime without Drive")
 
 PINS = "f9e070be07b619ba8e10e631ce97e26d1c3783571fa4eed10aa9635af3597000"
-SEED_HEAD = "278c75700f61b73267670e1b17ac23376f596ddb"
-SEED_BEFORE = "afd64a34ffbb904a20778dfeee4535f0da3d1ed6f147aba45b86ceea38494907"
+SEED_HEAD = "a4e5cb2d63b5200cb7979b61f49b34da5434b572"
+SEED_BEFORE = "2c11e40bd6ae67e840b7c8fa0f201f309b33b3a12bbcf590d94c95f8727a0419"
 
 def product_binding(env):
     fields = {}
@@ -150,18 +150,18 @@ def check_candidate(a, baseline):
         raise RuntimeError("unrecognized fixture result")
     if a["status"]!="passed": return False
     if (not _bounded_int(a.get("red_exit"),1,1) or not _bounded_int(a.get("green_exit"),0,0)
-        or a.get("green_ran") is not True or not _bounded_int(a.get("passed"),219,219)
-        or not _bounded_int(a.get("total"),219,219) or a.get("changed_files")!=["elapsed.go"]
+        or a.get("green_ran") is not True or not _bounded_int(a.get("passed"),24,24)
+        or not _bounded_int(a.get("total"),24,24) or a.get("changed_files")!=["elapsed.py"]
         or a.get("base_commit")!=SEED_HEAD or a.get("before_sha256")!=SEED_BEFORE
         or not isinstance(a.get("after_sha256"),str) or not re.fullmatch("[0-9a-f]{64}",a["after_sha256"],re.ASCII)
         or a["before_sha256"]==a["after_sha256"] or a.get("red_output")!=baseline["red_output"]
         or not a.get("green_output") or not isinstance(a.get("diff"),str)
-        or not a["diff"].startswith("diff --git a/elapsed.go b/elapsed.go\n")):
+        or not a["diff"].startswith("diff --git a/elapsed.py b/elapsed.py\n")):
         raise RuntimeError("missing independent test or exact one-file change")
     return True
 
 def blank(binding):
-    return {"schema":SCHEMA,"classification":CLASS,**binding,"route":"orbitrun-local-bounded-coding-agent",
+    return {"schema":SCHEMA,"classification":CLASS,**binding,"route":"orbitrun-product-local-python-case-v2","fixture_language":"python","formerly_system_go_required":False,"original_go_acceptance":False,
             "model_id":MODEL,"model_revision":REV,
             "reservation_issued":False,"inference_returned":False,"generation_status":"not-started",
             "native_A_pass":False,"native_B_C_D_E_pass":False,"native_provider_receipt":False,
@@ -172,6 +172,7 @@ def main():
     if len(sys.argv)!=2: return 1
     try: binding=product_binding(os.environ)
     except ValueError: return 3  # No synthetic fallback or evidence under an unbound identity.
+    os.umask(0o077)
     job=safe_root(Path(sys.argv[1]))
     if job.parent!=Path("/tmp") or Path.cwd()!=job or job.name!="orbitrun-colab-job-"+binding["run_id"]: return 1
     evfile=job/"evidence.json"; stagefile=job/"stage.json"
@@ -186,7 +187,7 @@ def main():
         if sys.platform!="linux" or os.environ.get("ORBITRUN_CHECKED_FREE_T4")!="yes" or not Path("/content").is_dir():
             raise RuntimeError("free Colab T4 confirmation/environment absent")
         no_drive()
-        stable=Path("/tmp")/("orbitrun-colab-one-shot-v1-"+str(os.getuid()))
+        stable=Path("/tmp")/("orbitrun-product-python-single-turn-v2-"+str(os.getuid()))
         try: stable.mkdir(mode=0o700)
         except FileExistsError: pass
         safe_root(stable)
@@ -224,14 +225,28 @@ def main():
         receipt=raw_generation_receipt(result)
         v["in_process_generation"]=receipt;v["provider_calls_attempted"]=receipt["generation_calls"]
         v["inference_returned"]=True;v["generation_status"]="returned-with-pinned-provider-receipt"
-        content=optional_safe_string(result["content"],64*1024).encode()
-        if not content: raise RuntimeError("model returned no bounded program")
-        v["raw_sha256"]=sha(content)
+        content=optional_safe_string(result.get("content"),32*1024).encode()
+        kind=result.get("content_status"); digest=result.get("raw_output_sha256"); size=result.get("raw_output_bytes")
+        if (not isinstance(digest,str) or not re.fullmatch("[0-9a-f]{64}",digest)
+            or type(size) is not int or size < 0
+            or kind not in ("returned","empty","over-limit-withheld")):
+            raise RuntimeError("bad raw output identity")
+        if kind=="over-limit-withheld":
+            if content or size<=32*1024: raise RuntimeError("bad withheld output identity")
+        elif len(content)!=size or sha(content)!=digest or (kind=="empty")!=(not bool(result["content"].strip())):
+            raise RuntimeError("raw response digest inconsistent")
+        v["raw_sha256"]=digest
         stage("independently-checking-model-output")
-        a=verifier.evaluate_case(case,content)
+        if kind=="over-limit-withheld":
+            a={"status":"rejected","reason":"oversized_model_program_withheld","passed":0,"total":0,
+               "red_output":case.red_output,"red_exit":case.red_exit,"green_exit":None,"green_ran":False,
+               "green_output":"","diff":"","changed_files":[],"base_commit":SEED_HEAD,
+               "before_sha256":SEED_BEFORE,"after_sha256":SEED_BEFORE,"raw_sha256":digest}
+        else:
+            a=verifier.evaluate_case(case,content)
         keys={"status","passed","total","red_output","green_output","changed_files","diff","base_commit","before_sha256","after_sha256","raw_sha256","reason","red_exit","green_exit","green_ran"}
         v["case_result"]={k:a[k] for k in keys if k in a}
-        if v["case_result"].get("raw_sha256")!=sha(content): raise RuntimeError("raw response digest inconsistent")
+        if v["case_result"].get("raw_sha256")!=digest: raise RuntimeError("raw response digest inconsistent")
         passed=check_candidate(a,v["baseline"])
         if checked_fixture_repo(case,job)!=v["fixture_repo"]: raise RuntimeError("fixture repository moved")
         if passed:

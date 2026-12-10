@@ -38,7 +38,7 @@ func localPlan(t *testing.T) (string, Plan) {
 	return r, p
 }
 func bindData(p Plan, a Attempt, st string) map[string]any {
-	return map[string]any{"reservation_issued": false, "inference_returned": false, "provider_calls_attempted": 0, "schema": "orbitrun.colab-bounded-evidence/v1", "classification": "isolated-model-subvalidation-not-native-A", "task_id": p.TaskID, "run_id": a.RunID, "scope": p.Scope, "model_id": Model, "model_revision": Revision, "status": st, "native_A_pass": false}
+	return map[string]any{"reservation_issued": false, "inference_returned": false, "provider_calls_attempted": 0, "schema": "orbitrun.product-python-evidence/v2", "classification": "product-local-python-fixture-not-original-go-A", "task_id": p.TaskID, "run_id": a.RunID, "scope": p.Scope, "model_id": Model, "model_revision": Revision, "status": st, "native_A_pass": false}
 }
 
 func TestPlanCannotBeReboundToOtherModelOrPath(t *testing.T) {

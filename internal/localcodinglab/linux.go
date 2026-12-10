@@ -22,7 +22,7 @@ import (
 )
 
 func rootDir() string {
-	return filepath.Join("/tmp", "orbitrun-product-local-coding-v1-"+strconv.Itoa(os.Getuid()))
+	return filepath.Join("/tmp", "orbitrun-product-local-coding-python-v2-"+strconv.Itoa(os.Getuid()))
 }
 func strictDir(n string) error {
 	s, e := os.Lstat(n)
@@ -194,7 +194,7 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 		return r, e
 	}
 	var v localResult
-	if decode(raw, 180000, &v) != nil || v.Task != p.TaskID || v.Run != a.RunID || v.Scope != p.Scope || v.Schema != "orbitrun.colab-bounded-evidence/v1" || v.Classification != "isolated-model-subvalidation-not-native-A" || v.Native || v.Model != Model || v.Rev != Revision {
+	if decode(raw, 180000, &v) != nil || v.Task != p.TaskID || v.Run != a.RunID || v.Scope != p.Scope || v.Schema != "orbitrun.product-python-evidence/v2" || v.Classification != "product-local-python-fixture-not-original-go-A" || v.Native || v.Model != Model || v.Rev != Revision {
 		return r, ErrScope
 	}
 	r.Artifact = digest(raw)
@@ -214,7 +214,7 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 		return r, ErrScope
 	}
 	pr, c := v.Provider, v.Case
-	if !v.Returned || !v.Reserved || v.Calls == nil || *v.Calls != 1 || pr.GenerationCalls != 1 || !pr.Offline || pr.Backend != "local_transformers" || pr.Network != "seccomp_no_socket" || pr.Device != "cuda:0" || pr.DeviceID == nil || *pr.DeviceID != 0 || pr.Dtype != "torch.float16" || pr.Finish != "eos" || pr.Model != Model || pr.Revision != Revision || pr.Pins != Pins || pr.P < 1 || pr.P > 2048 || pr.O < 1 || pr.O > 1024 || !pr.IO || !pr.Params || !pr.Buffers || !slices.Contains([]string{"Tesla T4", "NVIDIA T4", "NVIDIA Tesla T4"}, pr.GPU) || !isID(v.Raw, 64) || c.Raw != v.Raw || c.Base != Base || c.Before != Before || c.Red == nil || *c.Red != 1 || !strings.Contains(c.RedOut, "TestCoveredCore") {
+	if !v.Returned || !v.Reserved || v.Calls == nil || *v.Calls != 1 || pr.GenerationCalls != 1 || !pr.Offline || pr.Backend != "local_transformers" || pr.Network != "seccomp_no_socket" || pr.Device != "cuda:0" || pr.DeviceID == nil || *pr.DeviceID != 0 || pr.Dtype != "torch.float16" || pr.Finish != "eos" || pr.Model != Model || pr.Revision != Revision || pr.Pins != Pins || pr.P < 1 || pr.P > 2048 || pr.O < 1 || pr.O > 1024 || !pr.IO || !pr.Params || !pr.Buffers || !slices.Contains([]string{"Tesla T4", "NVIDIA T4", "NVIDIA Tesla T4"}, pr.GPU) || !isID(v.Raw, 64) || c.Raw != v.Raw || c.Base != Base || c.Before != Before || c.Red == nil || *c.Red != 1 || !strings.Contains(c.RedOut, "test_overlap: FAIL") {
 		return r, ErrScope
 	}
 	rel := strings.Split(v.Dir, "/")
@@ -226,11 +226,11 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 	if e != nil || repo != physical {
 		return r, ErrScope
 	}
-	b, e := regular(filepath.Join(repo, "elapsed.go"), 131072)
+	b, e := regular(filepath.Join(repo, "elapsed.py"), 131072)
 	if e != nil || c.After != digest(b) {
 		return r, ErrScope
 	}
-	for n, h := range map[string]string{"elapsed_test.go": "ac61704f8a23ef1eeeb6bdacb031273d9c19700a800b421340ce7cef1cda503d", "go.mod": "1245c8b215e2ac0764b67d2e48aa8c5527b62f5e62f9146b5b307102178ede9c", "USER-ACCEPTANCE.md": "23c3b01ff87b517725b01b101fadaa421c70d43791f6a68e3b52bdbd98b24023"} {
+	for n, h := range PythonFixedFiles {
 		fb, fe := regular(filepath.Join(repo, n), 64<<10)
 		if fe != nil || digest(fb) != h {
 			return r, ErrScope
@@ -244,10 +244,18 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 		if c.Status == "passed" {
 			return r, ErrScope
 		}
+		if len(c.Changed) > 0 {
+			if !slices.Equal(c.Changed, []string{"elapsed.py"}) || c.After == Before || !strings.HasPrefix(c.Diff, "diff --git a/elapsed.py b/elapsed.py\n") || strings.Count(c.Diff, "diff --git ") != 1 {
+				return r, ErrScope
+			}
+			r.Changed = []string{"elapsed.py"}
+		} else if c.After != Before || c.Diff != "" {
+			return r, ErrScope
+		}
 		r.State = "local-proposal-rejected"
 		return r, nil
 	}
-	if c.Status != "passed" || c.Passed != 219 || c.Total != 219 || !c.GreenRan || c.Green == nil || *c.Green != 0 || !strings.Contains(c.GreenOut, "PASS") || c.After == Before || !slices.Equal(c.Changed, []string{"elapsed.go"}) || !strings.HasPrefix(c.Diff, "diff --git a/elapsed.go b/elapsed.go\n") || strings.Count(c.Diff, "diff --git ") != 1 {
+	if c.Status != "passed" || c.Passed != 24 || c.Total != 24 || !c.GreenRan || c.Green == nil || *c.Green != 0 || (!strings.Contains(c.GreenOut, "test_overlap: PASS") || !strings.Contains(c.GreenOut, "OK 24/24")) || c.After == Before || !slices.Equal(c.Changed, []string{"elapsed.py"}) || !strings.HasPrefix(c.Diff, "diff --git a/elapsed.py b/elapsed.py\n") || strings.Count(c.Diff, "diff --git ") != 1 {
 		return r, ErrScope
 	}
 	rb, e := regular(filepath.Join(job, "accepted-program.json"), 16384)
@@ -259,7 +267,7 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 		return r, ErrScope
 	}
 	r.State = "local-synthetic-case-passed-not-codex"
-	r.Changed = []string{"elapsed.go"}
+	r.Changed = []string{"elapsed.py"}
 	return r, nil
 }
 

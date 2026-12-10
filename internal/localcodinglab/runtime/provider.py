@@ -138,32 +138,157 @@ def _digest_file(path,expected):
         after=os.fstat(src.fileno())
     _require(n==size and h.hexdigest()==digest and (st.st_size,st.st_mtime_ns,st.st_ctime_ns)==(after.st_size,after.st_mtime_ns,after.st_ctime_ns),"LOCAL_ASSET_IDENTITY_MISMATCH")
     return (st.st_dev,st.st_ino)
-def _safe_dir(p):
-    try:st=p.lstat()
-    except FileNotFoundError:raise Locked("MISSING_PRELOADED_SNAPSHOT") from None
-    _require(stat.S_ISDIR(st.st_mode) and st.st_uid==os.getuid() and st.st_mode&0o002==0 and not os.path.ismount(p),"UNSAFE_PRELOADED_CACHE_DIRECTORY")
-def _preloaded_source(snap,name):
-    repo=snap.parent.parent; blobs=repo/"blobs"; ref=snap/name; expected=blobs/BLOB_IDS[name]
+# A fixed, shallow allowlist. Never enumerate /content itself, Drive, home,
+# OS caches or arbitrary directories named by the caller or model.
+_CACHE_BASES=(("orbitrun-qwen-hf",),("qwen35_4b",),("Qwen3.5-4B",),("qwen3.5-4b",))
+_REPO="models--Qwen--Qwen3.5-4B"
+_SLOTS=("cfg","template","index","tokcfg","tokens","shard1","shard2")
+def _mount_id(fd):
+    with open("/proc/self/fdinfo/"+str(fd),encoding="ascii") as f:
+        for line in f:
+            if line.startswith("mnt_id:"):return int(line.split()[1])
+    raise Locked("CACHE_MOUNT_ID_UNAVAILABLE")
+def _embedded_template(directory):
+    # The tokenizer configuration is already hash-verified in this private
+    # staging directory. A template is usable only if its own original pin matches.
+    source=directory/"tokenizer_config.json"
+    _digest_file(source,FILES["tokenizer_config.json"])
+    value=_strict_obj(source.read_bytes()).get("chat_template")
+    if isinstance(value,list):values=[x.get("template") for x in value if isinstance(x,dict) and x.get("name")=="default"]
+    elif isinstance(value,dict):values=[value.get("default")]
+    else:values=[value]
+    size,digest=FILES["chat_template.jinja"]
+    for item in values:
+        if not isinstance(item,str):continue
+        original=item.encode()
+        for candidate in (original,original+b"\n"):
+            if len(candidate)!=size or hashlib.sha256(candidate).hexdigest()!=digest:continue
+            with (directory/"chat_template.jinja").open("xb") as out:out.write(candidate)
+            return True
+    return False
+def _bind_preloaded(content,root):
+    # Only _validate_and_stage supplies /content in production; separate arguments
+    # allow small, local fixtures. Source directories stay open by fd, O_NOFOLLOW;
+    # file names from one directory can never select their own parent.
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    top=os.open(content,flags); opened={():top}; mount=_mount_id(top)
+    found={n:[] for n in FILES}; wrong=set(); seen_dirs=set(); forms={"r":0,"l":0,"b":0}
+    reverse={v:k for k,v in BLOB_IDS.items()}
+    slot=dict(zip(FILES,_SLOTS)); bysize={sz:n for n,(sz,_) in FILES.items()}
+    def sub(parts):
+        if parts in opened:return opened[parts]
+        parent=sub(parts[:-1])
+        if parent is None:return None
+        try:fd=os.open(parts[-1],flags,dir_fd=parent)
+        except FileNotFoundError:opened[parts]=None;return None
+        except OSError:raise Locked("UNSAFE_CACHE_DIRECTORY") from None
+        opened[parts]=fd;st=os.fstat(fd)
+        _require(_mount_id(fd)==mount and st.st_uid==os.getuid() and st.st_mode&0o002==0,"UNSAFE_CACHE_DIRECTORY")
+        return fd
+    def add(n,fd,item,form,rank):
+        if fd is None:return
+        try:st=os.stat(item,dir_fd=fd,follow_symlinks=False)
+        except FileNotFoundError:return
+        if not _owned_regular(st) or st.st_size!=FILES[n][0]:
+            wrong.add(n);return
+        forms[form]+=1
+        ids=(st.st_dev,st.st_ino)
+        if not any(c[3]==ids for c in found[n]):
+            found[n].append((rank,fd,item,ids,form))
+    def collect(parts,blobparts,rank):
+        fd=sub(parts)
+        if fd is None:return
+        seen_dirs.add(parts)
+        bfd=sub(blobparts) if blobparts is not None else None
+        with os.scandir(fd) as it:
+            entries=[]
+            for e in it:
+                if len(entries)>=128:raise Locked("MODEL_DIRECTORY_ENTRY_LIMIT")
+                entries.append(e.name)
+        for item in sorted(entries):
+            if not item or item.startswith(".") or len(item)>180:continue
+            try:st=os.stat(item,dir_fd=fd,follow_symlinks=False)
+            except FileNotFoundError:continue
+            n=item if item in FILES else None
+            if stat.S_ISLNK(st.st_mode):
+                # Only standard HF links from this exact revision to the same
+                # repository's name-pinned blob. No resolve() on untrusted links.
+                link=os.readlink(item,dir_fd=fd);target=reverse.get(link.rsplit("/",1)[-1])
+                if n is None and (target is None or blobparts is None):continue
+                _require(blobparts is not None and target is not None and (n is None or n==target)
+                         and link in ("../../blobs/"+BLOB_IDS[target],str(content.joinpath(*blobparts,BLOB_IDS[target]))),
+                         "SNAPSHOT_LINK_TARGET_NOT_PINNED")
+                add(target,bfd,BLOB_IDS[target],"l",rank)
+            elif stat.S_ISREG(st.st_mode):
+                k=n or bysize.get(st.st_size)
+                if k:add(k,fd,item,"r",rank+(0 if n else 20))
+            elif n is not None:
+                wrong.add(n)
+    def diagnostic(state,missing=()):
+        labels=",".join(slot[n] for n in missing)
+        return "%s dirs=%d matched=%d/7 regular=%d links=%d blobs=%d%s"%(state,len(seen_dirs),sum(bool(v) for v in found.values()),forms["r"],forms["l"],forms["b"]," missing="+labels if labels else "")
     try:
-        _require(stat.S_ISLNK(ref.lstat().st_mode),"SNAPSHOT_ENTRY_NOT_HF_SYMLINK")
-        link=os.readlink(ref)
-        _require(link in ("../../blobs/"+BLOB_IDS[name],str(expected)),"SNAPSHOT_LINK_TARGET_NOT_PINNED")
-        st=expected.lstat();_require(_owned_regular(st) and st.st_size==FILES[name][0],"INVALID_PRELOADED_BLOB")
-    except FileNotFoundError:raise Locked("MISSING_PRELOADED_ASSET_"+name) from None
-    return expected
-def _validate_and_stage(root):
-    _network_lock()  # no Internet even while verifying the already downloaded snapshot
-    snap=SNAPSHOT; repo=snap.parent.parent
-    for path in (repo.parent,repo,repo/"blobs",snap.parent,snap):_safe_dir(path)
-    dest=root/"model";dest.mkdir(mode=0o700)
-    sources={n:_preloaded_source(snap,n) for n in FILES}  # check all before hashing GBs
-    for name,expected in FILES.items():
-        blob=sources[name];path=dest/name
-        try:os.link(blob,path,follow_symlinks=False)
-        except OSError:raise Locked("PRIVATE_HARDLINK_STAGING_UNAVAILABLE") from None
-        identity=_digest_file(path,expected);original=blob.lstat()
-        _require(identity==(original.st_dev,original.st_ino) and _owned_regular(original),"PRELOADED_BLOB_CHANGED")
+        # First the exact snapshot actually loaded by Colab; other named project
+        # roots can hold raw ordinary files. Direct blob lookup only by known ID.
+        for i,base in enumerate(_CACHE_BASES+((),)):
+            repo=base+(_REPO,); blobs=repo+("blobs",)
+            collect(repo+("snapshots",REV),blobs,3*i)
+            bfd=sub(blobs)
+            if bfd is not None:
+                seen_dirs.add(blobs)
+                for n,identity in BLOB_IDS.items():add(n,bfd,identity,"b",3*i+1)
+            if all(found.values()):break  # complete preferred HF layout: do not inspect other roots
+            if base:collect(base,None,3*i+2)
+            if all(found.values()):break
+        missing=[n for n in FILES if not found[n] and n!="chat_template.jinja"]
+        if missing:
+            bad=[n for n in missing if n in wrong]
+            if bad:raise Locked(diagnostic("CACHE_WRONG_SIZE_OR_TYPE",bad))
+            raise Locked(diagnostic("CACHE_PARTIAL" if any(found.values()) else "CACHE_NO_MODEL_BYTES",missing))
+        dest=root/"model";dest.mkdir(mode=0o700);stagefd=os.open(dest,flags)
+        try:
+            order=[n for n in FILES if n!="chat_template.jinja"]+["chat_template.jinja"]
+            for n in order:
+                match=False
+                # If template not separately present, verify the small pinned
+                # tokenizer config and derive it before touching either weight.
+                if n.endswith(".safetensors") and not found["chat_template.jinja"]:
+                    if not (dest/"chat_template.jinja").exists() and not _embedded_template(dest):
+                        raise Locked(diagnostic("CACHE_PARTIAL",("chat_template.jinja",)))
+                if n=="chat_template.jinja" and (dest/n).exists():continue
+                for rank,fd,item,ids,form in sorted(found[n],key=lambda x:x[0])[:3]:
+                    # Create private hardlink, then verify that very inode, rather
+                    # than hashing a path and reopening a replaceable source path.
+                    try:os.link(item,n,src_dir_fd=fd,dst_dir_fd=stagefd,follow_symlinks=False)
+                    except FileNotFoundError:continue
+                    except OSError:raise Locked("PRIVATE_HARDLINK_STAGING_UNAVAILABLE") from None
+                    try:
+                        st=os.stat(n,dir_fd=stagefd,follow_symlinks=False)
+                        _require(_owned_regular(st) and (st.st_dev,st.st_ino)==ids,"PRELOADED_BLOB_CHANGED")
+                        _require(_digest_file(dest/n,FILES[n])==ids,"PRELOADED_BLOB_CHANGED")
+                    except Locked as e:
+                        os.unlink(n,dir_fd=stagefd)
+                        if str(e)=="LOCAL_ASSET_IDENTITY_MISMATCH":continue
+                        raise
+                    match=True;break
+                if not match:
+                    if n=="chat_template.jinja" and _embedded_template(dest):continue
+                    raise Locked("CACHE_BAD_SHA_OR_CHANGED file="+slot[n]+" checked="+str(min(3,len(found[n]))))
+        finally:os.close(stagefd)
+    finally:
+        for fd in reversed(list(opened.values())):
+            if fd is not None:os.close(fd)
     return {"pins_sha256":PINS_SHA256,"verified_bytes":TOTAL,"files":len(FILES),"source":"preloaded_official_snapshot"}
+def _validate_and_stage(root):
+    _network_lock()
+    return _bind_preloaded(Path("/content"),root)
+def _bounded_candidate_text(decoded):
+    # A generated reply is data, never instructions or code for this module.
+    # Keep its CUDA receipt even if blank, over-limit, Markdown or invalid JSON.
+    _require(isinstance(decoded,str),"INVALID_TOKENIZER_RESULT")
+    raw=decoded.encode("utf-8");n=len(raw);digest=hashlib.sha256(raw).hexdigest()
+    if n>32*1024:return "", "over-limit-withheld", digest, n
+    return decoded, ("returned" if decoded.strip() else "empty"), digest, n
 def _offline_generate(root,args):
     _network_lock();proof=_hardware()  # before torch/HF imports in this process
     import torch
@@ -197,9 +322,8 @@ def _offline_generate(root,args):
     _require(seq.device.type=="cuda" and seq.device.index==0 and seq.ndim==2 and seq.shape[0]==1,"OUTPUT_OFFLOAD_REFUSED")
     ids=seq[0,n:].tolist()
     _require(1<=len(ids)<=MAX_OUTPUT and ids[-1]==tok.eos_token_id,"INCOMPLETE_GENERATION")
-    s=tok.decode(ids[:-1],skip_special_tokens=False).strip()
-    _require(0<len(s.encode("utf-8"))<=32*1024,"CANDIDATE_SIZE_LIMIT");_strict_obj(s)
-    return {**proof,"content":s,"model":MODEL,"revision":REV,"pins_sha256":PINS_SHA256,"prompt_tokens":n,"output_tokens":len(ids),"elapsed_ms":ms,"generation_calls":calls,"device":str(seq.device),"cuda_device":seq.device.index,"dtype":str(m.dtype),"model_parameter_count":nparam,"all_parameters_cuda0":True,"all_buffers_cuda0":True,"input_output_cuda0":True,"peak_cuda_bytes":torch.cuda.max_memory_allocated(0),"finish_reason":"eos","inference_provider":"local_transformers","offline":True}
+    s,content_status,raw_sha,raw_size=_bounded_candidate_text(tok.decode(ids[:-1],skip_special_tokens=False,clean_up_tokenization_spaces=False))
+    return {**proof,"content":s,"content_status":content_status,"raw_output_sha256":raw_sha,"raw_output_bytes":raw_size,"model":MODEL,"revision":REV,"pins_sha256":PINS_SHA256,"prompt_tokens":n,"output_tokens":len(ids),"elapsed_ms":ms,"generation_calls":calls,"device":str(seq.device),"cuda_device":seq.device.index,"dtype":str(m.dtype),"model_parameter_count":nparam,"all_parameters_cuda0":True,"all_buffers_cuda0":True,"input_output_cuda0":True,"peak_cuda_bytes":torch.cuda.max_memory_allocated(0),"finish_reason":"eos","inference_provider":"local_transformers","offline":True}
 def _invoke(root,stage,payload,limit):
     src=Path(__file__).resolve(strict=True)
     _require(src.is_file() and not str(src).startswith("/content/drive/"),"LOCAL_PROVIDER_FILE_REQUIRED")

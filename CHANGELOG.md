@@ -4,6 +4,15 @@ Changes to released builds are recorded here. Stable versions and release candid
 
 ## Unreleased / 未发布
 
+### v1.4.2 development checkpoint / 开发检查点
+
+- Codex CLI auto-discovery and opt-in DeepSeek Harness connectivity no longer depend on a user's drive letter. DSH local usage and optional wallet data are separate; unavailable data stays unavailable. / 自动查找 Codex CLI，不写死盘符；DSH 本地用量与可选钱包余额分开显示，数据不可用时不编造。
+- Native task details show a completion result only when the receipt matches the original scope, thread and turn. Unverified results remain unknown and do not reopen a run action. / 只有回执与原任务范围、线程及轮次一致才显示终态；无法确认时不开放重跑。
+- The opt-in Linux coding lab and read-only B3 handoff receipt checks are experimental. A real product run and true cross-Agent handoff are not yet accepted, and the Linux coding lab is not available in the Windows build. / Linux 编码试验入口及 B3 只读接力回执校验仍属实验功能，尚未通过真实产品运行或跨 Agent 接力验收；Windows 构建不提供该编码入口。
+- Design references and attribution: [v1.4.2 seven-design acceptance notes](docs/architecture/V1.4.2-seven-designs-acceptance.zh-CN.md). / 七项设计参考及致谢见链接，并保留原上游许可与署名。
+
+### Earlier unreleased changes / 此前未发布变更
+
 - Hand off reviewed notes locally: redact the selected source, label an exact destination, copy/export, then re-import to check integrity. Real provider delivery is manual; automatic subscription relay is outside v1.4.0. / 交接支持本地来源脱敏、标注确切目标、复制/导出与导回校验内容哈希；用户自己在目标应用粘贴。1.4.0 不含自动跨订阅接力。
 
 - Desktop themes are saved in the local profile and follow the OS when requested. / 桌面主题保存到本机配置，重开窗口仍保留；可选择跟随系统。

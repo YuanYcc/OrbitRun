@@ -17,15 +17,16 @@ import (
 )
 
 const (
-	Case     = "elapsed-union-v1"
+	Case     = "elapsed-python-intervals-v2"
 	Model    = "Qwen/Qwen3.5-4B"
 	Revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
-	Base     = "278c75700f61b73267670e1b17ac23376f596ddb"
-	Before   = "afd64a34ffbb904a20778dfeee4535f0da3d1ed6f147aba45b86ceea38494907"
+	Base     = "a4e5cb2d63b5200cb7979b61f49b34da5434b572"
+	Before   = "2c11e40bd6ae67e840b7c8fa0f201f309b33b3a12bbcf590d94c95f8727a0419"
 	Pins     = "f9e070be07b619ba8e10e631ce97e26d1c3783571fa4eed10aa9635af3597000"
 	Approval = "one-local-free-t4-fixture"
 )
 
+var PythonFixedFiles = map[string]string{"README.md": "5477c050e4d6f75b4ede95ce409e43392d3f6078e0afccc13e6b0e18447effff", "test_elapsed.py": "8730ae42ef9f2d5b0f0c592ccbc6f273e453b8f6722b540a68efc9777530ea2a"}
 var Names = []string{"cell_main.py", "provider.py", "verifier_payload.py"}
 
 //go:embed runtime/*.py
@@ -93,7 +94,7 @@ func id() (string, error) {
 	return hex.EncodeToString(b[:]), nil
 }
 func scope(p Plan) string {
-	return digest([]byte(strings.Join([]string{"orbitrun-product-local-coding-lab-v1", p.TaskID, p.Case, p.Model, p.Revision, p.Base, p.Runtime}, "\x00")))
+	return digest([]byte(strings.Join([]string{"orbitrun-product-local-coding-lab-python-v2", p.TaskID, p.Case, p.Model, p.Revision, p.Base, p.Runtime}, "\x00")))
 }
 func argsMap(v []string, keys ...string) (map[string]string, error) {
 	m := map[string]string{}
@@ -115,8 +116,8 @@ func argsMap(v []string, keys ...string) (map[string]string, error) {
 }
 func CLI(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(out, `OrbitRun local-coding-lab — one local coding agent, not Codex. Ordinary desktop execution is unchanged.
-plan --case elapsed-union-v1 --model Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+		fmt.Fprintln(out, `OrbitRun local-coding-lab — one local coding agent, not Codex. Python fixture only; this is not the former Go acceptance. No system Go toolchain or external account is used. Ordinary desktop execution is unchanged.
+plan --case elapsed-python-intervals-v2 --model Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
 status --task <taskID>
 run --task <taskID> --scope <scopeSHA256> --confirm one-local-free-t4-fixture
 Run only after confirming the active Colab T4 is free and has no mounted Drive. Offline preloaded official weights only; no downloader, account, listening port, shell or arbitrary code. No automatic replay. Use status after interruption.`)

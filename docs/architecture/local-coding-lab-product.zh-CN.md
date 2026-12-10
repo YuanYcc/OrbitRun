@@ -1,11 +1,10 @@
-# OrbitRun 本地编码试验入口（Linux x64）
+# OrbitRun 产品本机 Python 试验（v2）
 
-命令 `onwatch local-coding-lab` 和轻量伴随程序 `orbitrun-local-agent` 进入同一实现。它们不会打开普通产品、Windows 或 Codex 账户的执行权限。没有桌面按钮。
+此版针对现有 Colab Linux x64/T4 的本机 GPU 和已有 Qwen 模型。不是先前依赖系统 Go 的验收仓，不额外证明桌面 GUI、原生 Codex 或跨 Agent 停止。原型 v1 的代码、产物与状态仍独立存在，新工具不读取或改写旧任务。
 
-1. `plan --case elapsed-union-v1 --model Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`：创建独立任务，返回 `taskID` 和 `scopeSHA256`；不读模型、不启 GPU。
-2. `status --task <taskID>`：只读检查任务记录。明确确认免费 T4、未挂载 Drive 后，`run --task <taskID> --scope <scopeSHA256> --confirm one-local-free-t4-fixture` 才会尝试执行。不要为看进度重复提交。
-3. 成功或失败都再次运行 `status`。它区分“只保留任务”“已返回本地模型应答”“没有可验证的终态”和“合成仓检查通过”。私有任务记录位于本机临时盘；同一 VM 上不重复派发，不能抵抗机器重置、整盘回滚或本机用户有意伪造全部审计资料。没有可验证的确认就不能宣称原生停止或成功。
-4. 真运行要求同一 Colab Linux x64 / T4、预装系统 Go ≥1.22、Git、支持 Qwen3.5 的 Transformers/PyTorch CUDA、Accelerate、Safetensors 和完整的已核验 HF 快照。不自动安装依赖、不下载权重、不调用付费 API、不开放端口、不会挂载 Drive。无法证明环境就拒绝。
-5. 模型仅能为固定合成基线提供有界 JSON 指令，不能运行自己的脚本。产品记录同一任务/轮次/输入范围；按该范围核对真实模型身份、CUDA 放置、token、唯一变更、原始红测与实际 Go 绿测、独立 219 项判据及 Git 差异。只有本地模型应答与仓库工程证据都可验证才为 `local-synthetic-case-passed-not-codex`。没有任何预置答案。本命令不提供原生 Codex session/turn、跨 Agent 接力、桌面按钮或通用 A–E 验收。
+- 用户只需一次上传新的便携 Python 附件；选择运行才启动交付的、带 SHA 校验的静态 OrbitRun Linux CLI。默认不安装、不重新下载、不访问 Drive、用户项目或账号；不需要系统 Go。产品自己创建任务 ID、绑定固定模型 revision、专用工作树、范围 SHA 和唯一运行 ID。任务、运行和实际终态不可混用；模糊失联保持未知，不自动重发。
+- 命令：`plan --case elapsed-python-intervals-v2 --model Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a`；`run --task <taskID> --scope <scopeSHA256> --confirm one-local-free-t4-fixture`；`status --task <taskID>`。常规账户和通用桌面操作仍关闭。
+- 固定 Python Git 种子 `a4e5cb2d63b5200cb7979b61f49b34da5434b572`，只有 `elapsed.py` 可改。受限 JSON 指令是模型本人给出的候选；运行的不是其未经约束的 Python/命令。标准库测试含 4 个公开行为和 20 个边界样例。独立记录初始红、候选后的真实测试、Git 差异、CUDA/模型与原始回执哈希。模型结果是否能过取决于真实输出；不内置修复、不重试。
+- 保留旧 Go 路径：源码 `1574bf4c5b1ecae7624e3a826677079bb4b064c6` 对应的独立二进制；不同种子/验证器的成绩不能合并。
 
-官方身份：[Qwen 固定模型版本](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a)；使用者此前已下载的 `/content/orbitrun-qwen-hf` 文件逐项校验。本轮只验证新增产品绑定与 CLI 守卫，未开展真实产品模型调用。
+构建机离线编译 Linux x64 静态产品 CLI 后，可用 `python3 tools/localcodinglab/package_v2.py <含二进制和冻结源码号的构建目录>` 生成单附件与 Colab 启动单元格。用户端无需编译。

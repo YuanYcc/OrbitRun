@@ -1,6 +1,6 @@
 <!doctype html><html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrbitRun · Cross-review</title><link rel="stylesheet" href="{{.BasePath}}/static/native-dispatch.css?v={{dispatchVersion "native-dispatch.css"}}"><script src="{{.BasePath}}/static/cross-review.js?v={{dispatchVersion "cross-review.js"}}" defer></script></head>
 <body data-base="{{.BasePath}}"><main><nav><a href="{{.BasePath}}/dispatch" id="back"></a><small>OrbitRun · 1.4.2</small></nav>
-<header><h1 id="title"></h1><p id="intro"></p></header><div class="columns"><section><h2 id="snapshot"></h2>
+<header><h1 id="title"></h1><p id="intro"></p><p id="transportGate" role="status"></p></header><div class="columns"><section><h2 id="snapshot"></h2>
 <label><span id="sourceLabel"></span><select id="source"></select></label>
 <label><span id="baseLabel"></span><input id="base" maxlength="64" autocomplete="off"></label><label><span id="headLabel"></span><input id="head" maxlength="64" autocomplete="off"></label>
 <label><span id="fileLabel"></span><textarea id="files" rows="2" maxlength="1288"></textarea></label><button id="preview" type="button"></button><pre id="diff" tabindex="0"></pre>

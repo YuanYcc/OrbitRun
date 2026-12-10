@@ -130,7 +130,18 @@ func (h *Handler) CrossReview(w http.ResponseWriter, r *http.Request) {
 	var c cr.Case
 	var isCase bool
 	if r.Method == "GET" {
-		if id := r.URL.Query().Get("id"); id != "" {
+		if r.URL.Query().Get("sources") == "1" {
+			if len(r.URL.Query()) != 1 || len(r.URL.Query()["sources"]) != 1 {
+				respondError(w, 400, "invalid_review_scope")
+				return
+			}
+			var names []dispatchapp.ReviewSourceName
+			names, e = wb.Sources(ctx)
+			out = struct {
+				Sources             []dispatchapp.ReviewSourceName `json:"sources"`
+				TransportConfigured bool                           `json:"transportConfigured"`
+			}{names, wb.TransportConfigured()}
+		} else if id := r.URL.Query().Get("id"); id != "" {
 			c, e = wb.Read(ctx, id)
 			isCase = true
 		} else {
@@ -189,6 +200,8 @@ func (h *Handler) CrossReview(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(e, cr.ErrApproval):
 			code, msg = 400, "review_approval_required"
+		case errors.Is(e, cr.ErrPacketReader):
+			code, msg = 409, "trusted_local_git_reader_unavailable"
 		case errors.Is(e, cr.ErrUnavailable):
 			code, msg = 409, "review_scope_or_reviewer_unavailable"
 		case errors.Is(e, cr.ErrScope), errors.Is(e, cr.ErrLimit), errors.Is(e, dispatchapp.ErrInput):

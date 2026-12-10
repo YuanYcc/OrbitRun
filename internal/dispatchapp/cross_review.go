@@ -9,6 +9,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchplan"
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchstate"
 	"runtime"
+	"slices"
 	"time"
 )
 
@@ -44,37 +45,116 @@ func (w *ReviewWorkbench) Reconcile(ctx context.Context, id string, t cr.Target)
 	return w.store.Reconcile(ctx, id, t)
 }
 
-// Preview only returns committed lines in explicitly named repo-relative files.
-// The source account, provenance, checkout and executable come from the desktop
-// host; the caller cannot nominate an arbitrary source directory at this seam.
+// SourceName is presentation metadata, not an execution or acceptance receipt.
+type ReviewSourceName struct {
+	Task   string `json:"task"`
+	Model  string `json:"model"`
+	Origin string `json:"origin"`
+}
+type reviewSource struct {
+	source  cr.Source
+	profile Profile
+	kind    string
+}
+
+func (w *ReviewWorkbench) source(ctx context.Context, t Task) (reviewSource, error) {
+	var z reviewSource
+	if w.app.res == nil || t.Queue == nil || !t.Queue.WorkspaceBound || t.RunID == "" || (t.Phase != dispatchstate.Verifying && t.Phase != dispatchstate.Completed) {
+		return z, cr.ErrUnavailable
+	}
+	// The caller's strings never select an executable, repository or actual
+	// model. Resolve is a local snapshot lookup, not a probe or provider call.
+	author := t.Choice
+	p, e := w.app.res.Resolve(ctx, author)
+	if e != nil || p.Choice != author || !p.WorkspaceIsolated || p.Binding.Platform != author.Platform || p.Binding.Account != author.Account || !slices.Contains(p.Binding.ExactModels, author.Model) {
+		return z, cr.ErrUnavailable
+	}
+	if e = w.app.queue.RegisteredScope(ctx, t.ID, p.QueueWorktree, p.Binding.Workspace); e != nil {
+		return z, cr.ErrUnavailable
+	}
+	session := ""
+	kind := "observed-native-turn"
+	if t.Coding != nil {
+		// A coding row takes precedence; never "rescue" an interrupted,
+		// uncertain or mismatched coding turn with a different legacy receipt.
+		n := t.Coding
+		if author.Platform != dispatchadapter.Codex || !n.TerminalIdentityVerified || n.Stage != "terminal" || n.Terminal != "completed" || !nativeID(n.Session) || !nativeID(n.Thread) || !nativeID(n.Turn) || n.FencedMS == nil || *n.FencedMS < n.ReservedMS || n.ObservedMS < *n.FencedMS || !validEffort(n.Effort) {
+			return z, cr.ErrUnavailable
+		}
+		r, e := w.app.codingRow(ctx, t.ID, t.RunID)
+		sc := CodingScope{Task: t.ID, Run: t.RunID, Choice: author, Directory: p.Binding.Workspace, Effort: n.Effort, InputDigest: t.Digest}
+		if e != nil || !digestOK(r.binding) || r.scope != sc.Digest() || n.Receipt != codingTerminalReceipt(sc.Digest(), n.Thread, n.Turn, "completed") {
+			return z, cr.ErrUnavailable
+		}
+		session = n.Session
+		kind = "codex-bound-completed-turn"
+	} else {
+		n := t.Evidence
+		if n == nil || n.Target != author || n.Status != dispatchadapter.NativeTurnFinished || n.ObservedModel == "" || n.ObservedModel != author.Model {
+			return z, cr.ErrUnavailable
+		}
+		session = n.NativeSession
+	}
+	key := cr.SessionKey(author.target(), session)
+	if key == "" {
+		return z, cr.ErrUnavailable
+	}
+	return reviewSource{cr.Source{Task: t.ID, Run: t.RunID, Workspace: author.Workspace, Author: author.target(), SessionKey: key}, p, kind}, nil
+}
+
+// Sources only lists actually bound, inspectable source snapshots; never
+// serializes paths, native session IDs, prompts, provider receipts or reports.
+func (w *ReviewWorkbench) Sources(ctx context.Context) ([]ReviewSourceName, error) {
+	rows, e := w.app.List(ctx)
+	if e != nil {
+		return nil, e
+	}
+	out := []ReviewSourceName{}
+	for _, t := range rows {
+		x, e := w.source(ctx, t)
+		if e == nil {
+			out = append(out, ReviewSourceName{t.ID, x.source.Author.Model, x.kind})
+		} else if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+	}
+	return out, nil
+}
+
+// Preview only returns committed, allowlisted lines. Native completion is
+// not a test result, author/commit signature or real reviewer attestation.
 func (w *ReviewWorkbench) Preview(ctx context.Context, task, base, head string, files []string) (cr.Source, cr.Packet, error) {
 	z := cr.Source{}
-	p := cr.Packet{}
+	empty := cr.Packet{}
 	t, e := w.app.Read(ctx, task)
 	if e != nil {
-		return z, p, e
+		return z, empty, e
 	}
-	if w.app.res == nil || t.Evidence == nil || t.Queue == nil || !t.Queue.WorkspaceBound || (t.Phase != dispatchstate.Verifying && t.Phase != dispatchstate.Completed) || t.Evidence.Status != dispatchadapter.NativeTurnFinished || t.Evidence.NativeSession == "" {
-		return z, p, cr.ErrUnavailable
-	}
-	author := t.Evidence.Target
-	// An exact request alone is not observed execution identity. For example
-	// current Codex JSONL without a model attestation cannot prove authorship.
-	if t.Evidence.ObservedModel == "" || t.Evidence.ObservedModel != author.Model {
-		return z, p, cr.ErrUnavailable
-	}
-	prof, e := w.app.res.Resolve(ctx, author)
-	if e != nil || prof.Choice != author || !prof.WorkspaceIsolated || prof.Binding.Platform != author.Platform || prof.Binding.Account != author.Account {
-		return z, p, cr.ErrUnavailable
-	}
-	if e = w.app.queue.RegisteredScope(ctx, t.ID, prof.QueueWorktree, prof.Binding.Workspace); e != nil {
-		return z, p, cr.ErrUnavailable
-	}
-	packet, e := cr.BuildPacket(ctx, w.git, prof.Binding.Workspace, base, head, files)
+	x, e := w.source(ctx, t)
 	if e != nil {
-		return z, p, e
+		return z, empty, e
 	}
-	return cr.Source{Task: t.ID, Run: t.RunID, Workspace: author.Workspace, Author: author.target(), SessionKey: cr.SessionKey(author.target(), t.Evidence.NativeSession)}, packet, nil
+	git := w.git
+	if git == "" {
+		git = cr.SystemPacketGit()
+	}
+	if git == "" {
+		return z, empty, cr.ErrPacketReader
+	}
+	packet, e := cr.BuildPacket(ctx, git, x.profile.Binding.Workspace, base, head, files)
+	if e != nil {
+		return z, empty, e
+	}
+	// Recheck the registered physical checkout and original source after Git.
+	now, e := w.app.Read(ctx, task)
+	if e != nil {
+		return z, empty, cr.ErrUnavailable
+	}
+	again, e := w.source(ctx, now)
+	if e != nil || again.source != x.source || again.profile.Binding.Workspace != x.profile.Binding.Workspace {
+		return z, empty, cr.ErrUnavailable
+	}
+	return x.source, packet, nil
 }
 
 type ReviewDraft struct {
@@ -105,6 +185,12 @@ func (w *ReviewWorkbench) Confirm(ctx context.Context, g cr.Grant) (cr.Case, err
 	if !g.Approved {
 		return cr.Case{}, cr.ErrApproval
 	}
+	// Even a hand-crafted confirm on a planning-only desktop must not start
+	// a new Git inspection (let alone probe an account or reviewer).
+	if !w.TransportConfigured() {
+		return cr.Case{}, cr.ErrUnavailable
+	}
+
 	c, e := w.store.Read(ctx, g.Case)
 	if e != nil {
 		return cr.Case{}, e

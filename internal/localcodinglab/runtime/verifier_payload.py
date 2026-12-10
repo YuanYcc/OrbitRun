@@ -19,7 +19,10 @@ order: "none", "start" or "end" selects how to order a private copy. code: a fla
 {"op":"if","expr":"BOOL"} ... optional {"op":"else"} ... {"op":"end"}.
 {"op":"set","dst":"x0","expr":"INT"} assigns integer x0..x5 (initially 0). b0..b2 hold booleans (initially false). Registers retain values between iterations.
 {"op":"return","expr":"INT"} returns that duration. {"op":"reject"} raises ValueError. {"op":"break"} and {"op":"continue"} work in a loop.
-Expressions use these names, 0..1024 literals, true/false, parentheses, +, -, comparisons == != < <= > >=, and/or/not. Match the types; no functions or attributes in expressions. End with a top-level return or reject."""
+Expressions use these names, 0..1024 literals, true/false, parentheses, +, -, comparisons == != < <= > >=, and/or/not. Match the types; no functions or attributes in expressions. End with a top-level return or reject.
+Valid syntax example for a different problem (sum the starts): {"order":"start","code":[{"op":"for_each"},{"op":"set","dst":"x0","expr":"x0+start"},{"op":"end"},{"op":"return","expr":"x0"}]}.
+Use exactly these keys; for_each has no other fields. Spell the interval variables start and end, not s/e. Integers belong in x registers; flags in b registers.
+For the real problem, sort by start, track whether you have seen the first interval and the rightmost covered endpoint, and add only new coverage. Reject reversed intervals before adding. Return the accumulated coverage after closing the loop."""
 
 _BASE = b"""def Covered(spans):
     if not spans:

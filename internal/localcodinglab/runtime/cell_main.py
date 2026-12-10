@@ -195,8 +195,11 @@ def main():
         fst=os.fstat(lock)
         if not stat.S_ISREG(fst.st_mode) or fst.st_uid!=os.getuid() or fst.st_nlink!=1: raise RuntimeError("invalid owner lock")
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if os.path.lexists(stable/"one-generation.json"):
-            raise RuntimeError("turn already fenced in this runtime; never retry it")
+        # The product ledger forbids replay of old task IDs. Keep the same
+        # exclusive runtime lock, but do not block a separately approved task.
+        reservation=stable/(binding["task_id"]+".json")
+        if os.path.lexists(reservation):
+            raise RuntimeError("task already fenced in this runtime; never retry it")
         stage("verifying-red-baseline")
         verifier=import_shipped("verifier_payload");case=verifier.prepare_case(job)
         v["fixture_repo"]=checked_fixture_repo(case,job)
@@ -212,7 +215,7 @@ def main():
         forbid_external_network() # no prompts have been sent
         v["generation_network"]="new internet sockets denied by Linux seccomp, all process threads"
         fence={**binding,"model_revision":REV,"pins_sha256":PINS,"utc":int(time.time())}
-        fd=os.open(stable/"one-generation.json",os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)
+        fd=os.open(reservation,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC|os.O_NOFOLLOW,0o600)
         # A reservation is durable before the first model call. A lost return is
         # unknown, not "zero", "one", proof of execution, or permission to resubmit.
         v["reservation_issued"]=True;v["provider_calls_attempted"]=None;v["generation_status"]="reserved-outcome-unknown"

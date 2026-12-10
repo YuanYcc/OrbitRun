@@ -382,7 +382,8 @@ def _offline_generate(root,args,proof):
     cfg=GenerationConfig(max_new_tokens=MAX_OUTPUT,do_sample=False,num_beams=1,use_cache=True,eos_token_id=tok.eos_token_id,pad_token_id=tok.pad_token_id)
     torch.cuda.synchronize(0); start=time.monotonic()
     calls=0
-    with torch.inference_mode():
+    # The guarded T4 cannot load cuDNN sublibraries during this convolution.
+    with torch.inference_mode(), torch.backends.cudnn.flags(enabled=False):
         calls+=1
         seq=m.generate(**inp,generation_config=cfg)
     torch.cuda.synchronize(0);ms=round((time.monotonic()-start)*1000)

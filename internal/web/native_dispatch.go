@@ -111,7 +111,7 @@ func (h *Handler) NativeDispatch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if r.Method == "POST" && ((in.CodingScope != "" || in.CodingEffort != "") && in.Action != "codex-coding-fresh" || in.NativeRun != "" && in.Action != "codex-coding-interrupt") {
+	if r.Method == "POST" && ((in.CodingScope != "" || in.CodingEffort != "") && in.Action != "codex-coding-fresh" || in.NativeRun != "" && in.Action != "codex-coding-interrupt" && in.Action != "codex-coding-read-owned") {
 		respondError(w, 400, "invalid_desktop_request")
 		return
 	}
@@ -212,7 +212,7 @@ func (h *Handler) NativeDispatch(w http.ResponseWriter, r *http.Request) {
 			if in.Action == "codex-coding-interrupt" {
 				out, err = svc.RequestCodexInterrupt(ctx, in.ID, in.NativeRun)
 			} else {
-				out, err = svc.ReconcileCodexCoding(ctx, in.ID)
+				out, err = svc.ReconcileOwnedCodexRun(ctx, in.ID, in.NativeRun)
 			}
 		case "run":
 			result, err = svc.Confirm(ctx, in.ID, in.Revision, in.Choice, in.Text, in.Reviewed)
@@ -232,6 +232,8 @@ func (h *Handler) NativeDispatch(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, dispatchflow.ErrUncertain):
 			respondError(w, 409, "check_evidence_do_not_retry")
+		case errors.Is(err, dispatchapp.ErrOriginalRunMismatch):
+			respondError(w, 409, dispatchapp.ErrOriginalRunMismatch.Error())
 		case errors.Is(err, dispatchapp.ErrCodingLocked):
 			respondError(w, 409, dispatchapp.ErrCodingLocked.Error())
 		case errors.Is(err, dispatchapp.ErrNoBinding):

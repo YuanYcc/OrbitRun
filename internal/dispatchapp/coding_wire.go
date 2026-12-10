@@ -495,6 +495,14 @@ func (s *Service) ReconcileCodexCoding(ctx context.Context, id string) (Task, er
 	if e != nil {
 		return t, e
 	}
+	return s.reconcileLoadedCodexCoding(ctx, t)
+}
+
+// reconcileLoadedCodexCoding uses only the snapshot that the entry point read
+// and (for an external caller) matched to the original run. Do not reselect
+// the run by task ID before opening the peer.
+func (s *Service) reconcileLoadedCodexCoding(ctx context.Context, t Task) (Task, error) {
+	id := t.ID
 	if t.Coding == nil {
 		return t, ErrInput
 	}

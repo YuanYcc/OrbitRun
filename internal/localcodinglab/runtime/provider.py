@@ -359,7 +359,8 @@ def _offline_generate(root,args,proof):
     _require(set(json.loads((directory/"model.safetensors.index.json").read_text())["weight_map"].values())=={n for n in FILES if n.endswith(".safetensors")},"BAD_WEIGHT_INDEX")
     conf=json.loads((directory/"config.json").read_text());_require(conf.get("model_type")=="qwen3_5" and conf.get("architectures")==["Qwen3_5ForConditionalGeneration"] and "auto_map" not in conf,"WRONG_MODEL_ARCHITECTURE")
     tok=AutoTokenizer.from_pretrained(str(directory),local_files_only=True,trust_remote_code=False,use_fast=True,token=False)
-    _require(tok.is_fast and tok.eos_token_id==248044,"WRONG_TOKENIZER")
+    # The official chat tokenizer ends turns with <|im_end|>, not the pad token.
+    _require(tok.is_fast and tok.eos_token_id==248046 and tok.pad_token_id==248044,"WRONG_TOKENIZER")
     text=tok.apply_chat_template([{"role":"system","content":args["system"]},{"role":"user","content":args["prompt"]}],tokenize=False,add_generation_prompt=True,enable_thinking=False)
     inp=tok(text,add_special_tokens=False,return_tensors="pt")
     n=int(inp["input_ids"].shape[-1]);_require(0<n<=MAX_INPUT,"PROMPT_TOKEN_LIMIT")
@@ -371,7 +372,7 @@ def _offline_generate(root,args,proof):
     nparam=sum(t.numel() for t in params);_require(4_000_000_000<=nparam<=5_500_000_000,"MODEL_SIZE_MISMATCH")
     inp={k:v.to("cuda:0") for k,v in inp.items() if k in ("input_ids","attention_mask")}
     _require(all(v.device.type=="cuda" and v.device.index==0 for v in inp.values()),"INPUT_OFFLOAD_REFUSED")
-    cfg=GenerationConfig(max_new_tokens=MAX_OUTPUT,do_sample=False,num_beams=1,use_cache=True,eos_token_id=tok.eos_token_id,pad_token_id=tok.eos_token_id)
+    cfg=GenerationConfig(max_new_tokens=MAX_OUTPUT,do_sample=False,num_beams=1,use_cache=True,eos_token_id=tok.eos_token_id,pad_token_id=tok.pad_token_id)
     torch.cuda.synchronize(0); start=time.monotonic()
     calls=0
     with torch.inference_mode():

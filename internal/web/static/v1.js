@@ -3,44 +3,52 @@
     var el = document.getElementById(id);
     if (el) el.textContent = value;
   }
-  function formatSeconds(seconds) {
-    if (typeof seconds !== 'number' || seconds < 0) return 'unknown';
-    var h = Math.floor(seconds / 3600);
-    var m = Math.floor((seconds % 3600) / 60);
-    if (h > 0) return h + 'h ' + m + 'm';
-    return m + 'm';
+  function q(key, fallback, vars) {
+    return agentTranslate('quotaUI.' + key, fallback, vars);
   }
+  function formatSeconds(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return agentTranslate('agents.unknown','Unknown');
+    var h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
+    return h > 0 ? q('hm','{h}h {m}m',{h:h,m:m}) : q('minutes','{m}m',{m:m});
+  }
+  var reasons = {"no local database": "db", "no local samples": "samples", "no stored quota names for this provider": "provider", "quota history is not available for this provider": "history", "the provider sample has no reset time": "noReset", "the stored reset time is already past": "past", "no task cost was given, so remaining quota cannot be compared with a task": "cost", "fewer than 4 usable local samples": "few", "samples do not share one positive limit": "noLimit", "a usage drop split the series and fewer than 4 samples remain in the current window": "drop", "samples in the current window share one timestamp": "sameTime", "usage fell across the current window, so a linear burn model does not apply": "fell", "no reset time was supplied, so the task cannot be judged against the window": "supplyReset", "the reset time is not in the future, so this series does not prove the next window": "oldWindow", "the projected usage at reset plus this task exceeds the limit": "exceeds", "the task fits only inside the residual band, or with little headroom": "tight", "projected usage at reset plus this task stays under the limit": "fits"};
+  var quotaData = null;
   function render(data) {
+    quotaData = data;
+    var unknown = agentTranslate('agents.unknown','Unknown');
+    var resetEl = document.getElementById('v1-reset');
     if (!data) {
-      text('v1-reset', 'Reset: unknown');
-      text('v1-verdict', 'Will it last: unknown');
-      text('v1-updated', 'Last updated: unknown');
+      if (resetEl) delete resetEl.dataset.resetsAt;
+      text('v1-reset', q('resetUnknown','Reset: unknown'));
+      text('v1-verdict', q('verdict','Will it last: {value}',{value:unknown}));
+      text('v1-updated', agentTranslate('quota.lastUnknown','Last updated: unknown'));
       return;
     }
-    if (data.reset === 'known' && typeof data.seconds_remaining === 'number') {
-      text('v1-reset', 'Resets in ' + formatSeconds(data.seconds_remaining) + (data.resets_at ? ' (' + data.resets_at + ')' : ''));
-    } else {
-      text('v1-reset', 'Reset: unknown' + (data.reason ? ' — ' + data.reason : ''));
-    }
-    var verdict = data.verdict || 'unknown';
-    var reason = data.reason ? ' — ' + data.reason : '';
-    var conf = data.confidence ? '. Confidence: ' + data.confidence + '.' : '';
-    text('v1-verdict', 'Will it last: ' + verdict + reason + conf);
+    if (resetEl) resetEl.dataset.resetsAt = data.resets_at || '';
+    var lang = window.slLang ? window.slLang() : undefined;
+    var reset = data.reset === 'known' && Number.isFinite(data.seconds_remaining);
+    text('v1-reset', reset ? q('resetIn','Resets in {time}',{time:formatSeconds(data.seconds_remaining)}) +
+      (data.resets_at ? ' (' + new Date(data.resets_at).toLocaleString(lang) + ')' : '') : q('resetUnknown','Reset: unknown'));
+    var verdict = q('verdict.' + data.verdict,unknown);
+    var reason = reasons[data.reason] ? ' · ' + q('why.' + reasons[data.reason],data.reason) :
+      (data.reason && (!lang || lang === 'en') ? ' · ' + data.reason : '');
+    var conf = ['high','medium','low'].indexOf(data.confidence) >= 0
+      ? ' · ' + q('confidence','Confidence: {value}',{value:q('confidence.'+data.confidence,data.confidence)}) : '';
+    text('v1-verdict',q('fit.'+(data.task_estimate||'unknown'),unknown));
     var note = document.getElementById('v1-refresh-note');
-    if (data.last_updated) {
-      var age = typeof data.age_seconds === 'number' ? ' (' + data.age_seconds + 's ago)' : '';
-      text('v1-updated', 'Last updated: ' + data.last_updated + age);
+    if(data.last_updated){
+      var age = Number.isFinite(data.age_seconds) ? ' (' + q('age','{n}s ago',{n:data.age_seconds}) + ')' : '';
+      text('v1-updated',q('updated','Last updated: {time}',{time:new Date(data.last_updated).toLocaleString(lang)}) + age);
       if (note && note.dataset.seen && note.dataset.seen !== data.last_updated) note.textContent = '';
       if (note) note.dataset.seen = data.last_updated;
-    } else {
-      text('v1-updated', 'Last updated: unknown');
-    }
+    } else text('v1-updated',agentTranslate('quota.lastUnknown','Last updated: unknown'));
   }
   function load() {
     var provider = new URLSearchParams(window.location.search).get('provider') || 'codex';
     if (provider === 'both') provider = 'codex';
     var cost = document.getElementById('v1-task-cost');
     var q = 'api/v1/quota?provider=' + encodeURIComponent(provider);
+    var wc=document.getElementById('v1-week-cost');if(wc&&wc.value!=='')q+='&weekly_cost='+encodeURIComponent(wc.value);
     if (cost && cost.value !== '') q += '&task_cost=' + encodeURIComponent(cost.value);
     fetch(q, { headers: { 'X-Requested-With': 'soundingline' } })
       .then(function (res) { return res.ok ? res.json() : null; })
@@ -55,43 +63,251 @@
       fetch('api/v1/refresh', { method: 'POST', headers: { 'X-Requested-With': 'soundingline' } })
         .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
         .then(function (result) {
-          var reason = result.body && result.body.reason ? result.body.reason : '';
-          if (!result.ok) reason = reason || 'refresh was rejected';
-          text('v1-refresh-note', reason);
+          var reason = result.body && result.body.reason || '';
+          if (result.ok) text('v1-refresh-note',q('refreshRequested','Codex refresh requested; wait for a new sample'));
+          else if (reason.indexOf('poller is not running') >= 0) text('v1-refresh-note',q('noPoller','The Codex poller is not running'));
+          else text('v1-refresh-note',q('refreshRejected','Refresh was rejected'));
         })
-        .catch(function () { text('v1-refresh-note', 'refresh request failed'); })
-        .finally(function () { setTimeout(load, 400); setTimeout(load, 2000); });
+        .catch(function () { text('v1-refresh-note',q('refreshFailed','Refresh request failed')); })
+        .finally(function () { setTimeout(load, 400); setTimeout(function () { load(); agentLoad(); }, 2000); });
     });
   }
-  function agentLoad() {
+  var agentRows = null, openedDetails=new Set(), primary=document.getElementById('agent-primary');
+  if(primary){
+    var profile=document.querySelector('meta[name=orbitrun-agent-primary]');
+    try{primary.value=profile?.content==='wallet'||(!profile?.content&&localStorage.getItem('orbitrun.agent-primary')==='wallet')?'wallet':'quota';}catch(_){}
+    primary.addEventListener('change',function(){
+      var value=primary.value==='wallet'?'wallet':'quota';
+      try{localStorage.setItem('orbitrun.agent-primary',value);}catch(_){}
+      if(profile)fetch((document.querySelector('meta[name=base-path]')?.content||'')+'/api/v1/ui-agent-primary',{method:'PUT',headers:{'Content-Type':'application/json','X-Requested-With':'soundingline'},body:JSON.stringify({primary:value})}).catch(function(){});
+      renderAgents();
+    });
+  }
+  const ledger=window.OrbitAgentReadings;
+  const currencyEl=document.getElementById('agent-currency'),rateEl=document.getElementById('agent-fx-rate'),dayEl=document.getElementById('agent-fx-date');
+  const layoutMeta=document.querySelector?.('meta[name=orbitrun-agent-layout]');
+  let layoutSaved={};try{layoutSaved=JSON.parse(layoutMeta?.content||localStorage.getItem('orbitrun.agent-layout')||'{}');}catch(_){}
+  let order=Array.isArray(layoutSaved?.order)?layoutSaved.order:[],layoutWrites=Promise.resolve();
+  function storeLayout(){
+    const v={order,...fx};
+    try{localStorage.setItem('orbitrun.agent-layout',JSON.stringify(v));}catch(_){}
+    if(layoutMeta)layoutWrites=layoutWrites.catch(()=>{}).then(async()=>{
+      const r=await fetch((document.querySelector('meta[name=base-path]')?.content||'')+'/api/v1/ui-agent-layout',{method:'PUT',headers:{'Content-Type':'application/json','X-Requested-With':'soundingline'},body:JSON.stringify(v)});
+      if(!r.ok)throw Error('save');text('agent-layout-error','');
+    }).catch(()=>text('agent-layout-error',agentTranslate('agents.saveFail','Could not persist preferences.')));
+  }
+  let fx={currency:'original',rate:0,day:''};
+  if(currencyEl&&rateEl&&dayEl){
+    try {const stored=layoutSaved||{};
+      if(['original','CNY','USD'].includes(stored.currency))currencyEl.value=stored.currency;
+      if(Number.isFinite(stored.rate)&&stored.rate>0)rateEl.value=String(stored.rate);
+      if(typeof stored.day==='string')dayEl.value=stored.day;
+    }catch(_){}
+    const capture=()=>({currency:currencyEl.value,rate:Number(rateEl.value),day:dayEl.value});
+    fx=capture();
+    for(const el of [currencyEl,rateEl,dayEl])el.addEventListener('change',()=>{
+      fx=capture();storeLayout();renderAgents();
+    });
+  }
+  const orderSelect=document.getElementById('agent-order-choice');
+  const orderUp=document.getElementById('agent-order-up'),orderDown=document.getElementById('agent-order-down');
+  function orderOptions(rows){
+    if(!orderSelect)return;
+    const old=orderSelect.value;orderSelect.replaceChildren(...rows.map(r=>new Option(r.name,r.id)));if(rows.some(r=>r.id===old))orderSelect.value=old;
+    orderUp.disabled=orderSelect.selectedIndex<=0;orderDown.disabled=orderSelect.selectedIndex>=rows.length-1;
+  }
+  function moveRow(delta,id=orderSelect?.value){const rows=ledger.orderRows(agentRows||[],order),i=rows.findIndex(r=>r.id===id),j=i+delta;if(i<0||j<0||j>=rows.length)return;
+    [rows[i],rows[j]]=[rows[j],rows[i]];order=rows.map(r=>r.id).concat(order.filter(id=>!rows.some(r=>r.id===id)));storeLayout();renderAgents();}
+  if(orderSelect){
+    orderSelect.addEventListener('change',()=>orderOptions(ledger.orderRows(agentRows||[],order)));
+    orderUp.addEventListener('click',()=>moveRow(-1));orderDown.addEventListener('click',()=>moveRow(1));
+    document.getElementById('agent-order-reset').addEventListener('click',()=>{order=[];storeLayout();renderAgents();});
+  }
+  var agentLoadID = 0, dshConnection = null, dshBusy = false, dshError = false, dshConfirm = false;
+  function agentTranslate(key, fallback, vars) {
+    var translated = window.slT ? window.slT(key, vars) : key;
+    if (translated !== key) return translated;
+    return Object.keys(vars || {}).reduce(function (out, name) {
+      return out.replace('{' + name + '}', vars[name]);
+    }, fallback);
+  }
+  function renderAgents() {
     var list = document.getElementById('agent-list');
-    if (!list) return;
-    var cost = document.getElementById('v1-task-cost');
-    var q = 'api/v1/agents';
-    if (cost && cost.value !== '') q += '?task_cost=' + encodeURIComponent(cost.value);
-    fetch(q, { headers: { 'X-Requested-With': 'soundingline' } })
+    var min = document.getElementById('agent-min-remaining');
+    if (!list || !min) return;
+    var cutoff = min.value === '' ? NaN : Number(min.value);
+    var validCutoff = Number.isFinite(cutoff) && cutoff >= 0 && cutoff <= 100;
+    if (!agentRows || !agentRows.length) {
+      list.textContent = '';
+      text('agent-compare-summary', agentTranslate('agents.noData', 'No quota data available.'));
+      return;
+    }
+    var matchCount = 0;
+    var knownCount = 0, excludedCount = 0;
+    var html = '';
+    const dshT=(k,f)=>agentTranslate('dsh.'+k,f);
+    function dshState(row){
+      const state=row.account_wallet_state;
+      const fallback={off:'Wallet not connected',missing:'Waiting for the wallet file',unreadable:'Cannot read the wallet file',invalid:'Invalid local wallet file',ready:'Wallet snapshot received',empty:'No amounts returned',stale:'Wallet snapshot expired'};
+      return state && Object.prototype.hasOwnProperty.call(fallback,state) ? dshT(state,fallback[state]) : agentTranslate('agents.unknown','Unknown');
+    }
+    function dshMoney(items){return (items||[]).map(item=>item.currency+' '+item.balance).join(' · ');}
+    function dshDetails(row) {
+      if (row.id !== 'deepseek-harness') return '';
+      var wallet=row.account_wallet, usage=row.local_usage;
+      let output='<div class="dsh-agent-details"><div data-dsh-wallet><strong>'+escapeHTML(agentTranslate('agents.dshWallet','DSH account wallet'))+'</strong><small>'+escapeHTML(dshState(row))+'</small>';
+      if(wallet){
+        if(wallet.balances?.length) output+='<small>'+escapeHTML(dshT('regular','Regular balance')+': '+dshMoney(wallet.balances))+'</small>';
+        if(wallet.bonus_balances?.length) output+='<small>'+escapeHTML(agentTranslate('agents.dshBonus','Bonus wallet')+': '+dshMoney(wallet.bonus_balances))+'</small>';
+        const observed=new Date(wallet.observed_at);
+        if(Number.isFinite(observed.getTime()))output+='<small>'+escapeHTML(agentTranslate('agents.sampleTime','Recorded: {time}',{time:observed.toLocaleString(window.slLang?.())}))+'</small>';
+      }
+      output+='<small>'+escapeHTML(dshT('explain','Installing DSH or opting in to session usage does not connect a wallet. The account wallet and the API wallet are separate.'))+'</small>';
+      if(row.account_wallet_state==='missing'||row.account_wallet_state==='stale'||row.account_wallet_state==='empty') output+='<small>'+escapeHTML(dshT('check','Check that DSH Web is signed in and running with the overlay, and both processes use the same snapshot file.'))+'</small>';
+      if(document.querySelector('meta[name=orbitrun-ui-language]')&&dshConnection){
+        const v=dshConnection,action=v.active?'disconnect':dshConfirm?'approve':'connect';
+        const label={disconnect:dshT('disconnect','Disconnect'),connect:dshT('connect','Connect account wallet'),approve:dshT('approve','Connect with this DSH account')}[action];
+        output+='<small data-dsh-status role="status">'+escapeHTML(dshT('managed.'+v.state,'Wallet connection status unavailable'))+'</small>';
+        if(!v.active&&dshConfirm)output+='<small>'+escapeHTML(dshT('consent','Connect the official DSH CLI account of this operating-system user. The built-in bridge will query that wallet every two minutes until disconnected or OrbitRun closes. OrbitRun does not open a model session or read credentials.'))+'</small>';
+        if(v.active||!['absent','unverified'].includes(v.state))output+='<button type="button" data-dsh-action="'+action+'"'+(dshBusy?' disabled':'')+'>'+escapeHTML(label)+'</button>';
+        if(!v.active&&dshConfirm)output+='<button type="button" data-dsh-action="cancel">'+escapeHTML(dshT('cancel','Cancel'))+'</button>';
+        if(!v.active)output+='<button type="button" data-dsh-action="detect"'+(dshBusy?' disabled':'')+'>'+escapeHTML(dshT('detect','Check again'))+'</button>';
+        if(dshError)output+='<small role="alert">'+escapeHTML(dshT('actionError','Could not change the connection. Check again.'))+'</small>';
+      }
+      output += '</div>';
+      if (usage && usage.models && usage.models.length) {
+        output += '<div><strong>' + escapeHTML(agentTranslate('agents.dshUsage','Local token usage')) + '</strong>' +
+          (usage.partial ? '<small>' + escapeHTML(agentTranslate('agents.dshPartial','Partial sample')) + '</small>' : '');
+        usage.models.forEach(function(m) {
+          var total = m.uncached_input_tokens + m.cache_read_tokens + m.cache_write_tokens + m.output_tokens;
+          output += '<small>' + escapeHTML(m.provider+' / '+m.model+' · '+String(total.toLocaleString())+' tokens · '+
+            agentTranslate('agents.dshCalls','{count} requests',{count:m.attempts})) + '</small>';
+        });
+        output += '</div>';
+      }
+      return output + '</div>';
+    }
+    function walletDetails(row) {
+      if (['deepseek-harness','kimi','minimax'].indexOf(row.id)<0) return '';
+      var w=row.api_wallet, t=function(k,f){return agentTranslate('wallet.'+k,f);};
+      var info='<div class="dsh-agent-details"><div><strong>'+escapeHTML(t('apiWallet','API wallet'))+'</strong>';
+      if(!w || !Array.isArray(w.amounts) || !w.amounts.length) return info+'<small>'+escapeHTML(t(row.id==='minimax'?'unverified':'unknown',row.id==='minimax'?'No verified public cash balance feed; record it in Settings':'No verified API balance yet'))+'</small></div></div>';
+      var meta=t(w.source==='manual'?'manual':'official',w.source==='manual'?'Manually recorded':'Configured API account');
+      if(w.stale)meta+=' · '+t('stale','Stale');
+      info+='<small>'+escapeHTML(meta+' · '+ new Date(w.observed_at).toLocaleString(window.slLang?.()))+'</small>';
+      w.amounts.forEach(function(a){
+        if(a.currency!=='CNY'&&a.currency!=='USD')return;
+        var parts=[];
+        [['available','available','Available'],['cash','cash','Cash'],['bonus','bonus','Vouchers / grants']].forEach(function(entry){
+          if(Number.isFinite(a[entry[0]])) parts.push(t(entry[1],entry[2])+': '+ledger.money(a[entry[0]],a.currency,fx,window.slLang?.(),Date.now()));
+        });
+        if(parts.length)info+='<small>'+escapeHTML(parts.join(' · '))+'</small>';
+      });
+      return info+'</div></div>';
+    }
+    const sorted=ledger.orderRows(agentRows,order);orderOptions(sorted);sorted.forEach(function (row,index) {
+      var measured = Number.isFinite(row.remaining_percent) && row.remaining_percent >= 0 && row.remaining_percent <= 100;
+      var fresh = measured && Number.isFinite(row.age_seconds) && row.age_seconds >= 0 &&
+        row.age_seconds <= 900 && row.status === 'live' && Number.isFinite(row.seconds_remaining) && row.seconds_remaining >= 0;
+      var unknown = agentTranslate('agents.unknown', 'Unknown');
+      var seen = row.last_updated ? new Date(row.last_updated) : null;
+      var timestamp = seen && Number.isFinite(seen.getTime()) ? seen.toLocaleString(window.slLang?.()) : unknown;
+      var remaining = measured ? Number(row.remaining_percent.toFixed(2)) + '%' : unknown;
+      var reset = row.seconds_remaining == null ? unknown : formatSeconds(row.seconds_remaining);
+      var id=String(row.id||''), windowKey=String(row.quota_window||''), windows=row.windows||{};
+      const fiveReading=ledger.reading(row,'five_hour'),weekReading=ledger.reading(row,'seven_day');
+      const windowLabel=r=>r.na?{label:agentTranslate('agents.na','Not applicable'),na:true}:Number.isFinite(r.pct)?{label:Number(r.pct.toFixed(2))+'%',stale:!r.fresh}:{label:unknown};
+      const win5=windowLabel(fiveReading),week=windowLabel(weekReading);
+      const verdict=ledger.health(fiveReading,weekReading,cutoff),bucket=verdict==='windowsPass'?'enough':verdict==='unknown'?'unknown':'below';
+      if(fiveReading.na&&weekReading.na)excludedCount++;else if(bucket!=='unknown')knownCount++;if(bucket==='enough')matchCount++;
+      const label=agentTranslate('agents.verdict.'+verdict,unknown);
+      const online=row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0;
+      const status=online?agentTranslate('agents.online','Online'):agentTranslate('agents.state.'+(row.status==='live'?'history':row.status),unknown);
+      const isCodex=id==='codex' && row.installation && typeof row.installation.detected==='boolean';
+      const observation=isCodex && online?agentTranslate('agents.codex.recent','Recent quota sample'):
+        isCodex && row.status==='not_detected'?agentTranslate('agents.state.no_sample','No quota sample'):status;
+      const codexInstall=isCodex?'<small data-codex-install>'+escapeHTML(row.installation.detected?agentTranslate('agents.codex.installed','CLI detected'):agentTranslate('agents.codex.notFound','CLI not found'))+'</small><small data-codex-account>'+escapeHTML(agentTranslate('agents.codex.unverified','Account not verified'))+'</small>':'';
+      const identity='<div class="agent-identity" data-agent-id="'+escapeHTML(id)+'"><div><strong>'+escapeHTML(row.name)+'</strong>'+codexInstall+'<small'+(online&&!isCodex?' class="agent-online"':'')+'>'+escapeHTML(id==='deepseek-harness'&&row.status==='no_sample'?(row.evidence==='configured DSH account snapshot'?agentTranslate('agents.dshWallet','DSH account wallet'):dshT('seen','DSH detected')):observation)+'</small></div></div>';
+      const pill=(name,val)=>'<div><small>'+escapeHTML(name)+'</small><b>'+escapeHTML(val.label)+'</b>'+(val.stale?'<small>'+escapeHTML(agentTranslate('wallet.stale','Stale'))+'</small>':'')+'</div>';
+      const five=pill(agentTranslate('agents.window.five_hour','5-hour window'),win5), weekly=pill(agentTranslate('agents.window.seven_day','Weekly window'),week);
+      const api=row.api_wallet, amounts=(api?.amounts||[]).filter(x=>['CNY','USD'].includes(x.currency)&&Number.isFinite(x.available));
+      const amount=amounts.map(x=>ledger.money(x.available,x.currency,fx,window.slLang?.(),Date.now())).join(' / ');
+      const walletFirst=primary?.value==='wallet'||(win5.na&&Boolean(amount));
+      const source=api?.source==='manual'?agentTranslate('wallet.manual','Manually recorded'):'';
+      const wallet=pill(agentTranslate('wallet.apiWallet','API wallet')+(source?' · '+source:''),{label:amount||unknown,stale:!!api?.stale&&!!amount});
+      const detail='<div><span class="agent-badge agent-badge-'+bucket+'">'+escapeHTML(label)+'</span><small>'+escapeHTML(agentTranslate('agents.sampleTime','Recorded: {time}',{time:timestamp}))+'</small></div>';
+      const isDSH=id==='deepseek-harness';
+      const sw=agentTranslate('agents.dshWallet','DSH account wallet');
+      // A stale historical amount, empty list, or API wallet must never stand in for current DSH cash.
+      const current=isDSH&&row.account_wallet_state==='ready'&&row.account_wallet;
+      const nativeCash=current&&dshMoney(current.balances);
+      const headline=isDSH?pill(sw,{label:nativeCash||dshState(row)})+pill(dshT('windows','5-hour / weekly windows'),{label:agentTranslate('agents.na','Not applicable')}):(walletFirst?wallet:five)+weekly;
+      const second=isDSH?dshDetails(row)+walletDetails(row):(walletFirst?five:'')+detail+walletDetails(row);
+      const moveButton=(delta,disabled)=>{
+        const label=agentTranslate(delta<0?'agents.moveUp':'agents.moveDown',delta<0?'Move up':'Move down')+' · '+row.name;
+        return '<button type="button" data-agent-move="'+delta+'" aria-label="'+escapeHTML(label)+'" title="'+escapeHTML(label)+'"'+(disabled?' disabled':'')+'><span aria-hidden="true">'+(delta<0?'↑':'↓')+'</span></button>';
+      };
+      const actions='<div class="agent-row-order" data-agent-order-id="'+escapeHTML(id)+'">'+moveButton(-1,index===0)+moveButton(1,index===sorted.length-1)+'</div>';
+      html+='<div class="agent-row">'+identity+headline+actions+'<details class="agent-secondary" data-row="'+escapeHTML(id)+'"'+(openedDetails.has(id)?' open':'')+'><summary>'+escapeHTML(agentTranslate('agents.more','More details'))+'</summary>'+second+'</details></div>';
+    });
+    list.innerHTML = html;
+    list.querySelectorAll('details.agent-secondary').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)openedDetails.add(d.dataset.row);else openedDetails.delete(d.dataset.row);});});
+    window.dispatchEvent(new Event('orbitrun:agents-rendered'));
+    text('agent-compare-summary', validCutoff ? agentTranslate('agents.summary',
+      '{matches} meet the threshold · {known} comparable · {unknown} unknown',
+      {matches: matchCount, known: knownCount, unknown: agentRows.length - knownCount - excludedCount}) + (excludedCount ? ' · '+agentTranslate('dsh.excluded','{n} not applicable',{n:excludedCount}) : '') :
+      agentTranslate('agents.thresholdError', 'Enter a percentage from 0 to 100.'));
+  }
+  function agentLoad() {
+    if (!document.getElementById('agent-list')) return;
+    var requestID = ++agentLoadID;
+    fetch('api/v1/agents', { headers: { 'X-Requested-With': 'soundingline' } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        var rows = data && data.agents ? data.agents : [];
-        if (!rows.length) { list.textContent = 'Agents: unknown'; return; }
-        var html = '';
-        rows.forEach(function (row) {
-          var pct = row.remaining_percent == null ? 'unknown' : Math.round(row.remaining_percent) + '%';
-          var reset = row.seconds_remaining == null ? 'unknown' : formatSeconds(row.seconds_remaining);
-          var updated = row.last_updated || 'unknown';
-          html += '<p>' + escapeHTML(row.name) + ' — ' + escapeHTML(row.status) +
-            ' — ' + pct + ' — ' + reset + ' — ' + escapeHTML(updated) +
-            ' — ' + escapeHTML(row.verdict || 'unknown') + '</p>';
-        });
-        list.innerHTML = html;
+        if (requestID !== agentLoadID) return;
+        dshConnection=data?.dsh_connection||null;
+        agentRows = data && Array.isArray(data.agents) ? data.agents : null;
+        renderAgents();
       })
-      .catch(function () { list.textContent = 'Agents: unknown'; });
+      .catch(function () {
+        if (requestID !== agentLoadID) return;
+        agentRows = null;
+        renderAgents();
+      });
   }
+  document.getElementById('agent-list')?.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-agent-move]');
+    if(!btn||btn.disabled)return;
+    const id=btn.closest('[data-agent-order-id]').dataset.agentOrderId, delta=Number(btn.dataset.agentMove);
+    const restoreFocus=document.activeElement===btn;
+    moveRow(delta,id);
+    if(restoreFocus){
+      const controls=Array.from(this.querySelectorAll('[data-agent-order-id]')).find(el=>el.dataset.agentOrderId===id);
+      (controls?.querySelector('button[data-agent-move="'+delta+'"]:enabled')||controls?.querySelector('button:enabled'))?.focus();
+    }
+  });
+  document.getElementById('agent-list')?.addEventListener('click',async function(ev){
+    const btn=ev.target.closest('button[data-dsh-action]');if(!btn||dshBusy)return;
+    const a=btn.dataset.dshAction;dshError=false;
+    if(a==='connect'||a==='cancel'){dshConfirm=a==='connect';renderAgents();return;}
+    if(!['approve','disconnect','detect'].includes(a))return;
+    dshBusy=true;dshConfirm=false;renderAgents();
+    try{const res=await fetch((document.querySelector('meta[name=base-path]')?.content||'')+'/api/v1/dsh-wallet-connection',{method:'POST',headers:{'X-Requested-With':'soundingline','Content-Type':'application/json'},body:JSON.stringify({action:a==='approve'?'connect':a,use_current_dsh_account:a==='approve'})});if(!res.ok)throw Error();dshConnection=await res.json();}
+    catch(_){dshError=true;}
+    finally{dshBusy=false;renderAgents();agentLoad();if(a==='approve'){setTimeout(agentLoad,700);setTimeout(agentLoad,3200);}}
+  });
+  var agentMin = document.getElementById('agent-min-remaining');
+  if (agentMin) {
+    agentMin.addEventListener('input', renderAgents);
+    window.addEventListener('orbitrun:language', renderAgents);
+  }
+  const weeklyCost=document.getElementById('v1-week-cost');if(weeklyCost)weeklyCost.addEventListener('change',load);
   if (document.getElementById('v1-strip')) {
     load();
+    window.addEventListener('orbitrun:language',function(){ render(quotaData); });
     hookRefresh();
     var cost = document.getElementById('v1-task-cost');
-    if (cost) cost.addEventListener('change', function () { load(); agentLoad(); });
+    if (cost) cost.addEventListener('change', load);
     setInterval(function () { load(); agentLoad(); }, 30000);
   }
   if (document.getElementById('agent-list')) agentLoad();
@@ -119,6 +335,7 @@
             ' remaining: ' + escapeHTML(job.status || '') + ' — ' + escapeHTML(job.reason || '') + '</p>';
         });
         list.innerHTML = html;
+    list.querySelectorAll('details.agent-secondary').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)openedDetails.add(d.dataset.row);else openedDetails.delete(d.dataset.row);});});
       })
       .catch(function () { list.textContent = 'Queue: unknown'; });
   }
@@ -135,10 +352,7 @@
       var strip = document.getElementById('v1-strip');
       var reset = '';
       var updated = document.getElementById('v1-reset');
-      if (updated && updated.textContent.indexOf('(') > 0) {
-        var match = updated.textContent.match(/\(([^)]+)\)/);
-        if (match) reset = match[1];
-      }
+      reset = updated ? (updated.dataset.resetsAt || '') : '';
       fetch('api/v1/queue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'soundingline' },

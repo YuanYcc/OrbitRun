@@ -1281,11 +1281,25 @@ function updateChartVisibility() {
   State.chart.update('none'); // Update without animation
 }
 
+  const quotaTerms=new Map(['5-Hour Limit','Weekly All-Model','Review Requests','Weekly Sonnet','Monthly Limit','Extra Usage','Utilization','Remaining','Used','Healthy','Warning','Danger','Critical','Live','just now','Resetting...','Credits Used','Quota Used','Quota Remaining','Usage'].map(k=>[k.toLowerCase(),k]));
+  function quotaWord(s) {
+    if(typeof s!=="string")return s;
+    const canonical=quotaTerms.get(s.trim().toLowerCase())||s;
+    return window.slT ? window.slT("quota.term."+canonical,undefined,s) : s;
+  }
+  // Translate only known accounting labels; never transform an alias, prompt, or quota value.
+  function quotaAge(seconds) {
+    if(seconds<60)return quotaWord("just now");
+    const divisor=seconds<3600?60:seconds<86400?3600:86400;
+    return new Intl.RelativeTimeFormat(window.slLang?.()||"en",{numeric:"always",style:"short"})
+      .format(-Math.floor(seconds/divisor),divisor===60?"minute":divisor===3600?"hour":"day");
+  }
+
 const statusConfig = {
-  healthy: { label: 'Healthy', icon: 'M20 6L9 17l-5-5' },
-  warning: { label: 'Warning', icon: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01' },
-  danger: { label: 'Danger', icon: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01' },
-  critical: { label: 'Critical', icon: 'M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' }
+  healthy: { get label() { return quotaWord('Healthy'); }, icon: 'M20 6L9 17l-5-5' },
+  warning: { get label() { return quotaWord('Warning'); }, icon: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01' },
+  danger: { get label() { return quotaWord('Danger'); }, icon: 'M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01' },
+  critical: { get label() { return quotaWord('Critical'); }, icon: 'M12 9v4M12 17h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' }
 };
 
 const quotaNames = {
@@ -1299,10 +1313,7 @@ const quotaNames = {
 function freshnessLabel(quota) {
   const age = quota.ageSeconds || 0;
   const src = quota.source === 'statusline' ? 'Live' : 'API';
-  if (age < 60) return `${src} - just now`;
-  if (age < 3600) return `${src} - ${Math.floor(age / 60)}m ago`;
-  if (age < 86400) return `${src} - ${Math.floor(age / 3600)}h ago`;
-  return `${src} - ${Math.floor(age / 86400)}d ago`;
+  return quotaWord(src) + ' · ' + quotaAge(age);
 }
 
 // Anthropic display names (mirrors backend anthropicDisplayNames)
@@ -1412,9 +1423,9 @@ function getCodexSessionLabel(index) {
   const names = State.codexQuotaNames || [];
   const key = names[index];
   if (key) {
-    return codexDisplayNames[key] || key;
+    return quotaWord(codexDisplayNames[key] || key);
   }
-  return index === 0 ? codexSessionLabels.sub : codexSessionLabels.search;
+  return quotaWord(index === 0 ? codexSessionLabels.sub : codexSessionLabels.search);
 }
 
 function updateCodexSessionHeaders() {
@@ -1836,8 +1847,8 @@ function renderAnthropicQuotaCards(quotas, containerId) {
   // Build cards for each quota
   container.innerHTML = quotas.map((q, i) => {
     const icon = anthropicQuotaIcons[q.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
-    const displayName = escapeHTML(q.displayName || anthropicQuotaLabel(q.name));
-    const cardLabel = escapeHTML(q.cardLabel || 'Utilization');
+    const displayName = escapeHTML(quotaWord(q.displayName || anthropicQuotaLabel(q.name)));
+    const cardLabel = escapeHTML(quotaWord(q.cardLabel || 'Utilization'));
     const displayPct = q.cardPercent != null ? q.cardPercent : (q.utilization || 0);
     const utilPct = displayPct.toFixed(1);
     const status = q.status || 'healthy';
@@ -2144,7 +2155,7 @@ function renderCopilotQuotaCards(quotas, containerId) {
   // Build cards for each quota
   container.innerHTML = quotas.map((q, i) => {
     const icon = copilotQuotaIcons[q.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
-    const displayName = escapeHTML(q.displayName || copilotDisplayNames[q.name] || q.name);
+    const displayName = escapeHTML(quotaWord(q.displayName || copilotDisplayNames[q.name] || q.name));
     const displayPct = q.cardPercent != null ? q.cardPercent : (q.usagePercent || 0);
     const usagePct = displayPct.toFixed(1);
     const cardLabel = escapeHTML(q.cardLabel || 'Usage');
@@ -3354,10 +3365,10 @@ function renderCodexQuotaCards(quotas, containerId, planType, usageSourceNote, p
 
   container.innerHTML = sourceNoteHTML + visibleQuotas.map((q, i) => {
     const icon = anthropicQuotaIcons[q.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
-    const displayName = escapeHTML(q.displayName || codexDisplayNames[q.name] || q.name);
+    const displayName = escapeHTML(quotaWord(q.displayName || codexDisplayNames[q.name] || q.name));
     const cardPercent = q.cardPercent != null ? q.cardPercent : (q.utilization || 0);
     const utilPct = cardPercent.toFixed(1);
-    const cardLabel = escapeHTML(q.cardLabel || 'Utilization');
+    const cardLabel = escapeHTML(quotaWord(q.cardLabel || 'Utilization'));
     const status = q.status || 'healthy';
     const statusCfg = statusConfig[status] || statusConfig.healthy;
     const countdownId = `countdown-codex-${escapeHTML(q.name)}`;
@@ -3460,10 +3471,10 @@ function renderCodexQuotaCardsForAccount(quotas, container, accountName, planTyp
   cardsDiv.className = 'codex-account-cards';
   cardsDiv.innerHTML = visibleQuotas.map((q, i) => {
     const icon = anthropicQuotaIcons[q.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
-    const displayName = escapeHTML(q.displayName || codexDisplayNames[q.name] || q.name);
+    const displayName = escapeHTML(quotaWord(q.displayName || codexDisplayNames[q.name] || q.name));
     const cardPercent = q.cardPercent != null ? q.cardPercent : (q.utilization || 0);
     const utilPct = cardPercent.toFixed(1);
-    const cardLabel = escapeHTML(q.cardLabel || 'Utilization');
+    const cardLabel = escapeHTML(quotaWord(q.cardLabel || 'Utilization'));
     const status = q.status || 'healthy';
     const statusCfg = statusConfig[status] || statusConfig.healthy;
     const cardKey = `codex-${safeAccountId}-${escapeHTML(q.name)}`;
@@ -3525,7 +3536,7 @@ function updateCodexCard(quota) {
   const key = `codex-${quota.name}`;
   const prev = State.currentQuotas[key];
   const cardPercent = quota.cardPercent != null ? quota.cardPercent : (quota.utilization || 0);
-  const cardLabel = quota.cardLabel || 'Utilization';
+  const cardLabel = quotaWord(quota.cardLabel || 'Utilization');
   State.currentQuotas[key] = {
     percent: cardPercent,
     usage: quota.utilization || 0,
@@ -3716,29 +3727,14 @@ async function loadCodexModalCycles(quotaName) {
 // ── Utilities ──
 
 function formatDuration(seconds) {
-  if (seconds < 0) return 'Resetting...';
-  const totalHours = Math.floor(seconds / 3600);
-  const d = Math.floor(totalHours / 24);
-  const h = totalHours % 24;
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  if (d > 0 && h > 0) return `${d}d ${h}h`;
-  if (d > 0) return `${d}d ${m}m`;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return '< 1m';
-}
-
-function formatDurationMins(durationMins) {
-  const days = Math.floor(durationMins / 1440);
-  const hours = Math.floor((durationMins % 1440) / 60);
-  const mins = durationMins % 60;
-  if (days > 0 && hours > 0) return `${days}d ${hours}h`;
-  if (days > 0) return `${days}d ${mins}m`;
-  return `${hours}h ${mins}m`;
-}
-
-function formatNumber(num) {
+    if(seconds<0)return quotaWord("Resetting...");
+    if(seconds<60)return window.slT?.("quota.term.lessMinute",undefined,"< 1m")||"< 1m";
+    const v=Math.floor(seconds),d=Math.floor(v/86400),h=Math.floor(v/3600)%24,m=Math.floor(v/60)%60;
+    const part=(n,unit)=>new Intl.NumberFormat(window.slLang?.()||"en",{style:"unit",unit,unitDisplay:"narrow"}).format(n);
+    return d?part(d,"day")+" "+part(h,"hour"):h?part(h,"hour")+" "+part(m,"minute"):part(m,"minute")+" "+part(v%60,"second");
+  }
+  function formatDurationMins(minutes){return formatDuration(Math.round(minutes*60));}
+  function formatNumber(num) {
   return num.toLocaleString('en-US', { maximumFractionDigits: 1 });
 }
 
@@ -3763,7 +3759,7 @@ function formatDateTime(isoString) {
   if (typeof getEffectiveTimezone === 'function') {
     opts.timeZone = getEffectiveTimezone();
   }
-  return d.toLocaleString('en-US', opts);
+  return d.toLocaleString(window.slLang?.() || 'en', opts);
 }
 
 // Compact UTC offset for header/clock labels, e.g. "UTC+8" / "UTC-05:00".
@@ -3792,7 +3788,7 @@ function formatClockTime(value) {
   const tz = typeof getEffectiveTimezone === 'function' ? getEffectiveTimezone() : undefined;
   const opts = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
   if (tz) opts.timeZone = tz;
-  const time = d.toLocaleTimeString('en-US', opts);
+  const time = d.toLocaleTimeString(window.slLang?.() || 'en', opts);
   const offset = tz ? formatTimezoneOffsetLabel(tz, d) : '';
   return offset ? `${time} ${offset}` : time;
 }
@@ -3812,21 +3808,21 @@ function zonedDateKey(date, tz) {
 
 function formatResetTime(isoString) {
   const d = parseDateValue(isoString);
-  if (!d) return '';
-  const tz = typeof getEffectiveTimezone === 'function' ? getEffectiveTimezone() : undefined;
-  const timeOpts = { hour: '2-digit', minute: '2-digit', hour12: false };
-  const dateOpts = { month: 'short', day: 'numeric' };
+  if (!d) return "";
+  const tz = typeof getEffectiveTimezone === "function" ? getEffectiveTimezone() : void 0;
+  const timeOpts = { hour: "2-digit", minute: "2-digit", hour12: false };
+  const dateOpts = { month: "short", day: "numeric" };
   if (tz) {
     timeOpts.timeZone = tz;
     dateOpts.timeZone = tz;
   }
-
   const resetDay = zonedDateKey(d, tz);
-  const today = zonedDateKey(new Date(), tz);
-  const localTime = d.toLocaleTimeString('en-US', timeOpts);
-  const localDate = resetDay === today ? '' : `${d.toLocaleDateString('en-US', dateOpts)}, `;
-  const offset = tz ? formatTimezoneOffsetLabel(tz, d) : '';
-  return `Reset at ${localDate}${localTime}${offset ? ' ' + offset : ''}`;
+  const today = zonedDateKey(/* @__PURE__ */ new Date(), tz);
+  const localTime = d.toLocaleTimeString(window.slLang?.() || 'en', timeOpts);
+  const localDate = resetDay === today ? "" : `${d.toLocaleDateString(window.slLang?.() || 'en', dateOpts)}, `;
+  const offset = tz ? formatTimezoneOffsetLabel(tz, d) : "";
+  const time = localDate + localTime + (offset ? " " + offset : "");
+  return uiString("workspace.resetAt","Resets at {time}").replace("{time}", time);
 }
 
 function setResetTimeElement(el, isoString) {
@@ -3841,33 +3837,30 @@ function setResetTimeElement(el, isoString) {
   }
 }
 
-function setLastUpdated(value = new Date()) {
-  const lastUpdated = document.getElementById('last-updated');
+function setLastUpdated(value = /* @__PURE__ */ new Date()) {
+  const lastUpdated = document.getElementById("last-updated");
   if (!lastUpdated) return;
-  const d = parseDateValue(value) || new Date();
+  const d = parseDateValue(value) || /* @__PURE__ */ new Date();
   lastUpdated.dataset.lastUpdatedAt = d.toISOString();
-  // Compact header label: "Updated 04:59:43 UTC+8" (full IANA zone in tooltip).
   const clock = formatClockTime(d);
-  lastUpdated.textContent = `Updated ${clock}`;
-  const tz = typeof getEffectiveTimezone === 'function' ? getEffectiveTimezone() : '';
-  lastUpdated.title = tz
-    ? `Last updated at ${clock} (${tz})`
-    : `Last updated at ${clock}`;
+  lastUpdated.textContent = uiString("workspace.updated","Updated {time}").replace("{time}", clock);
+  const tz = typeof getEffectiveTimezone === "function" ? getEffectiveTimezone() : "";
+  lastUpdated.title = lastUpdated.textContent + (tz ? " (" + tz + ")" : "");
 }
 
 function refreshTimezoneSensitiveText() {
   updateBadgeText();
-  document.querySelectorAll('.reset-time[data-reset-at]').forEach(el => {
+  document.querySelectorAll(".reset-time[data-reset-at]").forEach((el) => {
     setResetTimeElement(el, el.dataset.resetAt);
   });
-  const lastUpdated = document.getElementById('last-updated');
+  const lastUpdated = document.getElementById("last-updated");
   if (lastUpdated?.dataset.lastUpdatedAt) {
     setLastUpdated(lastUpdated.dataset.lastUpdatedAt);
   }
 }
 
 function formatChartXAxisLabel(isoOrLabel, range) {
-  if (!isoOrLabel) return '';
+  if (isoOrLabel == null || isoOrLabel === '') return '';
 
   const d = new Date(isoOrLabel);
   if (Number.isNaN(d.getTime())) {
@@ -3883,10 +3876,31 @@ function formatChartXAxisLabel(isoOrLabel, range) {
     : { hour: '2-digit', minute: '2-digit' };
 
   if (tz) opts.timeZone = tz;
-  return d.toLocaleString('en-US', opts);
+  return d.toLocaleString(window.slLang?.() || 'en', opts);
 }
 
 
+window.addEventListener("orbitrun:language", refreshTimezoneSensitiveText);
+// Redraw the raw snapshots already on screen instead of making new provider
+// requests (or waiting for the next 2-minute poll) on an in-place language switch.
+window.addEventListener('orbitrun:language', () => {
+  const provider = getCurrentProvider();
+  if (lastInsightView && lastInsightView.requestProvider === provider &&
+      !requestAccountChanged(provider, lastInsightView.requestAccount) && State.insightsRange === lastInsightView.requestRange) {
+    const cards = document.getElementById('insights-cards');
+    if (cards) renderSingleInsightView(provider,lastInsightView.data, document.getElementById('insights-stats'), cards);
+  }
+  if (provider !== 'codex') return;
+  if (lastCodexView && !requestAccountChanged(provider, lastCodexView.account)) {
+    const p = lastCodexView.payload, q = filterCodexQuotasForPlan(p.quotas, State.codexPlanType);
+    renderCodexQuotaCards(q,'quota-grid-codex',State.codexPlanType,p.usageSourceNote,p);
+    q.forEach(updateCodexCard); updateCodexSessionHeaders(); syncCodexAutoStartBadges();
+  }
+  if (State.chart) {
+    for (const ds of State.chart.data.datasets) if (ds.orbitQuota) ds.label = quotaWord(codexDisplayNames[ds.orbitQuota] || ds.orbitQuota);
+    State.chart.update('none');
+  }
+});
 function getThemeColors() {
   const style = getComputedStyle(document.documentElement);
   const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
@@ -4396,7 +4410,7 @@ function renderGrokQuotaCards(quotas, containerId) {
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-grok-${escapeHTML(name)}">${pctStr}%</span>
-        <span class="usage-fraction" id="fraction-grok-${escapeHTML(name)}">Utilization</span>
+        <span class="usage-fraction" id="fraction-grok-${escapeHTML(name)}">${escapeHTML(quotaWord("Utilization"))}</span>
       </div>
       <div class="progress-wrapper">
         <div class="progress-bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100">
@@ -4495,7 +4509,7 @@ function renderKimiQuotaCards(quotas, containerId) {
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-kimi-${escapeHTML(name)}">${pctStr}%</span>
-        <span class="usage-fraction" id="fraction-kimi-${escapeHTML(name)}">Utilization</span>
+        <span class="usage-fraction" id="fraction-kimi-${escapeHTML(name)}">${escapeHTML(quotaWord("Utilization"))}</span>
       </div>
       <div class="progress-wrapper">
         <div class="progress-bar" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100">
@@ -4609,7 +4623,7 @@ function renderOpenCodeQuotaCards(quotas, containerId) {
 
   container.innerHTML = quotas.map((q, i) => {
     const icon = '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>';
-    const displayName = escapeHTML(q.displayName || opencodeDisplayNames[q.name] || q.name);
+    const displayName = escapeHTML(quotaWord(q.displayName || opencodeDisplayNames[q.name] || q.name));
     const safeName = escapeHTML(q.name);
     const displayPct = q.cardPercent != null ? q.cardPercent : (q.utilization || 0);
     const usagePct = displayPct.toFixed(1);
@@ -4799,7 +4813,7 @@ function renderOllamaQuotaCards(quotas, containerId) {
 
   container.innerHTML = quotas.map((q, i) => {
     const icon = '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>';
-    const displayName = escapeHTML(q.displayName || ollamaDisplayNames[q.name] || q.name);
+    const displayName = escapeHTML(quotaWord(q.displayName || ollamaDisplayNames[q.name] || q.name));
     const utilizationUnknown = ollamaUtilizationUnknown(q);
     const displayPct = utilizationUnknown ? 0 : (q.cardPercent != null ? q.cardPercent : (q.utilization || 0));
     const usagePct = displayPct.toFixed(1);
@@ -6003,6 +6017,7 @@ async function fetchCodexUsage(options = {}) {
     const planChanged = setCodexPlanType(payload.planType);
 
     const visibleQuotas = filterCodexQuotasForPlan(payload.quotas, State.codexPlanType);
+    lastCodexView = {payload, account: requestAccountFor('codex')};
     const nextQuotaNames = visibleQuotas.map(q => q.name);
     const prevQuotaNames = Array.isArray(State.codexQuotaNames) ? State.codexQuotaNames : [];
     const quotaNamesChanged = nextQuotaNames.length !== prevQuotaNames.length ||
@@ -6455,6 +6470,59 @@ const insightIcons = {
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
 };
 
+// Typed copy keys come from the local Go server; opaque plan/model names and
+// unrecognized display metadata are preserved. Never parse translated text.
+function localizeInsightRow(row) {
+  if (!row?.copy || typeof window.slT !== 'function') return row;
+  const {fields, args, window: windowKey, reset_seconds: secs} = row.copy;
+  const variables = {...args};
+  if (windowKey) variables.window = quotaWord(codexDisplayNames[windowKey] || windowKey);
+  if (secs != null) variables.time = formatDuration(secs);
+  const out = {...row};
+  for (const field of ['label', 'title', 'metric', 'sublabel', 'description']) {
+    if (fields?.[field] && typeof row[field] === 'string')
+      out[field] = window.slT('codex.insight.' + fields[field], variables, row[field]);
+  }
+  return out;
+}
+let lastInsightView = null, lastCodexView = null;
+function renderSingleInsightView(requestProvider, data, statsEl, cardsEl) {
+  // Single provider mode
+  let allStats = (data.stats || []).map(localizeInsightRow);
+  let allInsights = (data.insights || []).map(localizeInsightRow);
+
+  allStats = getSingleViewInsightStats(requestProvider, allStats);
+  allInsights = getSingleViewInsightCards(requestProvider, allInsights);
+
+  // Filter out hidden insights
+  const expandedHidden = expandCorrelatedKeys(State.hiddenInsights);
+  allInsights = allInsights.filter(i => !i.key || !expandedHidden.has(i.key));
+
+  // Render stats
+  if (statsEl) {
+    statsEl.innerHTML = allStats.length > 0 ? allStats.map(s =>
+      (s.metric || s.severity || s.desc)
+        ? buildEnrichedStatHTML(s)
+        : `<div class="insight-stat">
+            ${insightStatValueHTML(s.value)}
+            <div class="insight-stat-label">${escapeHTML(s.label)}</div>
+            ${s.sublabel ? `<div class="insight-stat-sublabel">${escapeHTML(s.sublabel)}</div>` : ''}
+          </div>`
+    ).join('') : '';
+    statsEl.querySelectorAll('.insight-card').forEach(card => {
+      attachInsightCardEvents(card, statsEl);
+    });
+    statsEl.querySelectorAll('.insight-eye-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleInsightVisibility(btn.dataset.key);
+      });
+    });
+  }
+
+  // Render insight cards
+  renderInsightCards(cardsEl, allInsights);
+}
 async function fetchDeepInsights() {
   const provider = getCurrentProvider();
   if (provider === 'api-integrations') {
@@ -6493,41 +6561,8 @@ async function fetchDeepInsights() {
       renderAllProvidersView();
       return;
     } else {
-      // Single provider mode
-      let allStats = data.stats || [];
-      let allInsights = data.insights || [];
-
-      allStats = getSingleViewInsightStats(requestProvider, allStats);
-      allInsights = getSingleViewInsightCards(requestProvider, allInsights);
-
-      // Filter out hidden insights
-      const expandedHidden = expandCorrelatedKeys(State.hiddenInsights);
-      allInsights = allInsights.filter(i => !i.key || !expandedHidden.has(i.key));
-
-      // Render stats
-      if (statsEl) {
-        statsEl.innerHTML = allStats.length > 0 ? allStats.map(s =>
-          (s.metric || s.severity || s.desc)
-            ? buildEnrichedStatHTML(s)
-            : `<div class="insight-stat">
-                ${insightStatValueHTML(s.value)}
-                <div class="insight-stat-label">${escapeHTML(s.label)}</div>
-                ${s.sublabel ? `<div class="insight-stat-sublabel">${escapeHTML(s.sublabel)}</div>` : ''}
-              </div>`
-        ).join('') : '';
-        statsEl.querySelectorAll('.insight-card').forEach(card => {
-          attachInsightCardEvents(card, statsEl);
-        });
-        statsEl.querySelectorAll('.insight-eye-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleInsightVisibility(btn.dataset.key);
-          });
-        });
-      }
-
-      // Render insight cards
-      renderInsightCards(cardsEl, allInsights);
+      lastInsightView = {requestProvider, requestAccount, requestRange, data};
+      renderSingleInsightView(requestProvider, data, statsEl, cardsEl);
     }
 
     // Render hidden insights badge
@@ -6538,35 +6573,41 @@ async function fetchDeepInsights() {
     if (getCurrentProvider() !== requestProvider) return;
     if (requestProvider === 'both') return;
     if (statsEl) statsEl.innerHTML = '';
-    cardsEl.innerHTML = '<p class="insight-text">Unable to load insights.</p>';
+    cardsEl.innerHTML = '<p class="insight-text" data-i18n="codex.insight.unavailable">' + escapeHTML(uiString('codex.insight.unavailable', 'Unable to load insights.')) + '</p>';
   }
+}
+
+function apiIntegrationWindowLabel(value) {
+  if (value === '24h') return ingestLabel('window24h', '24 h');
+  const days = Number.parseInt(value, 10);
+  return ingestLabel('windowDays', '{n} d', {n: days});
 }
 
 function ensureAPIIntegrationsInsightsControls() {
   const header = document.querySelector('#api-integrations-recent-insights-panel .section-header');
-  if (!header || header.querySelector('.api-integrations-insights-controls')) return;
+  if (!header) return;
 
-  const controls = document.createElement('div');
-  controls.className = 'api-integrations-insights-controls';
-  controls.innerHTML = `
-    <span class="api-integrations-insights-controls-label">Active Window</span>
-    <select class="page-size-select" id="api-integrations-active-window-select" aria-label="Active API integrations window">
-      <option value="24h">24h</option>
-      <option value="3d">3d</option>
-      <option value="8d">8d</option>
-      <option value="30d">30d</option>
-    </select>
-  `;
-  const select = controls.querySelector('#api-integrations-active-window-select');
-  if (select) {
+  let controls = header.querySelector('.api-integrations-insights-controls');
+  if (!controls) {
+    controls = document.createElement('label');
+    controls.className = 'api-integrations-insights-controls';
+    controls.innerHTML = `
+      <span class="api-integrations-insights-controls-label" data-i18n="ingest.activeWindow"></span>
+      <select class="page-size-select" id="api-integrations-active-window-select">
+        <option value="24h"></option><option value="3d"></option><option value="8d"></option><option value="30d"></option>
+      </select>
+    `;
+    const select = controls.querySelector('select');
     select.value = State.apiIntegrationsActiveWindow || '8d';
     select.addEventListener('change', () => {
       State.apiIntegrationsActiveWindow = select.value || '8d';
       saveAPIIntegrationsActiveWindow(State.apiIntegrationsActiveWindow);
       renderAPIIntegrationsInsights();
     });
+    header.appendChild(controls);
   }
-  header.appendChild(controls);
+  controls.querySelector('span').innerHTML = ingestLabel('activeWindow', 'Activity window');
+  for (const option of controls.querySelectorAll('option')) option.innerHTML = apiIntegrationWindowLabel(option.value);
 }
 
 function renderAPIIntegrationsInsights() {
@@ -6575,12 +6616,13 @@ function renderAPIIntegrationsInsights() {
   if (!allTimeEl || !recentEl || getCurrentProvider() !== 'api-integrations') return;
 
   ensureAPIIntegrationsInsightsControls();
+  if (State.apiIntegrationsCurrent == null) return;
 
   const entries = getAPIIntegrationEntries();
   const history = State.apiIntegrationsHistory || {};
   if (entries.length === 0) {
-    allTimeEl.innerHTML = '<p class="insight-text">Run your integrations to populate all-time totals here.</p>';
-    recentEl.innerHTML = '<p class="insight-text">Recent activity appears here after data is ingested.</p>';
+    allTimeEl.innerHTML = `<p class="insight-text" data-i18n="ingest.allTimeEmpty">${ingestLabel('allTimeEmpty', 'No totals yet. They appear when OrbitRun imports the first usage record.')}</p>`;
+    recentEl.innerHTML = `<p class="insight-text" data-i18n="ingest.recentEmpty">${ingestLabel('recentEmpty', 'No recent activity has been imported yet.')}</p>`;
     return;
   }
 
@@ -6649,38 +6691,57 @@ function renderAPIIntegrationsInsights() {
   const trendPct = firstHalfTokens > 0 ? (trendDelta / firstHalfTokens) * 100 : 0;
   const recentAvgTokensPerCall = recentRequestCount > 0 ? recentWindowTokens / recentRequestCount : 0;
 
+  const statHTML = (label, value, detail) => `
+    <div class="insight-stat">
+      ${insightStatValueHTML(value)}
+      <div class="insight-stat-label">${label}</div>
+      <div class="insight-stat-sublabel">${detail}</div>
+    </div>
+  `;
+  const n = formatNumber;
+  const callsAverage = amount => amount > 0 ? n(amount.toFixed(1)) : n(0);
+  const label = ingestLabel;
   allTimeEl.innerHTML = [
-    { label: 'Tracked Integrations', value: formatNumber(entries.length), sublabel: 'Integrations seen since records started' },
-    { label: 'Providers', value: formatNumber(totalProviders.size), sublabel: 'Distinct providers across all integrations' },
-    { label: 'Total Tokens', value: formatNumber(totals.totalTokens), sublabel: 'Accumulated token volume' },
-    { label: 'Input Tokens', value: formatNumber(totals.inputTokens), sublabel: 'Prompt-side tokens across all time' },
-    { label: 'Output Tokens', value: formatNumber(totals.outputTokens), sublabel: 'Completion-side tokens across all time' },
-    { label: 'API Calls', value: formatNumber(totals.requestCount), sublabel: 'Recorded requests since this dataset started' },
-    { label: 'Average Tokens per Call', value: avgTokensPerCall > 0 ? formatNumber(avgTokensPerCall.toFixed(1)) : '0.0', sublabel: 'Average request size across all recorded calls' },
-  ].map((stat) => `
-    <div class="insight-stat">
-      ${insightStatValueHTML(stat.value)}
-      <div class="insight-stat-label">${stat.label}</div>
-      <div class="insight-stat-sublabel">${stat.sublabel}</div>
-    </div>
-  `).join('');
+    [label('trackedIntegrations', 'Tracked integrations'), n(entries.length), label('totalIntegrationsDetail', 'Integrations recorded since tracking began')],
+    [label('cardProviders', 'Providers'), n(totalProviders.size), label('totalProvidersDetail', 'Distinct providers across all integrations')],
+    [label('cardTokens', 'Total tokens'), n(totals.totalTokens), label('totalTokensDetail', 'Accumulated token volume')],
+    [label('inputTokens', 'Input tokens'), n(totals.inputTokens), label('allInputDetail', 'Input tokens across all records')],
+    [label('outputTokens', 'Output tokens'), n(totals.outputTokens), label('allOutputDetail', 'Output tokens across all records')],
+    [label('cardRequests', 'Requests'), n(totals.requestCount), label('allCallsDetail', 'Calls since tracking began')],
+    [label('averageTokens', 'Average tokens per call'), callsAverage(avgTokensPerCall), label('averageAllDetail', 'Average across all recorded calls')],
+  ].map(row => statHTML(...row)).join('');
 
-  recentEl.innerHTML = [
-    { label: `Active Integrations (${State.apiIntegrationsActiveWindow})`, value: formatNumber(totals.activeIntegrations), sublabel: 'Integrations used inside the active window' },
-    { label: 'Tokens in Visible Range', value: formatNumber(recentWindowTokens), sublabel: 'Total token volume in the selected chart range' },
-    { label: 'Input Tokens in Range', value: formatNumber(recentInputTokens), sublabel: 'Prompt-side tokens in the selected range' },
-    { label: 'Output Tokens in Range', value: formatNumber(recentOutputTokens), sublabel: 'Completion-side tokens in the selected range' },
-    { label: 'API Calls in Range', value: formatNumber(recentRequestCount), sublabel: 'Recorded requests in the selected chart range' },
-    { label: 'Usage Change vs Earlier Half', value: `${trendDelta >= 0 ? '+' : '-'}${Math.abs(trendPct).toFixed(1)}%`, sublabel: `Compared with the earlier half of the visible window (${trendDelta >= 0 ? 'up' : 'down'} ${formatNumber(Math.abs(trendDelta))} tokens)` },
-    { label: 'Average Tokens per Call in Range', value: recentAvgTokensPerCall > 0 ? formatNumber(recentAvgTokensPerCall.toFixed(1)) : '0.0', sublabel: 'Average request size inside the visible window' },
-    { label: 'Busiest Integration in Range', value: busiestRecentIntegration || '--', sublabel: busiestRecentTokens > 0 ? `${formatNumber(busiestRecentTokens)} tokens in the selected range` : 'Waiting for more recent activity' },
-  ].map((stat) => `
-    <div class="insight-stat">
-      ${insightStatValueHTML(stat.value)}
-      <div class="insight-stat-label">${stat.label}</div>
-      <div class="insight-stat-sublabel">${stat.sublabel}</div>
-    </div>
-  `).join('');
+  // option labels are escaped for HTML; pass the plain window label as data
+  // so interpolation is escaped only once.
+  const windowValue = State.apiIntegrationsActiveWindow || '8d';
+  const activityWindow = windowValue === '24h'
+    ? uiString('ingest.window24h', '24 h')
+    : uiString('ingest.windowDays', '{n} d').replace('{n}', Number.parseInt(windowValue, 10));
+  const active = statHTML(
+    label('activeIntegrations', 'Active integrations ({window})', {window: activityWindow}),
+    n(totals.activeIntegrations), label('activeDetail', 'Integrations with usage in this activity window')
+  );
+  if (!Object.values(history).some(rows => Array.isArray(rows) && rows.length > 0)) {
+    recentEl.innerHTML = active + `<p class="insight-text">${label('busiestEmpty', 'Waiting for more recent activity')}</p>`;
+    return;
+  }
+  const rangeDetail = label('rangeDetail', 'Recorded in the selected chart range');
+  const trendDetail = trendDelta > 0
+    ? label('rangeUp', '{n} more tokens than the earlier half', {n: n(trendDelta)})
+    : trendDelta < 0
+      ? label('rangeDown', '{n} fewer tokens than the earlier half', {n: n(-trendDelta)})
+      : label('rangeSame', 'No change from the earlier half');
+  recentEl.innerHTML = active + [
+    [label('rangeTokens', 'Tokens in chart range'), n(recentWindowTokens), rangeDetail],
+    [label('rangeInput', 'Input tokens in chart range'), n(recentInputTokens), rangeDetail],
+    [label('rangeOutput', 'Output tokens in chart range'), n(recentOutputTokens), rangeDetail],
+    [label('rangeCalls', 'Calls in chart range'), n(recentRequestCount), rangeDetail],
+    [label('rangeTrend', 'Change from the earlier half'), `${trendPct > 0 ? '+' : ''}${n(trendPct.toFixed(1))}%`, trendDetail],
+    [label('rangeAverage', 'Average tokens per call in range'), callsAverage(recentAvgTokensPerCall), rangeDetail],
+    [label('busiest', 'Busiest integration in range'), busiestRecentIntegration || '--', busiestRecentTokens > 0
+      ? label('busiestDetail', '{n} tokens in the selected range', {n: n(busiestRecentTokens)})
+      : label('busiestEmpty', 'Waiting for more recent activity')],
+  ].map(row => statHTML(...row)).join('');
 }
 
 // Providers whose insights read history over the chosen range. Every other
@@ -6702,7 +6763,8 @@ function renderInsightsRangePills(provider) {
   selector.hidden = !INSIGHTS_RANGE_PROVIDERS.has(provider);
   selector.className = 'range-selector insights-range-selector';
   selector.setAttribute('role', 'group');
-  selector.setAttribute('aria-label', 'Insights time range');
+  selector.setAttribute('data-i18n-aria', 'codex.insight.ranges');
+  selector.setAttribute('aria-label', uiString('codex.insight.ranges','Insights time range'));
 
   const ranges = [
     { value: '1d', label: '1d' },
@@ -6710,9 +6772,15 @@ function renderInsightsRangePills(provider) {
     { value: '30d', label: '30d' },
   ];
 
-  selector.innerHTML = ranges.map(r =>
-    `<button class="range-btn ${r.value === State.insightsRange ? 'active' : ''}" data-insights-range="${r.value}">${r.label}</button>`
-  ).join('');
+  for (const r of ranges) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'range-btn' + (r.value === State.insightsRange ? ' active' : '');
+    button.dataset.insightsRange = r.value;
+    button.dataset.i18n = 'codex.insight.range' + r.value;
+    button.textContent = uiString(button.dataset.i18n, r.label);
+    selector.appendChild(button);
+  }
 
   selector.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-insights-range]');
@@ -6837,7 +6905,7 @@ function setInsightCardExpanded(card, expanded) {
 
 function buildEnrichedStatHTML(s) {
   const icon = insightIcons[s.severity] || insightIcons.info;
-  const hideBtn = s.key ? `<button class="insight-eye-btn" data-key="${escapeHTML(s.key)}" aria-label="Hide this insight" title="Hide this insight">
+  const hideBtn = s.key ? `<button class="insight-eye-btn" data-key="${escapeHTML(s.key)}" aria-label="${escapeHTML(uiString('codex.insight.hide', 'Hide this insight'))}" title="${escapeHTML(uiString('codex.insight.hide', 'Hide this insight'))}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>` : '';
   const chevron = s.desc ? `<svg class="insight-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>` : '';
@@ -6859,10 +6927,10 @@ function buildEnrichedStatHTML(s) {
 }
 
 function buildInsightCardsHTML(insights) {
-  if (insights.length === 0) return '<p class="insight-text">Keep tracking to see deep analytics.</p>';
+  if (insights.length === 0) return '<p class="insight-text">' + escapeHTML(uiString('codex.insight.empty','Keep tracking to see deep analytics.')) + '</p>';
   return insights.map((i, idx) => {
     const icon = insightTitleIcons[i.title] || (i.quotaType && quotaIcons[i.quotaType]) || insightIcons[i.severity] || insightIcons.info;
-    const hideBtn = i.key ? `<button class="insight-eye-btn" data-key="${escapeHTML(i.key)}" aria-label="Hide this insight" title="Hide this insight">
+    const hideBtn = i.key ? `<button class="insight-eye-btn" data-key="${escapeHTML(i.key)}" aria-label="${escapeHTML(uiString('codex.insight.hide', 'Hide this insight'))}" title="${escapeHTML(uiString('codex.insight.hide', 'Hide this insight'))}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>` : '';
     const detailId = nextInsightDetailId();
@@ -7192,7 +7260,7 @@ function initChart() {
                   return `${ctx.dataset.label}: ${formatCurrencyUSD(Number(ctx.parsed.y || 0))}`;
                 }
                 if (metric === 'tokenPerCall') {
-                  return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0).toFixed(1))} tokens/call`;
+                  return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0).toFixed(1))} (${uiString('copy.e8c0b1c887eb97', 'Tokens per call')})`;
                 }
                 return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0))}`;
               }
@@ -7225,7 +7293,7 @@ function initChart() {
           },
           title: {
             display: isAPIIntegrations,
-            text: isAPIIntegrations ? 'Tokens per Call' : '',
+            text: isAPIIntegrations ? uiString('copy.e8c0b1c887eb97', 'Tokens per call') : '',
             color: colors.text,
           },
           min: 0,
@@ -8067,7 +8135,7 @@ async function fetchHistory(range) {
         const rawData = historyRows.map(d => ({ x: new Date(d.capturedAt), y: d[key] || 0 }));
         const { data, gapSegments, pointRadii } = processDataWithGaps(rawData, range);
         const mainDataset = {
-          label: codexDisplayNames[key] || key,
+          label: quotaWord(codexDisplayNames[key] || key), orbitQuota: key,
           data: data,
           borderColor: color.border,
           backgroundColor: color.bg,
@@ -8359,7 +8427,7 @@ function buildAllProviderEntries() {
       entries.push({
         provider: 'api-integrations',
         cardKey: sanitizeProviderCardKey('api-integrations-summary'),
-        title: 'API Integrations',
+        title: uiString('workspace.api', 'API integrations'),
         summary,
         health: payload.health || null,
         summaryOnly: true,
@@ -8665,27 +8733,27 @@ function compactInsightText(text, maxLength = 84) {
 function renderAPIIntegrationsSummaryCard(entry, collapsed) {
   const summary = entry.summary || {};
   const statusMeta = getAPIIntegrationsStatusMeta(entry.health);
-  return `<section class="provider-card ${collapsed ? 'collapsed' : ''} api-integrations-summary-card" data-card-key="${escapeHTML(entry.cardKey)}" data-provider="api-integrations" data-api-integrations-link="true">
-    <header class="provider-card-header">
-      <div class="provider-card-title">
-        <span>${escapeHTML(entry.title)}</span>
-        <span class="provider-card-badge">${statusMeta.label}</span>
-      </div>
-      <button class="provider-card-collapse-btn" type="button" data-card-key="${escapeHTML(entry.cardKey)}" aria-expanded="${collapsed ? 'false' : 'true'}" aria-label="${collapsed ? 'Expand' : 'Collapse'} ${escapeHTML(entry.title)}">
-        <svg class="provider-card-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="m9 6 6 6-6 6"/>
-        </svg>
-      </button>
-    </header>
-    <div class="provider-card-body">
-      <div class="api-integrations-summary-grid">
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Tracked Integrations:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.integrationCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Requests:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.requestCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Tokens:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.totalTokens || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Status:</span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
-      </div>
+  return `<section class="provider-card ${collapsed ? "collapsed" : ""} api-integrations-summary-card" data-card-key="${escapeHTML(entry.cardKey)}" data-provider="api-integrations" data-api-integrations-link="true">
+  <header class="provider-card-header">
+    <div class="provider-card-title">
+      <span>${escapeHTML(entry.title)}</span>
+      <span class="provider-card-badge">${statusMeta.label}</span>
     </div>
-  </section>`;
+    <button class="provider-card-collapse-btn" type="button" data-card-key="${escapeHTML(entry.cardKey)}" aria-expanded="${collapsed ? "false" : "true"}" aria-label="${collapsed ? "Expand" : "Collapse"} ${escapeHTML(entry.title)}">
+      <svg class="provider-card-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="m9 6 6 6-6 6"/>
+      </svg>
+    </button>
+  </header>
+  <div class="provider-card-body">
+    <div class="api-integrations-summary-grid">
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("trackedIntegrations","Tracked Integrations")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.integrationCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardRequests","Requests")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.requestCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardTokens","Tokens")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.totalTokens || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("status","Status")}:</span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+    </div>
+  </div>
+</section>`;
 }
 
 function getSingleViewInsightStats(provider, stats) {
@@ -8740,8 +8808,8 @@ function getCompactProviderInsights(provider, insights) {
 }
 
 function renderProviderInsightsHTML(provider, payload) {
-  const stats = getCompactProviderStats(provider, Array.isArray(payload?.stats) ? payload.stats : []);
-  const insights = getCompactProviderInsights(provider, Array.isArray(payload?.insights) ? payload.insights : []);
+  const stats = getCompactProviderStats(provider, Array.isArray(payload?.stats) ? payload.stats : []).map(localizeInsightRow);
+  const insights = getCompactProviderInsights(provider, Array.isArray(payload?.insights) ? payload.insights : []).map(localizeInsightRow);
   const items = [];
 
   stats.forEach((stat) => {
@@ -8800,100 +8868,104 @@ function getAPIIntegrationsHealthStatus(health = State.apiIntegrationsHealth) {
 
 function getAPIIntegrationsStatusMeta(health = State.apiIntegrationsHealth) {
   const status = getAPIIntegrationsHealthStatus(health);
-  if (status === 'disabled') return { label: 'Disabled', badgeStatus: 'critical' };
-  if (status === 'alert') return { label: 'Alert', badgeStatus: 'warning' };
-  if (status === 'running') return { label: 'Running', badgeStatus: 'healthy' };
-  return { label: 'Idle', badgeStatus: 'danger' };
+  if (status === "disabled") return { label: ingestLabel("disabled","Disabled"), badgeStatus: "critical" };
+  if (status === "alert") return { label: ingestLabel("alert","Alert"), badgeStatus: "warning" };
+  if (status === "running") return { label: ingestLabel("running","Running"), badgeStatus: "healthy" };
+  return { label: ingestLabel("idle","Idle"), badgeStatus: "danger" };
 }
 
 function renderAPIIntegrationsCards() {
-  const container = document.getElementById('api-integrations-grid');
-  if (!container) return;
-
+  const container = document.getElementById("api-integrations-grid");
+  if (!container || State.apiIntegrationsCurrent == null) return;
   const entries = getAPIIntegrationEntries();
   if (entries.length === 0) {
-    container.innerHTML = '<p class="insight-text">No API integration usage yet.</p>';
+    container.innerHTML = '<p class="insight-text" data-i18n="ingest.noUsage">' + ingestLabel("noUsage","No API integration usage yet.") + '</p>';
     return;
   }
-
   container.innerHTML = entries.map((entry) => {
     const providers = Array.isArray(entry.providers) ? entry.providers : [];
-    const providerNames = providers.map(p => p.provider).filter(Boolean);
-    const providerSummary = providerNames.length > 2
-      ? `${providerNames.slice(0, 2).join(', ')} +${providerNames.length - 2}`
-      : providerNames.join(', ');
+    const providerNames = providers.map((p) => p.provider).filter(Boolean);
+    const providerSummary = providerNames.length > 2 ? `${providerNames.slice(0, 2).join(", ")} +${providerNames.length - 2}` : providerNames.join(", ");
     const promptTokens = Number(entry.promptTokens || 0);
     const completionTokens = Number(entry.completionTokens || 0);
     return `<article class="quota-card api-integrations-card">
-      <header class="card-header">
-        <div class="quota-title-block">
-          <h2 class="quota-title">${escapeHTML(entry.integration)}</h2>
-          <div class="api-integrations-header-meta">
-            <span class="api-integrations-provider-pill"><strong>Providers:</strong> ${escapeHTML(providerSummary || 'No providers yet')}</span>
-          </div>
+    <header class="card-header">
+      <div class="quota-title-block">
+        <h2 class="quota-title">${escapeHTML(entry.integration)}</h2>
+        <div class="api-integrations-header-meta">
+          <span class="api-integrations-provider-pill"><strong>${ingestLabel("cardProviders", "Providers")}:</strong> ${providerSummary ? escapeHTML(providerSummary) : ingestLabel("cardNoProviders", "No providers yet")}</span>
         </div>
-        <span class="countdown">${entry.lastCapturedAt ? escapeHTML(formatDateTime(entry.lastCapturedAt)) : '--'}</span>
-      </header>
-      <div class="api-integrations-card-stats">
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Requests: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.requestCount || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Total Tokens: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.totalTokens || 0))}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Input / Output: </span><span class="api-integrations-stat-value">${formatNumber(promptTokens)} / ${formatNumber(completionTokens)}</span></div>
-        <div class="api-integrations-stat"><span class="api-integrations-stat-label">Cost (where available): </span><span class="api-integrations-stat-value">${entry.totalCostUsd != null ? formatCurrencyUSD(Number(entry.totalCostUsd || 0)) : '--'}</span></div>
       </div>
-    </article>`;
-  }).join('');
+      <span class="countdown">${entry.lastCapturedAt ? escapeHTML(formatDateTime(entry.lastCapturedAt)) : "--"}</span>
+    </header>
+    <div class="api-integrations-card-stats">
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardRequests", "Requests")}: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.requestCount || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardTokens", "Total Tokens")}: </span><span class="api-integrations-stat-value">${formatNumber(Number(entry.totalTokens || 0))}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardIO", "Input / Output")}: </span><span class="api-integrations-stat-value">${formatNumber(promptTokens)} / ${formatNumber(completionTokens)}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardCost", "Cost (where available)")}: </span><span class="api-integrations-stat-value">${entry.totalCostUsd != null ? formatCurrencyUSD(Number(entry.totalCostUsd || 0)) : "--"}</span></div>
+    </div>
+  </article>`;
+  }).join("");
 }
 
+function ingestLabel(key, fallback, vars = {}) {
+  let value = uiString('ingest.' + key, fallback);
+  for (const [name, replacement] of Object.entries(vars)) value = value.split('{' + name + '}').join(String(replacement));
+  return escapeHTML(value);
+}
+window.addEventListener("orbitrun:language", () => {
+  renderAPIIntegrationsHealth();
+  renderAPIIntegrationsCards();
+  renderAPIIntegrationsInsights();
+  if (getCurrentProvider() === 'api-integrations' && State.chart) renderAPIIntegrationsChart();
+  if (getCurrentProvider() === 'both' && (State.allProvidersCurrent || State.allProvidersInsights || State.allProvidersHistory)) {
+    renderAllProvidersView();
+  }
+});
 function renderAPIIntegrationsHealth() {
-  const summaryEl = document.getElementById('api-integrations-health-summary');
-  const alertsEl = document.getElementById('api-integrations-health-alerts');
-  const tbody = document.getElementById('api-integrations-health-tbody');
+  const summaryEl = document.getElementById("api-integrations-health-summary");
+  const alertsEl = document.getElementById("api-integrations-health-alerts");
+  const tbody = document.getElementById("api-integrations-health-tbody");
   if (!summaryEl || !alertsEl || !tbody) return;
-
   const health = State.apiIntegrationsHealth;
   if (!health) {
-    summaryEl.innerHTML = '<p class="insight-text">Loading API integrations health...</p>';
-    alertsEl.innerHTML = '';
-    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No API integration ingest state yet.</td></tr>';
+    summaryEl.innerHTML = `<p class="insight-text">${ingestLabel("loading","Loading API integration status…")}</p>`;
+    alertsEl.innerHTML = "";
+    tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
     return;
   }
-
   const statusMeta = getAPIIntegrationsStatusMeta(health);
   summaryEl.innerHTML = `
-    <div class="api-integrations-health-grid">
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Status: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Tracked Files: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
-      <div class="api-integrations-health-item"><span class="api-integrations-health-label">Alerts: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
-    </div>
-    <div class="api-integrations-health-copy">
-      <p><strong>Rotating files:</strong> Move or rename the active <code>.jsonl</code> file, then let your script create a new one. That starts a fresh source log for new events. Historical charts remain in the database until you clear or replace the stored onWatch data.</p>
-    </div>
-  `;
-
+  <div class="api-integrations-health-grid">
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status","Status")}: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("tracked","Tracked files")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("alerts","Alerts")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
+  </div>
+  <div class="api-integrations-health-copy">
+    <p>${ingestLabel("rotate","Rename the active JSONL file and let your script create a new one. Existing charts keep their historical data.")}</p>
+  </div>
+`;
   const alerts = Array.isArray(health.alerts) ? health.alerts : [];
-  alertsEl.innerHTML = alerts.length > 0
-    ? alerts.slice(0, 3).map((alert) => `
-      <article class="insight-card provider-mini-insight severity-${escapeHTML(alert.severity || 'warning')}">
-        <div class="insight-card-header">
-          <span class="insight-card-title">${escapeHTML(alert.title || 'Alert')}</span>
-        </div>
-        <div class="provider-mini-insight-note">${escapeHTML(alert.message || '')}</div>
-      </article>
-    `).join('')
-    : '';
-
+  alertsEl.innerHTML = alerts.length > 0 ? alerts.slice(0, 3).map((alert2) => `
+    <article class="insight-card provider-mini-insight severity-${escapeHTML(alert2.severity || "warning")}">
+      <div class="insight-card-header">
+        <span class="insight-card-title">${escapeHTML(alert2.title || "Alert")}</span>
+      </div>
+      <div class="provider-mini-insight-note">${escapeHTML(alert2.message || "")}</div>
+    </article>
+  `).join("") : "";
   const files = Array.isArray(health.files) ? health.files : [];
   if (files.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" class="empty-state">No API integration ingest state yet.</td></tr>';
+    tbody.innerHTML = `<tr><td colspan="3" class="empty-state">${ingestLabel("empty","No API integration events recorded yet.")}</td></tr>`;
     return;
   }
   tbody.innerHTML = files.map((file) => `
-    <tr>
-      <td>${escapeHTML(file.sourcePath || '--')}</td>
-      <td>${formatBytes(Number(file.fileSize || 0))}</td>
-      <td>${file.lastCapturedAt ? escapeHTML(formatDateTime(file.lastCapturedAt)) : '--'}</td>
-    </tr>
-  `).join('');
+  <tr>
+    <td>${escapeHTML(file.sourcePath || "--")}</td>
+    <td>${formatBytes(Number(file.fileSize || 0))}</td>
+    <td>${file.lastCapturedAt ? escapeHTML(formatDateTime(file.lastCapturedAt)) : "--"}</td>
+  </tr>
+`).join("");
 }
 
 function buildAPIIntegrationsChartDatasets(historyRows, range, metric) {
@@ -8961,10 +9033,11 @@ function renderAPIIntegrationsChart(range = State.currentRange || '6h') {
   State.chartYMax = computeYMax(State.chart.data.datasets, State.chart, { cap: false });
   State.chart.options.scales.y.max = State.chartYMax;
   const yAxisTitles = {
-    tokenPerCall: 'Tokens per Call',
-    requestCount: 'API Calls',
-    accumulatedTokens: 'Accumulated Tokens',
-    totalCostUsd: 'Cost (USD)',
+    tokenPerCall: uiString('copy.e8c0b1c887eb97', 'Tokens per call'),
+    requestCount: uiString('copy.ada27592c9578e', 'API calls'),
+    accumulatedTokens: uiString('copy.83d4dbf27653e3', 'Accumulated tokens'),
+    totalCostUsd: uiString('copy.069b57ba1dda66', 'Cost (USD)'),
+    totalTokens: uiString('ingest.cardTokens', 'Total tokens'),
   };
   const chartConfig = State.chart.config.options || {};
   const configScales = chartConfig.scales || {};
@@ -8986,7 +9059,7 @@ function renderAPIIntegrationsChart(range = State.currentRange || '6h') {
       return `${ctx.dataset.label}: ${formatCurrencyUSD(Number(ctx.parsed.y || 0))}`;
     }
     if (metric === 'tokenPerCall') {
-      return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0).toFixed(1))} tokens/call`;
+      return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0).toFixed(1))} (${uiString('copy.e8c0b1c887eb97', 'Tokens per call')})`;
     }
     return `${ctx.dataset.label}: ${formatNumber(Number(ctx.parsed.y || 0))}`;
   };
@@ -8999,7 +9072,7 @@ function renderAPIIntegrationsChart(range = State.currentRange || '6h') {
       title: {
         ...currentYTitle,
         display: true,
-        text: yAxisTitles[metric] || 'Value',
+        text: yAxisTitles[metric] || yAxisTitles.tokenPerCall,
       },
       ticks: {
         ...currentYTicks,
@@ -9696,6 +9769,15 @@ function updateTimeScale(chart, range) {
   if (!chart || !chart.options || !chart.options.scales || !chart.options.scales.x) return;
   const rangeKey = (range || '6h').toLowerCase();
   const timeUnit = ['7d', '30d', '15d'].includes(rangeKey) ? 'day' : 'hour';
+  if (getCurrentProvider() === 'codex') {
+    chart.options.scales.x.ticks ||= {};
+    chart.options.scales.x.ticks.callback = v => formatChartXAxisLabel(v,rangeKey);
+    const tooltip = chart.options.plugins?.tooltip;
+    if (tooltip) {
+      tooltip.callbacks ||= {};
+      tooltip.callbacks.title = items => items.length ? formatChartXAxisLabel(items[0].parsed.x,'24h') : '';
+    }
+  }
   chart.options.scales.x.time = {
     unit: timeUnit,
     displayFormats: {
@@ -11921,17 +12003,27 @@ function activateSettingsTab(tabName) {
 }
 
 function setupSettingsTabs() {
-  const tabs = document.querySelectorAll('.settings-tab');
-  const panels = document.querySelectorAll('.settings-panel');
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
+  const tabs = document.querySelectorAll(".settings-tab");
+  if (location.hash === "#providers") queueMicrotask(() => activateSettingsTab("providers"));
+  const panels = document.querySelectorAll(".settings-panel");
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
       const target = tab.dataset.tab;
-      tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
-      panels.forEach(p => { p.classList.remove('active'); p.hidden = true; });
-      tab.classList.add('active');
-      tab.setAttribute('aria-selected', 'true');
-      const panel = document.getElementById('panel-' + target);
-      if (panel) { panel.classList.add('active'); panel.hidden = false; }
+      tabs.forEach((t) => {
+        t.classList.remove("active");
+        t.setAttribute("aria-selected", "false");
+      });
+      panels.forEach((p) => {
+        p.classList.remove("active");
+        p.hidden = true;
+      });
+      tab.classList.add("active");
+      tab.setAttribute("aria-selected", "true");
+      const panel = document.getElementById("panel-" + target);
+      if (panel) {
+        panel.classList.add("active");
+        panel.hidden = false;
+      }
     });
   });
 }
@@ -13123,14 +13215,12 @@ function syncMenubarProviderOrder() {
 
 function providerStatusBadge(configured, autoDetectable, isPolling) {
   if (!configured) {
-    return autoDetectable
-      ? '<span class="badge">Auto-detect</span>'
-      : '<span class="badge">Not configured</span>';
+    return autoDetectable ? '<span class="badge" data-i18n="settings.provider.autodetect">' + escapeHTML(uiString("settings.provider.autodetect","Auto-detect")) + '</span>' : '<span class="badge" data-i18n="settings.provider.unconfigured">' + escapeHTML(uiString("settings.provider.unconfigured","Not configured")) + '</span>';
   }
   if (isPolling) {
-    return '<span class="badge">Polling</span>';
+    return '<span class="badge" data-i18n="settings.provider.polling">' + escapeHTML(uiString("settings.provider.polling","Polling")) + '</span>';
   }
-  return '<span class="badge">Idle</span>';
+  return '<span class="badge" data-i18n="ingest.idle">' + escapeHTML(uiString("ingest.idle","Idle")) + '</span>';
 }
 
 function updateProviderVisibilityState(provider, role, enabled) {
@@ -13144,162 +13234,146 @@ function updateProviderVisibilityState(provider, role, enabled) {
 }
 
 function createProviderToggleRow({ key, name, desc, vis, configured, autoDetectable, isPolling, isDeleted }) {
-  const row = document.createElement('div');
-  row.className = 'settings-toggle-row settings-toggle-row-dual';
-  const badge = isDeleted
-    ? '<span class="status-badge deleted" style="background:var(--md-error,#b3261e);color:#fff;padding:2px 8px;border-radius:12px;font-size:0.7rem;margin-left:8px">Deleted</span>'
-    : providerStatusBadge(configured, autoDetectable, isPolling);
-  const telemetryDisabled = isDeleted ? 'disabled title="Telemetry unavailable - profile deleted"' : '';
-  // Determine base provider key for settings (codex:123 → codex)
-  // Gear icon only on top-level providers, not sub-profile rows (codex:xxx)
-  const isSubProfile = key.includes(':');
-  const baseKey = isSubProfile ? key.split(':')[0] : key;
+  const row = document.createElement("div");
+  row.className = "settings-toggle-row settings-toggle-row-dual";
+  const badge = isDeleted ? '<span class="status-badge deleted" style="background:var(--md-error,#b3261e);color:#fff;padding:2px 8px;border-radius:12px;font-size:0.7rem;margin-left:8px">Deleted</span>' : providerStatusBadge(configured, autoDetectable, isPolling);
+  const telemetryDisabled = isDeleted ? 'disabled title="Telemetry unavailable - profile deleted"' : "";
+  const isSubProfile = key.includes(":");
+  const baseKey = isSubProfile ? key.split(":")[0] : key;
   const hasSettings = !isSubProfile && providerSettingsConfig[baseKey] != null;
   const gearHTML = hasSettings ? `
-      <button class="provider-settings-btn" data-provider-key="${baseKey}" title="Configure ${name}" aria-label="Configure ${name}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-      </button>` : '<div class="settings-toggle-gear-slot" aria-hidden="true"></div>';
+    <button class="provider-settings-btn" data-provider-key="${baseKey}" title="Configure ${name}" aria-label="Configure ${name}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>` : '<div class="settings-toggle-gear-slot" aria-hidden="true"></div>';
   row.innerHTML = `
-    <div class="settings-toggle-info">
-      <div class="settings-toggle-label">${name} ${badge}</div>
-      <div class="settings-toggle-sublabel">${desc}</div>
+  <div class="settings-toggle-info">
+    <div class="settings-toggle-label">${escapeHTML(name)} ${badge}</div>
+    <div class="settings-toggle-sublabel">${/usage tracking$/i.test(desc || "") ? escapeHTML(uiString("settings.provider.usage", "{name} usage tracking").replace("{name}", name)) : escapeHTML(desc || "")}</div>
+  </div>
+  <div class="settings-toggle-group">
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.telemetry">${escapeHTML(uiString("settings.provider.telemetry","Telemetry"))}</div>
+      <label class="settings-toggle" title="${isDeleted ? "Telemetry unavailable - profile deleted" : "Track usage data in background"}">
+        <input type="checkbox" data-provider="${key}" data-role="polling" ${vis.polling !== false && !isDeleted ? "checked" : ""} ${telemetryDisabled}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-    <div class="settings-toggle-group">
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Telemetry</div>
-        <label class="settings-toggle" title="${isDeleted ? 'Telemetry unavailable - profile deleted' : 'Track usage data in background'}">
-          <input type="checkbox" data-provider="${key}" data-role="polling" ${vis.polling !== false && !isDeleted ? 'checked' : ''} ${telemetryDisabled}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Dashboard</div>
-        <label class="settings-toggle" title="${isDeleted ? 'Show historical data' : 'Show as individual tab'}">
-          <input type="checkbox" data-provider="${key}" data-role="dashboard" ${vis.dashboard !== false ? 'checked' : ''}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      ${gearHTML}
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.dashboard">${escapeHTML(uiString("settings.provider.dashboard","Dashboard"))}</div>
+      <label class="settings-toggle" title="${isDeleted ? "Show historical data" : "Show as individual tab"}">
+        <input type="checkbox" data-provider="${key}" data-role="dashboard" ${vis.dashboard !== false ? "checked" : ""}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-  `;
-
+    ${gearHTML}
+  </div>
+`;
   row.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-    cb.addEventListener('change', async (event) => {
+    cb.addEventListener("change", async (event) => {
       const input = event.target;
       const provider = input.dataset.provider;
       const role = input.dataset.role;
       const enabled = input.checked;
-      const feedback = document.getElementById('settings-feedback');
-
+      const feedback = document.getElementById("settings-feedback");
       input.disabled = true;
       try {
         const payload = { provider };
         payload[role] = enabled;
         const res = await authFetch(`${API_BASE}/api/providers/toggle`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok || data.success === false) {
           input.checked = !enabled;
-          const msg = data && data.message ? data.message : 'Failed to update provider.';
-          showSettingsFeedback(feedback, `${name}: ${msg}`, 'error');
+          const msg = data && data.message ? data.message : "Failed to update provider.";
+          showSettingsFeedback(feedback, `${name}: ${msg}`, "error");
           return;
         }
-
         updateProviderVisibilityState(provider, role, enabled);
-        if (provider.startsWith('codex:')) {
-          // Keep global codex visibility in sync when account toggles are used.
-          updateProviderVisibilityState('codex', role, enabled);
+        if (provider.startsWith("codex:")) {
+          updateProviderVisibilityState("codex", role, enabled);
         }
-        showSettingsFeedback(feedback, `${name} ${role} ${enabled ? 'enabled' : 'disabled'}.`, 'success');
-
-        // Dashboard Tabs list only shows visible tabs — refresh when visibility changes.
-        if (role === 'dashboard') {
+        showSettingsFeedback(feedback, `${name} ${role} ${enabled ? "enabled" : "disabled"}.`, "success");
+        if (role === "dashboard") {
           syncDashboardTabOrderFromDOM();
           await populateDashboardTabOrder();
         }
-
-        if (getCurrentProvider() === 'both' && role === 'polling') {
+        if (getCurrentProvider() === "both" && role === "polling") {
           renderAllProvidersView();
         }
       } catch (e) {
         input.checked = !enabled;
-        showSettingsFeedback(document.getElementById('settings-feedback'), `${name}: Network error.`, 'error');
+        showSettingsFeedback(document.getElementById("settings-feedback"), `${name}: Network error.`, "error");
       } finally {
         input.disabled = false;
       }
     });
   });
-
-  // Gear icon click handler - open provider settings modal
-  const gearBtn = row.querySelector('.provider-settings-btn');
+  const gearBtn = row.querySelector(".provider-settings-btn");
   if (gearBtn) {
-    gearBtn.addEventListener('click', async (e) => {
+    gearBtn.addEventListener("click", async (e) => {
       e.stopPropagation();
       await openProviderSettingsModal(gearBtn.dataset.providerKey);
     });
   }
-
   return row;
 }
 
 function createAPIIntegrationsToggleRow(visibility, health) {
-  const row = document.createElement('div');
-  row.className = 'settings-toggle-row settings-toggle-row-dual';
+  const row = document.createElement("div");
+  row.className = "settings-toggle-row settings-toggle-row-dual";
   const statusMeta = getAPIIntegrationsStatusMeta(health);
   row.innerHTML = `
-    <div class="settings-toggle-info">
-      <div class="settings-toggle-label">API Integrations <span class="badge">${statusMeta.label}</span></div>
-      <div class="settings-toggle-sublabel">Local JSONL API telemetry tracking for your own automated integrations.</div>
+  <div class="settings-toggle-info">
+    <div class="settings-toggle-label"><span data-i18n="workspace.api">${escapeHTML(uiString("workspace.api","API Integrations"))}</span> <span class="badge">${statusMeta.label}</span></div>
+    <div class="settings-toggle-sublabel" data-i18n="ingest.descSettings">${ingestLabel("descSettings","Import usage from local JSONL files written by your integrations.")}</div>
+  </div>
+  <div class="settings-toggle-group">
+    <div class="settings-toggle-item" aria-hidden="true"></div>
+    <div class="settings-toggle-item">
+      <div class="settings-toggle-item-label" data-i18n="settings.provider.dashboard">${escapeHTML(uiString("settings.provider.dashboard","Dashboard"))}</div>
+      <label class="settings-toggle" title="Show as a dedicated dashboard tab">
+        <input type="checkbox" data-provider="api-integrations" data-role="api-integrations-dashboard" ${visibility?.dashboard ?? true ? "checked" : ""}>
+        <span class="settings-toggle-track"></span>
+      </label>
     </div>
-    <div class="settings-toggle-group">
-      <div class="settings-toggle-item" aria-hidden="true"></div>
-      <div class="settings-toggle-item">
-        <div class="settings-toggle-item-label">Dashboard</div>
-        <label class="settings-toggle" title="Show as a dedicated dashboard tab">
-          <input type="checkbox" data-provider="api-integrations" data-role="api-integrations-dashboard" ${(visibility?.dashboard ?? true) ? 'checked' : ''}>
-          <span class="settings-toggle-track"></span>
-        </label>
-      </div>
-      <div class="settings-toggle-gear-slot" aria-hidden="true"></div>
-    </div>
-  `;
-
-  row.querySelector('input[type="checkbox"]')?.addEventListener('change', async (event) => {
+    <div class="settings-toggle-gear-slot" aria-hidden="true"></div>
+  </div>
+`;
+  row.querySelector('input[type="checkbox"]')?.addEventListener("change", async (event) => {
     const input = event.target;
     const enabled = input.checked;
-    const feedback = document.getElementById('settings-feedback');
+    const feedback = document.getElementById("settings-feedback");
     input.disabled = true;
     try {
       invalidateSettingsData();
       const res = await authFetch(`${API_BASE}/api/settings`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ api_integrations_visibility: { dashboard: enabled } }),
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_integrations_visibility: { dashboard: enabled } })
       });
       const data = await res.json();
       if (!res.ok) {
         input.checked = !enabled;
-        showSettingsFeedback(feedback, data.error || 'Failed to update API Integrations visibility.', 'error');
+        showSettingsFeedback(feedback, data.error || "Failed to update API Integrations visibility.", "error");
         return;
       }
       State.apiIntegrationsVisibility = data.api_integrations_visibility || { dashboard: enabled };
       syncDashboardTabOrderFromDOM();
       await populateDashboardTabOrder();
-      showSettingsFeedback(feedback, `API Integrations dashboard ${enabled ? 'enabled' : 'disabled'}.`, 'success');
+      showSettingsFeedback(feedback, `API Integrations dashboard ${enabled ? "enabled" : "disabled"}.`, "success");
     } catch (e) {
       input.checked = !enabled;
-      showSettingsFeedback(feedback, 'API Integrations visibility update failed.', 'error');
+      showSettingsFeedback(feedback, "API Integrations visibility update failed.", "error");
     } finally {
       input.disabled = false;
     }
   });
-
   return row;
 }
 
@@ -15049,32 +15123,28 @@ function escapeHtml(str) {
   return escapeHTML(str);
 }
 
+function uiString(key, fallback) {
+  const value = window.slT ? window.slT(key) : key;
+  return value === key ? fallback : value;
+}
 async function updateNotificationCenter() {
   const alerts = await fetchSystemAlerts();
   _notificationAlerts = alerts;
-
-  const badge = document.getElementById('notification-badge');
-  const list = document.getElementById('notification-list');
-
+  const badge = document.getElementById("notification-badge");
+  const list = document.getElementById("notification-list");
   if (!badge || !list) return;
-
-  // Update badge
   if (alerts.length > 0) {
-    badge.textContent = alerts.length > 99 ? '99+' : alerts.length;
-    badge.style.display = 'flex';
+    badge.textContent = alerts.length > 99 ? "99+" : alerts.length;
+    badge.style.display = "flex";
   } else {
-    badge.style.display = 'none';
+    badge.style.display = "none";
   }
-
-  // Update list
   if (alerts.length === 0) {
-    list.innerHTML = '<div class="notification-empty">No notifications</div>';
+    list.innerHTML = '<div class="notification-empty" data-i18n="workspace.noNotifications">' + escapeHTML(uiString("workspace.noNotifications", "No notifications")) + '</div>';
   } else {
-    list.innerHTML = alerts.map(renderNotificationItem).join('');
-
-    // Add dismiss handlers
-    list.querySelectorAll('.notification-dismiss').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
+    list.innerHTML = alerts.map(renderNotificationItem).join("");
+    list.querySelectorAll(".notification-dismiss").forEach((btn) => {
+      btn.addEventListener("click", async (e) => {
         e.stopPropagation();
         const id = parseInt(btn.dataset.dismissId, 10);
         await dismissAlert(id);

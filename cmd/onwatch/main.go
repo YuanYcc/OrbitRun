@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -72,6 +73,16 @@ func (d dualHandler) WithGroup(name string) slog.Handler {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "desktop-pet" {
+		if err := runDesktopPetCLI(os.Args[2:]); err != nil {
+			fmt.Fprintf(os.Stderr, "桌宠：%v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 1 && launchDesktopIfBuilt() {
+		return
+	}
 	if err := runWithCrashCapture(); err != nil {
 		if !errors.Is(err, errCodexProfileRefreshAborted) {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -797,7 +808,7 @@ func run() error {
 	// production starts to the installed LaunchAgent. The launchd job itself
 	// still takes over from a previous standalone instance.
 	underLaunchd := service.UnderSupervisor()
-	if shouldHandOffToLaunchd(testMode, underLaunchd) {
+	if desktopRun == nil && shouldHandOffToLaunchd(testMode, underLaunchd) {
 		if err := loadLaunchAgent(); err != nil {
 			return fmt.Errorf("start via launchd: %w", err)
 		}
@@ -812,9 +823,19 @@ func run() error {
 	debug.SetGCPercent(50)                 // GC at 50% heap growth (default 100)
 
 	// Phase 3: Parse flags and load config
-	cfg, err := config.Load()
+	var cfg *config.Config
+	var err error
+	if desktopRun == nil {
+		cfg, err = config.Load()
+	} else {
+		cfg, err = config.LoadDesktop(desktopRun.root)
+	}
 	if err != nil {
 		return fmt.Errorf("failed to load config: %w", err)
+	}
+
+	if desktopRun != nil {
+		desktopRun.configure(cfg)
 	}
 
 	// Resolve auth tokens before any banner output so displayed providers
@@ -869,10 +890,12 @@ func run() error {
 	// the parent is still alive (systemd tracks it). After the child kills
 	// the parent below, systemd sees Restart=always and auto-starts the new binary.
 	// No-op if not under systemd or already up to date.
-	update.MigrateSystemdUnit(slog.Default())
+	if desktopRun == nil {
+		update.MigrateSystemdUnit(slog.Default())
+	}
 
 	// Stop any previous instance (parent does this, daemon child skips it).
-	if !isDaemonChild {
+	if desktopRun == nil && !isDaemonChild {
 		stopPreviousInstance(cfg.Port, testMode)
 		_ = stopMenubarProcess(testMode)
 	}
@@ -965,12 +988,14 @@ func run() error {
 	// In debug mode - and under launchd, where there is no parent - we write
 	// our own, so `onwatch status`, `onwatch stop` and `onwatch update` can
 	// find the running instance.
-	if shouldWriteOwnPIDFile(cfg.DebugMode, underLaunchd) {
+	if desktopRun == nil && shouldWriteOwnPIDFile(cfg.DebugMode, underLaunchd) {
 		if err := writePIDFile(cfg.Port); err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: could not write PID file: %v\n", err)
 		}
 	}
-	defer removePIDFile()
+	if desktopRun == nil {
+		defer removePIDFile()
+	}
 
 	// Setup logging
 	logWriter, err := cfg.LogWriter()
@@ -1070,25 +1095,32 @@ func run() error {
 	// Password precedence: a password set from the dashboard (stored in the
 	// DB) wins over .env. While the stored one is still the default, a real
 	// ONWATCH_ADMIN_PASS replaces it so nobody is locked out (issue #117).
-	dbHash, hashErr := db.GetUser(cfg.AdminUser)
-	if hashErr != nil {
-		dbHash = ""
-	}
-	hash, src := resolveAdminPassHash(dbHash, cfg.AdminPass)
-	cfg.AdminPassHash = hash
-	switch src {
-	case passFromDB:
-		logger.Info("Using database-stored password for auth")
-	case passFromEnvInitial:
-		if storeErr := db.UpsertUser(cfg.AdminUser, cfg.AdminPassHash); storeErr != nil {
-			logger.Warn("Failed to store initial password hash", "error", storeErr)
+	if desktopRun != nil {
+		cfg.AdminPassHash, err = web.HashPassword(cfg.AdminPass)
+		if err != nil {
+			return fmt.Errorf("create desktop sign-in: %w", err)
 		}
-		logger.Info("Stored initial password hash in database")
-	case passFromEnvReplacesDefault:
-		if storeErr := db.UpsertUser(cfg.AdminUser, cfg.AdminPassHash); storeErr != nil {
-			logger.Warn("Failed to store password hash from ONWATCH_ADMIN_PASS", "error", storeErr)
+	} else {
+		dbHash, hashErr := db.GetUser(cfg.AdminUser)
+		if hashErr != nil {
+			dbHash = ""
 		}
-		logger.Info("Replaced default dashboard password with ONWATCH_ADMIN_PASS")
+		hash, src := resolveAdminPassHash(dbHash, cfg.AdminPass)
+		cfg.AdminPassHash = hash
+		switch src {
+		case passFromDB:
+			logger.Info("Using database-stored password for auth")
+		case passFromEnvInitial:
+			if storeErr := db.UpsertUser(cfg.AdminUser, cfg.AdminPassHash); storeErr != nil {
+				logger.Warn("Failed to store initial password hash", "error", storeErr)
+			}
+			logger.Info("Stored initial password hash in database")
+		case passFromEnvReplacesDefault:
+			if storeErr := db.UpsertUser(cfg.AdminUser, cfg.AdminPassHash); storeErr != nil {
+				logger.Warn("Failed to store password hash from ONWATCH_ADMIN_PASS", "error", storeErr)
+			}
+			logger.Info("Replaced default dashboard password with ONWATCH_ADMIN_PASS")
+		}
 	}
 	if cfg.AdminPassHash == sha256hex(defaultAdminPass) {
 		logger.Warn("USING DEFAULT PASSWORD - dashboard login is " + cfg.AdminUser + " / " + defaultAdminPass +
@@ -2347,13 +2379,19 @@ func run() error {
 	serverErr := make(chan error, 1)
 	go func() {
 		logger.Info("Starting web server", "port", cfg.Port)
-		if err := server.Start(); err != nil {
+		var err error
+		if desktopRun == nil {
+			err = server.Start()
+		} else {
+			err = server.StartDesktop(desktopRun.listener, desktopRun.ticket, cfg.AdminUser, cfg.AdminPass)
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- fmt.Errorf("server error: %w", err)
 		}
 	}()
 
 	go func() {
-		if !waitForServerReady(cfg.Port, 10*time.Second) {
+		if desktopRun != nil || !waitForServerReady(cfg.Port, 10*time.Second) {
 			return
 		}
 		if !cfg.TestMode {
@@ -2390,11 +2428,20 @@ func run() error {
 	}()
 
 	// Wait for signal or error
+	var desktopStop <-chan struct{}
+	if desktopRun != nil {
+		desktopStop = desktopRun.stop
+	}
+	var runErr error
 	select {
+	case <-desktopStop:
 	case sig := <-sigChan:
 		logger.Info("Received signal, shutting down gracefully", "signal", sig)
 	case err := <-serverErr:
 		logger.Error("Server failed", "error", err)
+		if desktopRun != nil {
+			runErr = err
+		}
 		cancel()
 	}
 
@@ -2404,7 +2451,9 @@ func run() error {
 	// Cancel context to stop agent
 	cancel()
 	agentMgr.StopAll()
-	_ = stopMenubarProcess(cfg.TestMode)
+	if desktopRun == nil {
+		_ = stopMenubarProcess(cfg.TestMode)
+	}
 
 	// Give agent a moment to clean up
 	time.Sleep(100 * time.Millisecond)
@@ -2423,7 +2472,7 @@ func run() error {
 	}
 
 	logger.Info("Shutdown complete")
-	return nil
+	return runErr
 }
 
 // runStop stops any running onwatch instance.
@@ -2963,6 +3012,7 @@ func printHelp() {
 	fmt.Printf("  price              %s\n", i18n.T("cli.cmd.price"))
 	fmt.Printf("  handoff export     %s\n", i18n.T("cli.cmd.handoffExport"))
 	fmt.Printf("  handoff verify     %s\n", i18n.T("cli.cmd.handoffVerify"))
+	fmt.Println("  handoff brief      Preview a paste-ready handoff for another agent")
 	fmt.Printf("  vault              %s\n", i18n.T("cli.cmd.vault"))
 	fmt.Printf("  backup / restore   %s\n", i18n.T("cli.cmd.backup"))
 	fmt.Printf("  queue              %s\n", i18n.T("cli.cmd.queue"))

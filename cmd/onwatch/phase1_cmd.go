@@ -235,9 +235,22 @@ func readSampleFile(path string) ([]sounding.Sample, time.Time, error) {
 
 func runHandoff(args []string) error {
 	if len(args) == 0 {
-		return errors.New("handoff: export or verify")
+		return errors.New("handoff: export, verify, brief, import, or relay")
 	}
 	switch args[0] {
+	case "relay":
+		return runHandoffRelay(args[1:])
+	case "brief":
+		dir := flagValue(args, "--in")
+		if dir == "" {
+			return errors.New("handoff brief: --in is required")
+		}
+		brief, err := handoff.Brief(dir, flagValue(args, "--to"))
+		if err != nil {
+			return err
+		}
+		fmt.Print(brief)
+		return nil
 	case "verify":
 		dir := flagValue(args, "--in")
 		if dir == "" {
@@ -252,9 +265,24 @@ func runHandoff(args []string) error {
 		return runHandoffImport(args[1:])
 	case "export":
 		task := flagValue(args, "--task")
+		if taskFile := flagValue(args, "--task-file"); taskFile != "" {
+			if task != "" {
+				return errors.New("handoff export: use either --task or --task-file")
+			}
+			f, err := os.Open(taskFile)
+			if err != nil {
+				return err
+			}
+			raw, err := io.ReadAll(io.LimitReader(f, (64<<10)+1))
+			_ = f.Close()
+			if err != nil {
+				return err
+			}
+			task = string(raw)
+		}
 		out := flagValue(args, "--out")
 		if task == "" || out == "" {
-			return errors.New("handoff export: --task and --out are required")
+			return errors.New("handoff export: --task or --task-file, and --out, are required")
 		}
 		var budget *handoff.Budget
 		if path := flagValue(args, "--budget"); path != "" {

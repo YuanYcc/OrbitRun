@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrbitRun · Dispatch</title><link rel="stylesheet" href="{{.BasePath}}/static/native-dispatch.css?v={{dispatchVersion "native-dispatch.css"}}"><script src="{{.BasePath}}/static/native-dispatch.js?v={{dispatchVersion "native-dispatch.js"}}" defer></script><script src="{{.BasePath}}/static/native-dispatch-queue.js?v={{dispatchVersion "native-dispatch-queue.js"}}" defer></script></head>
+<body data-base="{{.BasePath}}"><main>
+<nav><a href="{{.BasePath}}/#queue">← OrbitRun</a><a href="{{.BasePath}}/personal-ai" lang="{{.UILocale}}">{{if eq .UILocale "zh-CN"}}个人 AI 规划{{else if eq .UILocale "zh-TW"}}個人 AI 規劃{{else if eq .UILocale "ko"}}개인 AI 계획{{else if eq .UILocale "ja"}}パーソナル AI プラン{{else}}Personal AI planner{{end}}</a><a href="{{.BasePath}}/cross-review" id="crossReviewWorkbench">{{if eq .UILocale "zh-CN"}}交叉审查{{else if eq .UILocale "zh-TW"}}交叉審查{{else if eq .UILocale "ja"}}クロスレビュー{{else if eq .UILocale "ko"}}교차 검토{{else}}Cross-review{{end}}</a></nav>
+<header><span id="eyebrow"></span><h1 id="title"></h1><p id="intro"></p></header>
+<p><a id="dispatchNoticesLink" href="{{.BasePath}}/dispatch-notifications">Notifications</a></p>
+<div class="columns"><section><h2 id="newTitle"></h2><form id="draft">
+<label><span data-t="platform"></span><select name="platform"><option value="codex">Codex</option><option value="claude-code">Claude Code</option></select></label>
+<label><span data-t="account"></span><input name="account" required maxlength="96" autocomplete="off"></label>
+<label><span data-t="model"></span><input name="model" required maxlength="96" autocomplete="off"></label>
+<label><span data-t="workspace"></span><input name="workspace" required maxlength="96" autocomplete="off"></label>
+<label><span data-t="input"></span><textarea name="text" required maxlength="16384" rows="4" autocomplete="off"></textarea></label>
+<label><span id="criterionLabel"></span><input name="digest" pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off"></label><details><summary id="probeCaption"></summary><p id="probeNote"></p><button type="button" id="probe"></button><p id="probeOutput" role="status"></p></details><p id="privacy"></p><button id="create" type="submit"></button></form></section>
+<section><h2 id="listTitle"></h2><select id="tasks"></select><div id="detail" aria-live="polite"></div>
+<details id="queuePanel"><summary id="queueHeading"></summary><p id="queueHelp"></p><label><span id="priorityLabel"></span><input id="queuePriority" type="number" min="0" max="100" value="50"></label><label><span id="depsLabel"></span><select id="queueDeps" multiple size="3"></select></label><div class="actions"><button type="button" id="queueSave"></button><button type="button" id="queueBind"></button></div><p id="queueState" aria-live="polite"></p><p id="queueNotice" role="status"></p></details>
+<p id="reviewLabel"></p><label class="ack"><input type="checkbox" id="ack"><span data-t="ackText"></span></label>
+<div class="actions"><button id="run" data-action="run"></button><button id="resume" data-action="continue"></button><button id="verify" data-action="verify"></button><button id="checkpoint" data-action="checkpoint"></button><button id="cancel" data-action="cancel"></button><button id="reconcile" data-action="reconcile"></button></div><p id="notice" role="status"></p>
+</section></div></main></body></html>

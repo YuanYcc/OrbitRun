@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/api"
 	"github.com/onllm-dev/onwatch/v2/internal/notify"
 	"github.com/onllm-dev/onwatch/v2/internal/store"
@@ -102,6 +103,16 @@ func (a *MoonshotAgent) poll(ctx context.Context) {
 		if err := a.tracker.Process(snapshot); err != nil {
 			a.logger.Error("Moonshot tracker processing failed", "error", err)
 		}
+	}
+	if resp.WalletCurrency != "" {
+		w := agents.Wallet{Source: "moonshot_api", ObservedAt: now, Amounts: []agents.WalletAmount{{
+			Currency: resp.WalletCurrency, Available: &resp.Data.AvailableBalance, Cash: &resp.Data.CashBalance, Bonus: &resp.Data.VoucherBalance,
+		}}}
+		if err := agents.WriteWallet(a.store, "moonshot", w); err != nil {
+			a.logger.Warn("could not store Moonshot wallet")
+		}
+	} else {
+		_ = a.store.SetSetting(agents.WalletKey("moonshot"), "")
 	}
 	// Published after the write, so listeners (the dashboard response cache,
 	// the menubar prebuild) see the new snapshot.

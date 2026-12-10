@@ -2,6 +2,8 @@ package handoff
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,7 +28,8 @@ type Checkpoint struct {
 // and checks the files out in a new git worktree. Existing files that differ
 // are reported and left untouched.
 func Import(pkgDir, repo string) (Checkpoint, error) {
-	if err := Verify(pkgDir); err != nil {
+	man, _, err := readVerified(pkgDir)
+	if err != nil {
 		return Checkpoint{}, err
 	}
 	if err := gitDirty(repo); err != nil {
@@ -41,39 +44,66 @@ func Import(pkgDir, repo string) (Checkpoint, error) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return Checkpoint{}, fmt.Errorf("handoff: worktree: %s", strings.TrimSpace(string(out)))
 	}
-	data, err := os.ReadFile(filepath.Join(pkgDir, "manifest.json"))
+	srcRoot, err := os.OpenRoot(pkgDir)
 	if err != nil {
 		return Checkpoint{}, err
 	}
-	var man manifest
-	if err := json.Unmarshal(data, &man); err != nil {
+	defer srcRoot.Close()
+	destRoot, err := os.OpenRoot(worktree)
+	if err != nil {
 		return Checkpoint{}, err
 	}
+	defer destRoot.Close()
 	cp := Checkpoint{Package: pkgDir, Worktree: worktree, CreatedAt: time.Now().UTC()}
-	for _, f := range man.Files {
-		src := filepath.Join(pkgDir, filepath.FromSlash(f.Path))
-		dest := filepath.Join(worktree, filepath.FromSlash(f.Path))
-		if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+	if len(man.Files) > 0 {
+		if err := destRoot.Mkdir("context", 0o700); err != nil && !errors.Is(err, os.ErrExist) {
 			return cp, err
 		}
-		incoming, err := os.ReadFile(src)
+		info, err := destRoot.Lstat("context")
+		if err != nil || !info.IsDir() {
+			return cp, errors.New("handoff: receiving context must be an actual directory")
+		}
+	}
+	for _, f := range man.Files {
+		incoming, err := readPackageFile(srcRoot, f.Path, maxPackageFile)
 		if err != nil {
 			return cp, err
 		}
-		existing, err := os.ReadFile(dest)
-		if err == nil && !bytes.Equal(existing, incoming) {
-			cp.Conflicts = append(cp.Conflicts, f.Path)
+		sum := sha256.Sum256(incoming)
+		if hex.EncodeToString(sum[:]) != f.SHA256 || int64(len(incoming)) != f.Bytes {
+			return cp, errors.New("handoff: an attachment changed after verification")
+		}
+		info, err := destRoot.Lstat(f.Path)
+		if err == nil {
+			if !info.Mode().IsRegular() || info.Size() > maxPackageFile {
+				cp.Conflicts = append(cp.Conflicts, f.Path)
+				continue
+			}
+			existing, err := destRoot.ReadFile(f.Path)
+			if err != nil {
+				return cp, err
+			}
+			if !bytes.Equal(existing, incoming) {
+				cp.Conflicts = append(cp.Conflicts, f.Path)
+			} else {
+				cp.Copied = append(cp.Copied, f.Path)
+			}
 			continue
 		}
-		if err == nil && bytes.Equal(existing, incoming) {
-			cp.Copied = append(cp.Copied, f.Path)
-			continue
-		}
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
+		if !errors.Is(err, os.ErrNotExist) {
 			return cp, err
 		}
-		if err := os.WriteFile(dest, incoming, 0o600); err != nil {
+		dst, err := destRoot.OpenFile(f.Path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
 			return cp, err
+		}
+		_, err = dst.Write(incoming)
+		closeErr := dst.Close()
+		if err != nil {
+			return cp, err
+		}
+		if closeErr != nil {
+			return cp, closeErr
 		}
 		cp.Copied = append(cp.Copied, f.Path)
 	}
@@ -81,8 +111,17 @@ func Import(pkgDir, repo string) (Checkpoint, error) {
 	if err != nil {
 		return cp, err
 	}
-	if err := os.WriteFile(filepath.Join(worktree, ".soundingline-checkpoint.json"), append(raw, '\n'), 0o600); err != nil {
+	checkpoint, err := destRoot.OpenFile(".soundingline-checkpoint.json", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
 		return cp, err
+	}
+	_, err = checkpoint.Write(append(raw, '\n'))
+	closeErr := checkpoint.Close()
+	if err != nil {
+		return cp, err
+	}
+	if closeErr != nil {
+		return cp, closeErr
 	}
 	return cp, nil
 }

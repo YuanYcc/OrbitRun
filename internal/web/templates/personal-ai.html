@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrbitRun · {{if eq .UILocale "zh-CN"}}个人 AI 规划{{else if eq .UILocale "ko"}}개인 AI 계획{{else if eq .UILocale "ja"}}パーソナル AI プラン{{else}}Personal AI planner{{end}}</title>
+<link rel="stylesheet" href="{{.BasePath}}/static/personal-ai.css?v={{dispatchVersion "personal-ai.css"}}">
+<script src="{{.BasePath}}/static/personal-ai.js?v={{dispatchVersion "personal-ai.js"}}" defer></script></head>
+<body data-base="{{.BasePath}}"><main><nav><a href="{{.BasePath}}/dispatch" id="back">← OrbitRun</a><label class="locale">🌐 <select id="language" aria-label="Language / 语言 / 언어 / 言語"><option value="en">English</option><option value="zh-CN">简体中文</option><option value="ja">日本語</option><option value="ko">한국어</option></select></label></nav>
+<header><small>ORBITRUN · LOCAL</small><h1 id="title"></h1><p id="intro"></p></header>
+<section class="switch"><div><h2 id="modeLabel"></h2><p id="modeHelp"></p></div><button type="button" id="toggle" disabled></button></section>
+<div id="workspace" hidden><div class="columns"><section><span class="num">01</span><h2 id="goalLabel"></h2>
+<label><span id="kindLabel"></span><select id="kind"></select></label><details id="proposalFile"><summary id="importLabel"></summary><p id="importHelp"></p><label><span id="fileLabel"></span><input type="file" id="modelFile" accept=".json,application/json"></label><button type="button" id="example"></button></details><div id="stages"></div><p id="noDrafts"></p>
+<button type="button" id="preview"></button></section><section><span class="num">02</span><h2 id="savedLabel"></h2><label><span id="chooseLabel"></span><select id="plans"></select></label><div id="results" aria-live="polite"></div>
+<div id="actions" hidden><label class="ack"><input type="checkbox" id="ack"><span id="ackText"></span></label>
+<div class="buttons"><button type="button" id="adopt"></button><button type="button" id="stage"></button><button type="button" id="refresh"></button><button type="button" id="forget"></button></div></div></section></div></div><p id="notice" role="status" aria-live="polite"></p></main></body></html>

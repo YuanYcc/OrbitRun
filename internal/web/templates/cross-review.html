@@ -1,0 +1,11 @@
+<!doctype html><html lang="{{.UILocale}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrbitRun · Cross-review</title><link rel="stylesheet" href="{{.BasePath}}/static/native-dispatch.css?v={{dispatchVersion "native-dispatch.css"}}"><script src="{{.BasePath}}/static/cross-review.js?v={{dispatchVersion "cross-review.js"}}" defer></script></head>
+<body data-base="{{.BasePath}}"><main><nav><a href="{{.BasePath}}/dispatch" id="back"></a><small>OrbitRun · 1.4.2</small></nav>
+<header><h1 id="title"></h1><p id="intro"></p></header><div class="columns"><section><h2 id="snapshot"></h2>
+<label><span id="sourceLabel"></span><select id="source"></select></label>
+<label><span id="baseLabel"></span><input id="base" maxlength="64" autocomplete="off"></label><label><span id="headLabel"></span><input id="head" maxlength="64" autocomplete="off"></label>
+<label><span id="fileLabel"></span><textarea id="files" rows="2" maxlength="1288"></textarea></label><button id="preview" type="button"></button><pre id="diff" tabindex="0"></pre>
+<label><span id="modelsLabel"></span><textarea id="reviewers" rows="2" maxlength="900"></textarea></label><label><span id="capLabel"></span><input id="cap" type="number" min="1" max="3" value="2"></label>
+<label class="ack"><input id="reviewed" type="checkbox"><span id="ackLabel"></span></label><button type="button" id="save"></button><button type="button" id="revise"></button></section>
+<section><h2 id="reports"></h2><label><span id="savedLabel"></span><select id="cases"></select></label><div id="status" aria-live="polite"></div><button type="button" id="caseDiff"></button><pre id="casePreview" tabindex="0"></pre>
+<label><span id="roleLabel"></span><select id="roles"></select></label><label class="ack"><input id="permission" type="checkbox"><span id="permissionLabel"></span></label>
+<div class="actions"><button type="button" id="confirm"></button><button type="button" id="receipt"></button></div><p id="message" role="status"></p></section></div></main></body></html>

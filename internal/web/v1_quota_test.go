@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/api"
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
@@ -127,4 +128,34 @@ func openV1Store(t *testing.T) *store.Store {
 	}
 	t.Cleanup(func() { s.Close() })
 	return s
+}
+
+func TestTaskEstimateSeparateWindows(t *testing.T) {
+	short, week, cost, weekCost := 100., 0., 7., 2.
+	w := map[string]agents.Reading{"five_hour": {State: "known", Fresh: true, Percent: &short}, "seven_day": {State: "known", Fresh: true, Percent: &week}}
+	if got := taskBudget(w, nil, nil); got != "exhausted" {
+		t.Fatal(got)
+	}
+	week = 1
+	if got := taskBudget(w, &cost, nil); got != "low" {
+		t.Fatal(got)
+	}
+	if got := taskBudget(w, &cost, &weekCost); got != "insufficient" {
+		t.Fatal(got)
+	}
+	week = 35
+	if got := taskBudget(w, &cost, nil); got != "unknown" {
+		t.Fatal(got)
+	}
+	if got := taskBudget(w, &cost, &weekCost); got != "manualFit" {
+		t.Fatal(got)
+	}
+	delete(w, "seven_day")
+	if got := taskBudget(w, &cost, &weekCost); got != "unknown" {
+		t.Fatal(got)
+	}
+	w["seven_day"] = agents.Reading{State: "not_applicable"}
+	if got := taskBudget(w, &cost, nil); got != "manualFit" {
+		t.Fatal(got)
+	}
 }

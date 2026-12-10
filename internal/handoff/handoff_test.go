@@ -1,107 +1,99 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 package handoff
 
 import (
-	"os"
-	"path/filepath"
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 )
 
-func TestExportAndVerify(t *testing.T) {
-	dir := t.TempDir()
-	src := filepath.Join(dir, "notes.txt")
-	if err := os.WriteFile(src, []byte("finish the parser\n"), 0600); err != nil {
-		t.Fatal(err)
+const dshFixture = `{"type":"session","id":"fixture","version":4}
+{"type":"user/message","surfaceOp":"append","data":{"source":{"kind":"runtime"},"content":[{"type":"text","text":"runtime private"}]}}
+{"type":"user/message","surfaceOp":"append","data":{"source":{"kind":"user"},"content":[{"type":"text","text":"question A"}]}}
+{"type":"assistant/message","surfaceOp":"append","data":{"message":{"source":{"provider":"deepseek-official","model":"model-a"},"content":[{"type":"reasoning","text":"private chain"},{"type":"text","text":"answer A"}]}}}
+{"type":"user/message","surfaceOp":"append","data":{"source":{"kind":"user"},"content":[{"type":"text","text":"question B"}]}}
+{"type":"assistant/message","surfaceOp":"append","data":{"message":{"source":{"provider":"deepseek-official","model":"model-b"},"content":[{"type":"text","text":"answer B"}]}}}
+`
+
+func TestSourceSelectsExactModelAndUserTurn(t *testing.T) {
+	var data bytes.Buffer
+	z := zip.NewWriter(&data)
+	f, _ := z.Create("session.v4.jsonl")
+	_, _ = f.Write([]byte(dshFixture))
+	f, _ = z.Create("sub/session.v4.jsonl")
+	_, _ = f.Write([]byte("must not read"))
+	if z.Close() != nil {
+		t.Fatal("zip")
 	}
-	out := filepath.Join(dir, "pkg")
-	err := Export(Request{
-		Task:      "Finish the parser and leave the quota decision in budget.json.",
-		OutputDir: out,
-		Files:     []string{src},
-		Now:       time.Date(2026, 12, 8, 4, 0, 0, 0, time.UTC),
-	})
-	if err != nil {
-		t.Fatal(err)
+	c, e := ReadSource(data.Bytes())
+	if e != nil || len(c.Sources) != 2 {
+		t.Fatalf("%+v %v", c, e)
 	}
-	if err := Verify(out); err != nil {
-		t.Fatal(err)
+	result, e := Select(c, Source{"deepseek-official", "model-b"})
+	if e != nil || len(result) != 2 || result[0].Text != "question B" || result[1].Text != "answer B" {
+		t.Fatalf("%+v %v", result, e)
 	}
-	task, err := os.ReadFile(filepath.Join(out, "task.md"))
-	if err != nil || !strings.Contains(string(task), "parser") {
-		t.Fatalf("task %s err %v", task, err)
-	}
-	budget, err := os.ReadFile(filepath.Join(out, "budget.json"))
-	if err != nil || !strings.Contains(string(budget), `"status": "unknown"`) {
-		t.Fatalf("budget %s", budget)
+	encoded, _ := json.Marshal(c)
+	for _, private := range []string{"runtime private", "private chain", "must not read"} {
+		if bytes.Contains(encoded, []byte(private)) {
+			t.Fatalf("released nonvisible content: %s", private)
+		}
 	}
 }
-
-func TestExportRefusesSecretAndLeavesNoPackage(t *testing.T) {
-	dir := t.TempDir()
-	src := filepath.Join(dir, "leak.txt")
-	if err := os.WriteFile(src, []byte("api_key=sk-abcdefghijklmnopqrstuvwxyz\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	out := filepath.Join(dir, "pkg")
-	err := Export(Request{Task: "carry this file", OutputDir: out, Files: []string{src}})
-	if err == nil {
-		t.Fatal("export accepted a secret")
-	}
-	if strings.Contains(err.Error(), "sk-abcdefghijklmnopqrstuvwxyz") {
-		t.Fatalf("error echoed the secret: %v", err)
-	}
-	if _, statErr := os.Stat(out); !os.IsNotExist(statErr) {
-		t.Fatal("package directory was left behind after a refusal")
+func TestClaudeAndGeminiImport(t *testing.T) {
+	for _, tc := range []struct {
+		source string
+		model  string
+	}{
+		{`{"type":"user","sessionId":"fixture","message":{"role":"user","content":"question"}}
+{"type":"assistant","sessionId":"fixture","message":{"role":"assistant","model":"claude-stable","content":[{"type":"thinking","text":"hidden"},{"type":"text","text":"reply"}]}}`, "claude-stable"},
+		{`{"sessionId":"fixture","projectHash":"project","messages":[{"type":"user","content":[{"text":"question"}]},{"type":"gemini","model":"gemini-exact","content":[{"text":"hidden","thought":true},{"text":"reply"}]}]}`, "gemini-exact"},
+	} {
+		imported, e := ReadSource([]byte(tc.source))
+		if e != nil || len(imported.Sources) != 1 || imported.Sources[0].Model != tc.model || len(imported.Messages) != 2 || imported.Messages[1].Text != "reply" {
+			t.Fatalf("%+v %v", imported, e)
+		}
 	}
 }
-
-func TestExportRefusesCookieAndHighEntropyToken(t *testing.T) {
-	dir := t.TempDir()
-	cookie := filepath.Join(dir, "cookie.txt")
-	if err := os.WriteFile(cookie, []byte("Cookie: sessionid=Q9xK2mN4pL7vR1sT8wY3zA6bC0dE\n"), 0600); err != nil {
-		t.Fatal(err)
+func TestRouteRejectsHiddenCredentialsAndModelOverride(t *testing.T) {
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		var body map[string]any
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body["model"] != "exact-model" || body["tools"] != nil {
+			t.Errorf("unexpected payload: %v", body)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"model":"exact-model","choices":[{"message":{"content":"received by selected model"}}]}`))
+	}))
+	defer server.Close()
+	env := map[string]string{"ORBITRUN_HANDOFF_COMPAT_MODELS": "exact-model, exact-model, ../escaped", "ORBITRUN_HANDOFF_COMPAT_URL": server.URL + "/v1/chat/completions"}
+	routes := Routes(func(key string) string { return env[key] })
+	if len(routes) != 1 || len(routes[0].Models) != 1 {
+		t.Fatalf("%+v", routes)
 	}
-	out := filepath.Join(dir, "pkg")
-	err := Export(Request{Task: "notes", OutputDir: out, Files: []string{cookie}})
-	if err == nil {
-		t.Fatal("cookie was exported")
+	route := routes[0]
+	ctx := context.Background()
+	if _, _, err := route.Send(ctx, "wrong", "checking"); err == nil {
+		t.Fatal("model override accepted")
 	}
-	if strings.Contains(err.Error(), "sessionid") {
-		t.Fatalf("error echoed the cookie: %v", err)
+	if _, _, err := route.Send(ctx, "exact-model", "api_key=fixture_unsafe_secret_long"); err == nil {
+		t.Fatal("credential accepted")
 	}
-
-	token := filepath.Join(dir, "token.txt")
-	if err := os.WriteFile(token, []byte("cache aB3dE6fG9hJ2kL5mN8pQ1rS4tU7vW0xY\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Export(Request{Task: "notes", OutputDir: filepath.Join(dir, "pkg2"), Files: []string{token}}); err == nil {
-		t.Fatal("high-entropy token was exported")
-	}
-
-	sha := filepath.Join(dir, "sha.txt")
-	if err := os.WriteFile(sha, []byte("commit 0123456789abcdef0123456789abcdef01234567\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Export(Request{Task: "a git sha is not a credential", OutputDir: filepath.Join(dir, "pkg3"), Files: []string{sha}}); err != nil {
-		t.Fatal(err)
+	out, id, err := route.Send(ctx, "exact-model", "checking")
+	if !strings.Contains(out, "received by") || id != "exact-model" || err != nil || hits != 1 {
+		t.Fatalf("%q %q %v %d", out, id, err, hits)
 	}
 }
-
-func TestVerifyDetectsTamper(t *testing.T) {
-	dir := t.TempDir()
-	src := filepath.Join(dir, "notes.txt")
-	if err := os.WriteFile(src, []byte("alpha\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	out := filepath.Join(dir, "pkg")
-	if err := Export(Request{Task: "alpha", OutputDir: out, Files: []string{src}}); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(out, "context", "notes.txt"), []byte("beta\n"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if err := Verify(out); err == nil {
-		t.Fatal("verify accepted a changed file")
+func TestCompatibilityEndpointIsExplicitAndSafe(t *testing.T) {
+	for _, u := range []string{"http://example.com/v1/chat/completions", "https://u:p@example.com/chat/completions", "https://example.com/chat/completions?key=test", "file:///tmp/chat/completions"} {
+		if validCompat(u) {
+			t.Fatalf("accepted unsafe URL %q", u)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/onllm-dev/onwatch/v2/internal/dshmanaged"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -102,6 +103,10 @@ type CodexPauseReporter interface {
 
 // Handler handles HTTP requests for the web dashboard
 type Handler struct {
+	dshManager         *dshmanaged.Manager
+	dispatchNative     nativeDispatchRegistry
+	reviewNative       crossReviewRegistry
+	desktopUI          bool
 	store              *store.Store
 	zenmuxUsageMu      sync.Mutex
 	zenmuxUsageLast    time.Time
@@ -832,7 +837,7 @@ func NewHandler(store *store.Store, tracker *tracker.Tracker, logger *slog.Logge
 	}
 
 	// Parse dashboard template (layout + dashboard)
-	dashboardTmpl, err := template.New("").Funcs(recoveryTemplateFuncs).Funcs(peakHoursTemplateFuncs).Funcs(assetTemplateFuncs).ParseFS(templatesFS, "templates/layout.html", "templates/dashboard.html")
+	dashboardTmpl, err := template.New("").Funcs(recoveryTemplateFuncs).Funcs(peakHoursTemplateFuncs).Funcs(assetTemplateFuncs).ParseFS(templatesFS, "templates/layout.html", "templates/dashboard.html", "templates/claude-manual.html")
 	if err != nil {
 		logger.Error("failed to parse dashboard template", "error", err)
 		dashboardTmpl = template.New("empty")
@@ -1020,14 +1025,17 @@ func (h *Handler) triggerMenubarRefresh() {
 // SettingsPage renders the settings page.
 func (h *Handler) SettingsPage(w http.ResponseWriter, r *http.Request) {
 	data := map[string]interface{}{
-		"Title":         "Settings",
-		"Version":       h.version,
-		"BasePath":      h.getBasePath(),
-		"Experimental":  h.experimental(),
+		"Title":        "Settings",
+		"Version":      h.version,
+		"BasePath":     h.getBasePath(),
+		"Experimental": h.experimental(),
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	data["DesktopUI"], data["DesktopLanguage"] = h.desktopUI, h.desktopLanguage()
+	data["DesktopAppearance"] = h.desktopAppearance()
+	h.firstPaint(data, r)
 	if err := h.settingsTmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		h.logger.Error("failed to render settings template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -1753,6 +1761,7 @@ func applyProviderConfig(dst, src *config.Config) {
 	dst.MiniMaxAPIKey = src.MiniMaxAPIKey
 	dst.OpenRouterAPIKey = src.OpenRouterAPIKey
 	dst.MoonshotAPIKey = src.MoonshotAPIKey
+	dst.MoonshotBaseURL = src.MoonshotBaseURL
 	dst.DeepSeekAPIKey = src.DeepSeekAPIKey
 	dst.GeminiEnabled = src.GeminiEnabled
 	dst.GeminiAutoToken = src.GeminiAutoToken
@@ -1994,6 +2003,12 @@ func applyProviderSettingsLocked(st *store.Store, cfg *config.Config, logger *sl
 	}
 	if s := provSettings["moonshot"]; s != nil {
 		applySecret(&cfg.MoonshotAPIKey, s, "api_key")
+		switch s["region"] {
+		case "cn":
+			setString(&cfg.MoonshotBaseURL, "https://api.moonshot.cn")
+		case "global":
+			setString(&cfg.MoonshotBaseURL, "https://api.moonshot.ai")
+		}
 	}
 	if s := provSettings["deepseek"]; s != nil {
 		applySecret(&cfg.DeepSeekAPIKey, s, "api_key")
@@ -2670,6 +2685,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 		"Providers":       providers,
 		"ProviderLabels":  providerLabels,
 		"CurrentProvider": currentProvider,
+		"RequestedAPI":    strings.EqualFold(r.URL.Query().Get("provider"), "api-integrations"),
 		"Version":         h.version,
 		"HasSynthetic":    hasSynthetic,
 		"HasZai":          hasZai,
@@ -2688,6 +2704,9 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	data["DesktopUI"], data["DesktopLanguage"] = h.desktopUI, h.desktopLanguage()
+	data["DesktopAppearance"] = h.desktopAppearance()
+	h.firstPaint(data, r)
 	if err := h.dashboardTmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		h.logger.Error("failed to render dashboard template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -6007,20 +6026,33 @@ func (h *Handler) queryCodexSessionsByAccount(accountID int64) ([]*store.Session
 
 // ── Deep Insights ──
 
+// Localizable display metadata alongside stable English API fields. The action/plan
+// names and measured values are never passed through a text-replacement table.
+type insightCopy struct {
+	Fields       map[string]string `json:"fields"`
+	Args         map[string]string `json:"args,omitempty"`
+	Window       string            `json:"window,omitempty"`
+	ResetSeconds int64             `json:"reset_seconds,omitempty"`
+}
+
+func cxcopy(fields map[string]string) *insightCopy { return &insightCopy{Fields: fields} }
+
 type insightStat struct {
-	Value    string `json:"value"`
-	Label    string `json:"label"`
-	Sublabel string `json:"sublabel,omitempty"`
+	Copy     *insightCopy `json:"copy,omitempty"`
+	Value    string       `json:"value"`
+	Label    string       `json:"label"`
+	Sublabel string       `json:"sublabel,omitempty"`
 }
 
 type insightItem struct {
-	Key      string `json:"key"`
-	Type     string `json:"type"`
-	Severity string `json:"severity"`
-	Title    string `json:"title"`
-	Metric   string `json:"metric,omitempty"`
-	Sublabel string `json:"sublabel,omitempty"`
-	Desc     string `json:"description"`
+	Copy     *insightCopy `json:"copy,omitempty"`
+	Key      string       `json:"key"`
+	Type     string       `json:"type"`
+	Severity string       `json:"severity"`
+	Title    string       `json:"title"`
+	Metric   string       `json:"metric,omitempty"`
+	Sublabel string       `json:"sublabel,omitempty"`
+	Desc     string       `json:"description"`
 }
 
 // insightCorrelations maps analogous insight keys across providers.
@@ -8472,6 +8504,22 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		// every non-password field on every save, so presence alone is not a
 		// change; only a different value requires a restart.
 		storedSettings := cloneProviderSettings(existing)
+		if p, ok := provSettings["moonshot"].(map[string]interface{}); ok {
+			if region, _ := p["region"].(string); region != "" {
+				if region != "cn" && region != "global" {
+					respondError(w, http.StatusBadRequest, "invalid Kimi API region")
+					return
+				}
+				old, _ := storedSettings["moonshot"].(map[string]interface{})
+				if old["region"] != region {
+					key, _ := p["api_key"].(string)
+					if strings.TrimSpace(key) == "" {
+						respondError(w, http.StatusBadRequest, "更改 Kimi API 地区需要输入对应站点的新 API Key。")
+						return
+					}
+				}
+			}
+		}
 		clearedFields := applyProviderSettingClearFlags(provSettings)
 		for k, v := range provSettings {
 			newMap, newOK := v.(map[string]interface{})
@@ -8832,6 +8880,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	h.firstPaint(data, r)
 	if err := h.loginTmpl.ExecuteTemplate(w, "layout.html", data); err != nil {
 		h.logger.Error("failed to render login template", "error", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
@@ -12438,7 +12487,7 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 	latest, err := h.store.QueryLatestCodex(accountID)
 	markPartial(&resp.partial, err)
 	if err != nil || latest == nil {
-		resp.Insights = append(resp.Insights, insightItem{Type: "info", Severity: "info", Title: "Getting Started", Desc: "Keep onWatch running to collect Codex usage data. Insights will appear after a few snapshots."})
+		resp.Insights = append(resp.Insights, insightItem{Type: "info", Severity: "info", Copy: cxcopy(map[string]string{"title": "gettingStarted", "description": "gettingStartedDesc"}), Title: "Getting Started", Desc: "Keep onWatch running to collect Codex usage data. Insights will appear after a few snapshots."})
 		return resp
 	}
 	normalizedLatest := *latest
@@ -12461,7 +12510,7 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 	if latest.PlanType != "" {
 		resp.Stats = append(resp.Stats, insightStat{
 			Value: codexPlanLabel(latest.PlanType),
-			Label: "Plan",
+			Label: "Plan", Copy: cxcopy(map[string]string{"label": "plan"}),
 		})
 	}
 
@@ -12494,21 +12543,25 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 		resp.Stats = append(resp.Stats, insightStat{
 			Value:    fmt.Sprintf("%.1f%%", totalDelta/float64(len(primaryCycles))),
 			Label:    fmt.Sprintf("Average %s Usage/Cycle", primaryQuotaLabel),
+			Copy:     &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "meanUsage", "sublabel": "cycleCount"}, Args: map[string]string{"count": fmt.Sprint(len(primaryCycles))}},
 			Sublabel: fmt.Sprintf("%d cycles (30d)", len(primaryCycles)),
 		})
 		resp.Stats = append(resp.Stats, insightStat{
 			Value: fmt.Sprintf("%.1f%%", peak),
 			Label: fmt.Sprintf("%s Peak (30d)", primaryQuotaLabel),
+			Copy:  &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "peak30"}},
 		})
 	} else if active, err := h.store.QueryActiveCodexCycle(accountID, primaryQuotaName); err == nil && active != nil {
 		resp.Stats = append(resp.Stats, insightStat{
 			Value:    fmt.Sprintf("%.1f%%", active.TotalDelta),
 			Label:    fmt.Sprintf("%s Delta (Current)", primaryQuotaLabel),
 			Sublabel: fmt.Sprintf("peak %.1f%%", active.PeakUtilization),
+			Copy:     &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "delta", "sublabel": "peakValue"}, Args: map[string]string{"peak": fmt.Sprintf("%.1f", active.PeakUtilization)}},
 		})
 		resp.Stats = append(resp.Stats, insightStat{
 			Value: fmt.Sprintf("%.1f%%", active.PeakUtilization),
 			Label: fmt.Sprintf("%s Peak (Current)", primaryQuotaLabel),
+			Copy:  &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "peakCurrent"}},
 		})
 	} else if codexIsFreePlan(latest.PlanType) {
 		if legacyActive, legacyErr := h.store.QueryActiveCodexCycle(accountID, "five_hour"); legacyErr == nil && legacyActive != nil {
@@ -12516,10 +12569,12 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 				Value:    fmt.Sprintf("%.1f%%", legacyActive.TotalDelta),
 				Label:    fmt.Sprintf("%s Delta (Current)", primaryQuotaLabel),
 				Sublabel: fmt.Sprintf("peak %.1f%%", legacyActive.PeakUtilization),
+				Copy:     &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "delta", "sublabel": "peakValue"}, Args: map[string]string{"peak": fmt.Sprintf("%.1f", legacyActive.PeakUtilization)}},
 			})
 			resp.Stats = append(resp.Stats, insightStat{
 				Value: fmt.Sprintf("%.1f%%", legacyActive.PeakUtilization),
 				Label: fmt.Sprintf("%s Peak (Current)", primaryQuotaLabel),
+				Copy:  &insightCopy{Window: primaryQuotaName, Fields: map[string]string{"label": "peakCurrent"}},
 			})
 		}
 	}
@@ -12561,6 +12616,7 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 			Type:     "info",
 			Severity: "info",
 			Title:    "Collecting Insights",
+			Copy:     cxcopy(map[string]string{"title": "collecting", "description": "collectingDesc"}),
 			Desc:     "Keep onWatch running to collect enough Codex history for burn-rate and pace analytics.",
 		})
 	}
@@ -12617,14 +12673,20 @@ func buildCodexQuotaBurnRateInsight(key string, title string, quota *api.CodexQu
 		projected = summary.ProjectedUtil
 	}
 	sublabel := fmt.Sprintf("~%.0f%% by reset", projected)
+	cp := &insightCopy{Window: quota.Name, Fields: map[string]string{"title": "burnRate", "metric": "analyzing", "sublabel": "byReset", "description": "burnCollect"}, Args: map[string]string{"projected": fmt.Sprintf("%.0f", projected), "used": fmt.Sprintf("%.0f", quota.Utilization)}}
 
 	if summary != nil && summary.CurrentRate > 0.01 {
+		cp.Fields["metric"] = "rate"
+		cp.Args["rate"] = fmt.Sprintf("%.1f", summary.CurrentRate)
+		cp.Fields["description"] = "burnDesc"
 		desc := fmt.Sprintf("Currently at %.0f%%. At this rate, projected %.0f%% by reset.", quota.Utilization, projected)
 		if summary.ResetsAt != nil && summary.TimeUntilReset > 0 {
+			cp.Fields["description"] = "burnDescTimed"
+			cp.ResetSeconds = int64(summary.TimeUntilReset.Seconds())
 			desc = fmt.Sprintf("Currently at %.0f%%. At this rate, projected %.0f%% by reset in %s.", quota.Utilization, projected, formatDuration(summary.TimeUntilReset))
 		}
 		return insightItem{
-			Key:      key,
+			Key: key, Copy: cp,
 			Type:     "forecast",
 			Severity: codexInsightSeverity(quota.Utilization),
 			Title:    title,
@@ -12635,7 +12697,7 @@ func buildCodexQuotaBurnRateInsight(key string, title string, quota *api.CodexQu
 	}
 
 	return insightItem{
-		Key:      key,
+		Key: key, Copy: cp,
 		Type:     "info",
 		Severity: "info",
 		Title:    title,
@@ -12662,8 +12724,9 @@ func (h *Handler) buildCodexReviewPaceInsight(latest *api.CodexSnapshot, summari
 		remaining = 0
 	}
 
+	cp := &insightCopy{Fields: map[string]string{"title": "review", "sublabel": "remaining", "metric": "analyzing", "description": "reviewCollect"}, Args: map[string]string{"remaining": fmt.Sprintf("%.0f", remaining)}}
 	item := insightItem{
-		Key:      "forecast_code_review",
+		Copy: cp, Key: "forecast_code_review",
 		Type:     "forecast",
 		Title:    "Review Request Pace",
 		Sublabel: fmt.Sprintf("%.0f%% remaining", remaining),
@@ -12681,11 +12744,18 @@ func (h *Handler) buildCodexReviewPaceInsight(latest *api.CodexSnapshot, summari
 	if summary.ProjectedUtil > projected {
 		projected = summary.ProjectedUtil
 	}
+	cp.Fields["metric"] = "rate"
+	cp.Args["rate"] = fmt.Sprintf("%.1f", summary.CurrentRate)
+	cp.Fields["sublabel"] = "byReset"
+	cp.Args["projected"] = fmt.Sprintf("%.0f", projected)
+	cp.Fields["description"] = "reviewDesc"
 	item.Severity = codexRemainingStatus(remaining)
 	item.Metric = fmt.Sprintf("%.1f%%/hr", summary.CurrentRate)
 	item.Sublabel = fmt.Sprintf("~%.0f%% by reset", projected)
 	item.Desc = fmt.Sprintf("%.0f%% remaining. At this pace, projected %.0f%% used by reset.", remaining, projected)
 	if summary.ResetsAt != nil && summary.TimeUntilReset > 0 {
+		cp.Fields["description"] = "reviewDescTimed"
+		cp.ResetSeconds = int64(summary.TimeUntilReset.Seconds())
 		item.Desc = fmt.Sprintf(
 			"%.0f%% remaining. At this pace, projected %.0f%% used by reset in %s.",
 			remaining,
@@ -12774,7 +12844,8 @@ func (h *Handler) buildCodexWeeklyPaceInsight(latest *api.CodexSnapshot, summari
 		delta = -delta
 	}
 
-	item := insightItem{
+	cp := &insightCopy{Fields: map[string]string{"title": "weeklyPace", "description": "paceDesc"}, Args: map[string]string{"used": fmt.Sprintf("%.0f", weeklyQuota.Utilization), "expected": fmt.Sprintf("%.0f", expectedUsed)}}
+	item := insightItem{Copy: cp,
 		Key:      "weekly_pace",
 		Type:     "trend",
 		Severity: "info",
@@ -12784,20 +12855,28 @@ func (h *Handler) buildCodexWeeklyPaceInsight(latest *api.CodexSnapshot, summari
 	// Mode suffix for description clarity.
 	modeSuffix := ""
 	if paceMode == "5-day" || paceMode == "6-day" {
+		cp.Args["workdays"] = strings.TrimSuffix(paceMode, "-day")
+		cp.Fields["description"] = "paceDescWorkdays"
 		modeSuffix = fmt.Sprintf(" [%s]", paceMode)
 	}
 
 	rawDelta := weeklyQuota.Utilization - expectedUsed
 	switch {
 	case rawDelta >= -2 && rawDelta <= 2:
+		cp.Fields["metric"] = "onPace"
+		cp.Args["delta"] = fmt.Sprintf("%.0f", delta)
 		item.Metric = "On pace"
 		item.Severity = "positive"
 		item.Desc = fmt.Sprintf("Weekly usage is tracking expected pace (%.0f%% used vs %.0f%% expected by now).%s", weeklyQuota.Utilization, expectedUsed, modeSuffix)
 	case rawDelta > 2:
+		cp.Fields["metric"] = "overPace"
+		cp.Args["delta"] = fmt.Sprintf("%.0f", delta)
 		item.Metric = fmt.Sprintf("%.0f%% over pace", rawDelta)
 		item.Severity = "warning"
 		item.Desc = fmt.Sprintf("Weekly usage is ahead of pace (%.0f%% used vs %.0f%% expected by now).%s", weeklyQuota.Utilization, expectedUsed, modeSuffix)
 	default:
+		cp.Fields["metric"] = "reserve"
+		cp.Args["delta"] = fmt.Sprintf("%.0f", delta)
 		item.Metric = fmt.Sprintf("%.0f%% in reserve", delta)
 		item.Severity = "positive"
 		item.Desc = fmt.Sprintf("Weekly usage is below pace (%.0f%% used vs %.0f%% expected by now).%s", weeklyQuota.Utilization, expectedUsed, modeSuffix)
@@ -12805,14 +12884,17 @@ func (h *Handler) buildCodexWeeklyPaceInsight(latest *api.CodexSnapshot, summari
 
 	// Sublabel: weekend/off-day indicator takes priority.
 	if todayIsOff {
+		cp.Fields["sublabel"] = "offDay"
 		item.Sublabel = "off day - pace paused"
 	} else if summary := summaries["seven_day"]; summary != nil && summary.CurrentRate > 0 && summary.ResetsAt != nil {
 		hoursLeft := summary.TimeUntilReset.Hours()
 		if hoursLeft > 0 {
 			projected := weeklyQuota.Utilization + (summary.CurrentRate * hoursLeft)
 			if projected <= 100 {
+				cp.Fields["sublabel"] = "lasts"
 				item.Sublabel = "lasts until reset"
 			} else {
+				cp.Fields["sublabel"] = "risk"
 				item.Sublabel = "risk before reset"
 			}
 		}

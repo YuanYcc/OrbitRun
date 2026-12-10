@@ -1,0 +1,26 @@
+{{define "claude-manual"}}
+<details id="claude-manual" class="claude-manual" data-risk-version="{{claudeManualRiskVersion}}"{{if .DesktopUI}} data-local-profile="true"{{end}}>
+    <summary>
+        <span class="claude-manual-name" data-i18n="claudeManual.title">{{uiText .UILocale "claudeManual.title"}}</span>
+        <span id="claude-manual-state" class="claude-manual-state" data-i18n="claudeManual.off">{{uiText .UILocale "claudeManual.off"}}</span>
+    </summary>
+    <div class="claude-manual-body">
+        <p data-i18n="claudeManual.instructions">{{uiText .UILocale "claudeManual.instructions"}}</p>
+        <ul>
+            <li data-i18n="claudeManual.provider">{{uiText .UILocale "claudeManual.provider"}}</li>
+            <li data-i18n="claudeManual.boundary">{{uiText .UILocale "claudeManual.boundary"}}</li>
+            <li data-i18n="claudeManual.localCheck">{{uiText .UILocale "claudeManual.localCheck"}}</li>
+        </ul>
+        {{if .DesktopUI}}<div id="claude-manual-request">
+            <label><input id="claude-manual-ack" type="checkbox" autocomplete="off" disabled> <span data-i18n="claudeManual.ack">{{uiText .UILocale "claudeManual.ack"}}</span></label>
+            <button type="button" id="claude-manual-enable" data-i18n="claudeManual.enable" disabled>{{uiText .UILocale "claudeManual.enable"}}</button>
+        </div>
+        <div id="claude-manual-preferences" hidden>
+            <label><input id="claude-manual-suppress" type="checkbox" autocomplete="off"> <span data-i18n="claudeManual.suppress">{{uiText .UILocale "claudeManual.suppress"}}</span></label>
+            <button type="button" id="claude-manual-disable" data-i18n="claudeManual.disable">{{uiText .UILocale "claudeManual.disable"}}</button>
+        </div>
+        <p id="claude-manual-feedback" class="v1-meta" role="status"></p>
+        {{else}}<p class="v1-meta" data-i18n="claudeManual.desktopOnly">{{uiText .UILocale "claudeManual.desktopOnly"}}</p>{{end}}
+    </div>
+</details>
+{{end}}

@@ -61,7 +61,9 @@ type AntigravityClient struct {
 
 // runExternalCommand is the default AntigravityClient.runCommand.
 func runExternalCommand(ctx context.Context, name string, args ...string) ([]byte, error) {
-	return exec.CommandContext(ctx, name, args...).Output()
+	cmd := exec.CommandContext(ctx, name, args...)
+	quietDiscoveryCommand(cmd)
+	return cmd.Output()
 }
 
 // AntigravityOption configures an AntigravityClient.

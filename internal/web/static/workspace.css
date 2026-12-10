@@ -1,0 +1,447 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+:root {
+  --surface-page: #f2f4f8; --surface-card: #fff; --surface-card-alt: #f8faff;
+  --surface-inset: #edf1f7; --border-default: #d8e0ea; --accent-teal: #3960c8;
+  --text-primary: #172236; --text-secondary: #40526c; --text-muted: #526580;
+}
+html[data-theme="dark"] {
+  --surface-page: #141821; --surface-card: #1c2230; --surface-card-alt: #222a39;
+  --surface-inset: #111620; --border-default: #384255; --accent-teal: #98afff;
+  --text-primary: #eff3fc; --text-secondary: #c5d0e4; --text-muted: #a9b7cd;
+}
+.orbit-workspace {
+  --work-accent: var(--accent-teal);
+  --work-line: var(--border-default);
+  display: grid; grid-template: auto 1fr auto / 208px minmax(0,1fr);
+  min-height: 100vh; align-items: start; background: var(--surface-page);
+}
+.orbit-workspace > .app-header {
+  grid-column: 2; grid-row: 1; position: sticky; top: 0;
+  padding: 8px 24px; gap: 9px; min-height: 54px; box-shadow: none;
+  background: var(--surface-card); border-bottom: 1px solid var(--work-line);
+  backdrop-filter: none; max-width: 100%; min-width: 0; flex-wrap: wrap;
+}
+.orbit-workspace > .app-header::after { display: none; }
+.workspace-top-label { color: var(--text-secondary); text-decoration: none; font-size: .83rem; font-weight: 650; padding: 3px 0; }
+html[data-orbit-native] .orbit-workspace .workspace-top-label,
+html[data-orbit-native] .orbit-workspace #logout-btn,
+.orbit-workspace #settings-btn,
+.orbit-workspace .settings-back,
+.orbit-workspace:not([data-orbit-view="quota"]) :is(.provider-nav,.header-accounts) { display: none; }
+.orbit-workspace .header-actions { margin-inline-start: auto; }
+.workspace-nav {
+  grid-column: 1; grid-row: 1 / 4; align-self: stretch; min-width: 0;
+  position: sticky; top: 0; height: 100vh; overflow: auto; z-index: 110;
+  display: flex; flex-direction: column; padding: 18px 12px 14px;
+  border-inline-end: 1px solid var(--work-line); background: var(--surface-card);
+}
+.workspace-nav .workspace-brand {
+  display: flex; text-decoration: none; align-items: center; gap: 10px; color: var(--text-primary);
+  padding: 0 6px 24px; font-size: 1.13rem; font-weight: 750; letter-spacing: -.033em;
+}
+.workspace-brand b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #3857bd; color: #fff; }
+.workspace-brand svg { width: 24px; height: 24px; }
+.workspace-nav-caption { padding: 0 10px 7px; font-size: .72rem; font-weight: 720; color: var(--text-muted); }
+.workspace-nav :is(button,a:not(.workspace-brand)) {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px;
+  margin: 1px 0; padding: 7px 9px; border: 1px solid transparent; border-radius: 8px;
+  text-align: start; text-decoration: none; font: inherit; font-size: .85rem;
+  color: var(--text-secondary); background: transparent; cursor: pointer;
+}
+.workspace-nav :is(button,a:not(.workspace-brand)) svg { width: 17px; height: 17px; flex: 0 0 17px; }
+.workspace-nav .workspace-api-link { margin-top: 12px !important; }
+.workspace-nav .workspace-settings-link { margin-top: auto !important; }
+.workspace-nav :is(button,a):hover { background: var(--surface-inset); }
+.workspace-nav [aria-current="page"] {
+  background: color-mix(in srgb,var(--work-accent) 13%,var(--surface-card)) !important;
+  border-color: color-mix(in srgb,var(--work-accent) 25%,transparent) !important;
+  color: var(--text-primary) !important; font-weight: 690 !important;
+}
+.orbit-workspace :is(button,a,input,select,textarea,summary):focus-visible { outline: 2px solid var(--work-accent); outline-offset: 2px; }
+.workspace-toggle, .workspace-shade { display:none; }
+.orbit-workspace .workspace-content {
+  grid-column: 2; grid-row: 2; min-width: 0; width: 100%; min-height: 70vh;
+  max-width: min(1220px,var(--layout-max-width, 1400px)); justify-self: center;
+  padding: clamp(18px,3.15vw,42px); margin: 0;
+}
+.orbit-workspace .app-footer { grid-column: 2; grid-row: 3; min-width: 0; }
+.orbit-workspace [data-orbit-panel] { display: none; }
+.orbit-workspace[data-orbit-view="agents"] [data-orbit-panel="agents"],
+.orbit-workspace[data-orbit-view="quota"] [data-orbit-panel="quota"]:not([hidden]),
+.orbit-workspace[data-orbit-view="handoff"] [data-orbit-panel="handoff"],
+.orbit-workspace[data-orbit-view="queue"] [data-orbit-panel="queue"] { display: block; }
+.orbit-workspace :is(.agent-monitor,.handoff-workbench,.workspace-queue) { border: 0; padding: 0; margin: 0; background: transparent; }
+.orbit-workspace :is(.agent-monitor h2,.workspace-queue h2,.workspace-section-title strong) {
+  display: block; font-size: clamp(24px,3vw,34px); font-weight: 710; letter-spacing: -.04em; margin: 0 0 8px;
+}
+.orbit-workspace :is(.agent-monitor .v1-meta,.handoff-intro) { max-width: 68ch; line-height: 1.6; }
+.workspace-agent-controls { background: var(--surface-card); border: 1px solid var(--work-line); border-radius: 10px; padding: 10px 15px; margin: 20px 0 14px; }
+.orbit-workspace .agent-row {
+  border: 0; border-bottom: 1px solid var(--work-line); border-radius: 0; margin: 0;
+  padding: 12px 14px; background: var(--surface-card);
+  grid-template-columns: minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1fr);
+  font-variant-numeric: tabular-nums;
+}
+.orbit-workspace .agent-row:first-child { border-radius: 10px 10px 0 0; border-top: 1px solid var(--work-line); }
+.orbit-workspace .agent-row:last-child { border-radius: 0 0 10px 10px; }
+.orbit-workspace .agent-row small { overflow-wrap: anywhere; }
+.orbit-workspace .v1-strip { padding: 12px 14px; margin: 0 0 20px; }
+.orbit-workspace .handoff-grid { gap: 18px; margin-top: 20px; }
+.orbit-workspace :is(.handoff-edit,.handoff-review) { min-width: 0; padding: 15px; background: var(--surface-card); border: 1px solid var(--work-line); border-radius: 10px; }
+.orbit-workspace #handoff-preview { font-family: ui-monospace,Consolas,monospace; line-height: 1.55; }
+.orbit-workspace .settings-tabs { display: flex; flex-wrap: wrap; gap: 0; border-radius: 0; padding: 0; border-bottom: 1px solid var(--work-line); background: transparent; }
+.orbit-workspace .settings-tab { flex: 0 1 auto; border-radius: 0; border-bottom: 2px solid transparent; padding: 9px 13px; }
+.orbit-workspace .settings-tab.active { background: transparent; color: var(--work-accent); border-bottom-color: var(--work-accent); box-shadow: none; }
+.orbit-workspace .settings-tab[hidden] { display:none; }
+.orbit-workspace .settings-save-bar { position: sticky; bottom: 0; background: var(--surface-page); z-index: 3; }
+.api-integrations-setup-section summary { cursor: pointer; }
+.api-integrations-setup-section summary .section-title { display: inline-flex; vertical-align: middle; }
+.api-integrations-setup-section .ingest-steps { margin: 0; padding-inline-start: 1.15em; }
+@media(max-width:960px) { .orbit-workspace .handoff-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:800px) {
+  .orbit-workspace { grid-template-columns:minmax(0,1fr); }
+  .orbit-workspace > :is(.app-header,.workspace-content,.app-footer) { grid-column:1; }
+  .orbit-workspace > .app-header { padding:7px 12px; }
+  .orbit-workspace .header-meta .last-updated { display:none; }
+  .orbit-workspace .workspace-toggle { display:inline-flex; }
+  .workspace-nav { display:none; position:fixed; inset:0 auto 0 0; width:min(235px,82vw); height:auto; z-index:302; }
+  .workspace-menu-open .workspace-nav { display:flex; }
+  .workspace-menu-open .workspace-shade:not([hidden]) { display:block; position:fixed; inset:0; z-index:301; background:#10182775; border:0; }
+  .workspace-menu-open .workspace-toggle { position:relative; }
+}
+@media(max-width:500px) {
+  .orbit-workspace .agent-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .orbit-workspace .agent-row > :last-child { grid-column:1/-1; }
+  .orbit-workspace .settings-subtitle { display:none; }
+}
+.workspace-mascot { width:40px; height:40px; object-fit:cover; border-radius:9px; }
+.orbit-workspace .agent-row .agent-identity { display:flex; gap:10px; align-items:center; min-width:0; }
+.orbit-workspace .agent-row .agent-identity > div { min-width:0; overflow-wrap:anywhere; }
+.workspace-avatar-settings { border-top:1px solid var(--work-line); margin-top:12px; padding-top:12px; }
+.workspace-handoff-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.workspace-handoff-actions #handoff-download { background:var(--surface-inset); color:var(--text-primary); border:1px solid var(--work-line); }
+.orbit-workspace #panel-providers.active { grid-template-columns:minmax(0,1fr); }
+.orbit-workspace #panel-providers .settings-divider { display:none; }
+.orbit-workspace #panel-providers .settings-section { margin-block-end:14px; }
+.workspace-api-unavailable { padding:18px; background:var(--surface-card); border:1px solid var(--work-line); border-radius:10px; }
+.orbit-workspace #panel-providers > .settings-section:first-child { order:2; }
+.appearance-dialog { z-index:500; }
+.appearance-panel { width:min(34rem,100%); }
+.appearance-panel .workspace-avatar-settings {
+  min-width:0; width:100%; margin:12px 0 0; padding:12px; border:1px solid var(--work-line,var(--border-default));
+  border-radius:9px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+}
+.workspace-avatar-settings legend { font-weight:690; padding:0 4px; }
+.workspace-avatar-settings :is(p,:where(#workspace-avatar-choose)) { grid-column:1/-1; margin:0; }
+.workspace-avatar-settings #workspace-avatar-choose[hidden] { display:none; }
+.workspace-avatar-settings .workspace-mascot { width:54px; height:54px; }
+.appearance-panel .appearance-presets button, .appearance-panel #appearance-reset,
+.appearance-panel #workspace-avatar-choose, .orbit-workspace .settings-save-btn { color:#fff; background:#3857bd; }
+@media(max-width:480px) {
+ .appearance-panel .workspace-avatar-settings { grid-template-columns:minmax(0,1fr); }
+}
+.orbit-model-handoff { margin:20px 0 26px; padding:16px; border:1px solid var(--work-line); border-radius:10px; background:var(--surface-card); }
+.orbit-model-handoff h3,.transfer-manual-title { margin:0 0 8px; }
+.orbit-model-handoff .transfer-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; margin-block:14px; }
+.transfer-fields label { display:flex; gap:4px; flex-direction:column; min-width:0; }
+.transfer-fields label[hidden] { display:none; }
+.transfer-fields :is(input,select) { max-width:100%; }
+.orbit-model-handoff pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:250px; overflow:auto; background:var(--surface-inset); padding:12px; border-radius:6px; }
+.orbit-model-handoff p[role="status"] { margin-block:10px 4px; }
+@media(max-width:550px){.orbit-model-handoff .transfer-fields{grid-template-columns:minmax(0,1fr)}}
+.orbit-workspace .agent-row .dsh-agent-details { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px 24px; padding:8px; border-top:1px solid var(--work-line); }
+@media(max-width:500px){.orbit-workspace .agent-row .dsh-agent-details{padding:5px;}}
+
+.pet-studio { margin-block: 24px; padding: 14px 16px; border: 1px solid var(--border-color, #788288); border-radius: 10px; }
+.pet-studio summary { cursor: pointer; font-weight: 600; }
+.pet-studio label { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pet-studio canvas:not([hidden]) { display: block; width: min(100%, 640px); height: auto; border-bottom: 1px solid currentColor; }
+.pet-studio button { margin: 4px; }
+
+/* Keep appearance controls readable in both a resizable desktop window
+   and narrow browser layouts. The settings and previews span both columns. */
+.appearance-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  width: min(39rem, 100%);
+  max-height: min(90vh, 48rem);
+  padding: clamp(16px, 3vw, 26px);
+}
+.appearance-panel > :not(label) { grid-column: 1 / -1; min-width: 0; }
+.appearance-panel > label { min-width: 0; margin: 0; }
+.appearance-panel input[type="range"] { width: 100%; min-width: 0; }
+.appearance-panel .appearance-head { align-self: start; }
+.appearance-panel #appearance-reset { justify-self: start; }
+@media (max-width: 480px) {
+  .appearance-panel { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+
+/* Keep the app shell proportional to the window, not individual page content. */
+@media (min-width: 801px) {
+  .orbit-workspace { grid-template-columns: clamp(176px, 17vw, 216px) minmax(0, 1fr); }
+}
+.orbit-workspace .header-actions { min-width: 0; flex-wrap: wrap; row-gap: 6px; }
+.orbit-workspace :is(.workspace-content,.settings-page,.agent-identity,.transfer-fields label) { overflow-wrap: anywhere; }
+.orbit-model-handoff :is(#transfer-send,#transfer-save-source,#transfer-export) {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+@media (max-width: 500px) {
+  .orbit-workspace .workspace-content { padding-inline: 14px; }
+  .workspace-agent-controls { padding-inline: 10px; }
+  .orbit-workspace .agent-row .agent-identity { grid-column: 1/-1; }
+  .orbit-workspace .settings-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px; }
+  .orbit-workspace .settings-tab { text-align: start; min-width:0; overflow-wrap:anywhere; }
+}
+.appearance-panel .appearance-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 5px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.agent-secondary{grid-column:1/-1;min-width:0;border-top:1px solid var(--border-color);padding-top:.4rem}
+.agent-secondary summary{cursor:pointer;font-size:.86rem;color:var(--text-secondary)}
+.agent-row>.dsh-agent-details{min-width:0}
+.workspace-agent-controls select{max-width:100%;font:inherit}
+@media(max-width:650px){.workspace-agent-controls{display:flex;flex-wrap:wrap;align-items:baseline}.workspace-agent-controls>label{flex:1 1 10rem}.agent-row{overflow-wrap:anywhere}}
+
+.agent-online{color:var(--status-healthy-text)!important}
+html[data-orbit-boot-view] .orbit-workspace [data-orbit-panel]{display:none}html[data-orbit-boot-view="agents"] .orbit-workspace [data-orbit-panel="agents"],html[data-orbit-boot-view="quota"] .orbit-workspace [data-orbit-panel="quota"]:not([hidden]),html[data-orbit-boot-view="handoff"] .orbit-workspace [data-orbit-panel="handoff"],html[data-orbit-boot-view="queue"] .orbit-workspace [data-orbit-panel="queue"]{display:block}
+
+/* Handoff follows source → destination → next step, using the same controls. */
+.orbit-workspace .handoff-flow {
+  background: transparent;
+  box-shadow: none;
+}
+.handoff-flow .workspace-section-title { margin-bottom: .35rem; }
+.handoff-flow .handoff-intro { color: var(--text-secondary); }
+.handoff-flow .orbit-model-handoff { padding: clamp(15px, 2.8vw, 27px); }
+.handoff-flow .orbit-model-handoff > .v1-meta { margin-block: 4px; }
+.handoff-flow .transfer-fields { gap: 14px 18px; margin-block: 20px; }
+.handoff-flow .transfer-fields > label { gap: 7px; min-width: 0; }
+.handoff-flow .transfer-fields > label > span { font-size: .9em; font-weight: 650; }
+.handoff-flow :is(.transfer-instruction-field,#transfer-local-label) { grid-column: 1 / -1; }
+.handoff-flow .transfer-fields :is(select,input) {
+  width: 100%; min-height: 38px; min-width: 0; box-sizing: border-box;
+  padding: 7px 10px; border: 1px solid var(--border-default); border-radius: 7px;
+  background: var(--surface-inset); color: var(--text-primary); font: inherit;
+}
+.handoff-flow .transfer-fields input[type=file] { height: auto; }
+.handoff-flow .transfer-fields input::file-selector-button {
+  padding: 4px 9px; margin-inline-end: 9px; border: 1px solid var(--border-default); border-radius: 5px;
+  background: var(--surface-card); color: var(--text-primary); font: inherit;
+}
+.handoff-flow .transfer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.handoff-flow .transfer-actions button { max-width: 100%; }
+
+.workspace-agent-controls {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 7px;
+}
+.workspace-agent-controls > :is(p,output,#agent-compare-summary) { flex-basis: 100%; }
+.workspace-agent-controls > :is(p,output,#agent-compare-summary) { margin-block: 0; }
+.workspace-agent-controls > label { margin: 0; display: inline-flex; align-items: center; gap: 7px; }
+.workspace-agent-controls > details:not([open]) { display: inline-block; }
+.workspace-agent-controls > details[open] { flex-basis: 100%; }
+.workspace-agent-controls > label select {
+  min-height: 32px; border: 1px solid var(--border-default); border-radius: 6px;
+  background: var(--surface-inset); color: var(--text-primary); padding-inline: 6px;
+}
+.orbit-workspace .agent-row { row-gap: 5px; }
+.orbit-workspace .agent-secondary:not([open]) { border: 0; padding-top: 0; }
+@media (forced-colors:active) {
+  html[data-orbit-glass="on"] .orbit-workspace { background: Canvas; }
+}
+
+/* A wide window can still contain a narrow Insights column. Size the tiles
+   to that column instead of the width of the whole desktop window. */
+.orbit-workspace .insights-panel { container: orbit-insights / inline-size; }
+.orbit-workspace .insight-stat { text-align: start; }
+.orbit-workspace .insight-stat-label { letter-spacing: normal; text-transform: none; overflow-wrap: anywhere; }
+@container orbit-insights (max-width: 460px) {
+  .orbit-workspace .insights-panel .insights-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .orbit-workspace .insights-panel .insights-stats > :first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 501px) {
+  .orbit-workspace .agent-row {
+    grid-template-columns: minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1fr) auto;
+  }
+}
+.orbit-workspace .agent-row-order {
+  display: inline-flex; flex-wrap: nowrap; gap: 4px; justify-self: end;
+}
+.orbit-workspace .agent-row-order button {
+  min-inline-size: 29px; min-block-size: 28px; padding: 0;
+  border: 1px solid var(--border-default); border-radius: 6px;
+  color: var(--text-secondary); background: var(--surface-card); font: inherit;
+}
+.orbit-workspace .agent-row-order button:not(:disabled):hover { color: var(--text-primary); background: var(--surface-inset); }
+.orbit-workspace .agent-row-order button:disabled { opacity: .42; }
+@media (max-width: 500px) {
+  .orbit-workspace .agent-row-order { grid-column: 1 / -1; }
+}
+
+/* Recorded API usage is its own destination. The subscription estimate
+   belongs to Scheduling; neither page relies on the provider switcher for a title. */
+.orbit-workspace .workspace-api-reports .welcome-banner {
+  position: static; width: auto; height: auto; overflow: visible;
+  clip-path: none; white-space: normal; margin-block-end: 15px;
+}
+.orbit-workspace .workspace-api-reports #api-integrations-grid > .insight-text {
+  grid-column: 1 / -1; margin: 0; padding: 14px 16px;
+  border: 1px solid var(--work-line); border-radius: 10px; background: var(--surface-card);
+}
+.orbit-workspace .workspace-api-reports .api-integrations-insights-controls {
+  display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 6px;
+  min-width: 0; margin: 0;
+}
+.orbit-workspace .workspace-api-reports .api-integrations-insights-controls-label { text-transform: none; }
+.orbit-workspace .workspace-api-reports .insights-stats > .insight-text { grid-column: 1 / -1; }
+.orbit-workspace .workspace-api-reports :is(.api-integrations-card .quota-title,.api-integrations-stat-label) { text-transform: none; }
+.orbit-workspace .workspace-api-reports .chart-controls { min-width: 0; flex-wrap: wrap; }
+.orbit-workspace .workspace-api-reports #api-integrations-metric-select { max-width: 100%; }
+.orbit-workspace .v1-strip[data-orbit-panel="queue"] {
+  margin-block: 22px 0; padding: 16px; background: var(--surface-card);
+  border: 1px solid var(--work-line); border-radius: 10px;
+}
+.orbit-workspace .workspace-forecast-controls {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px 14px; margin-block: 12px;
+}
+.orbit-workspace .workspace-forecast-controls .v1-cost { display: grid; gap: 5px; margin: 0; }
+.orbit-workspace .workspace-forecast-controls input { width: 100%; max-width: none; }
+.orbit-workspace .workspace-forecast-controls small { grid-column: 1 / -1; }
+.orbit-workspace .v1-strip h2 { font-size: clamp(17px, 1.8vw, 22px); margin: 0 0 6px; font-weight: 690; }
+.handoff-flow .transfer-manual-title { margin-bottom: 5px; }
+.handoff-flow .transfer-manual-note { margin-top: 0; }
+.handoff-flow #transfer-save-source,.handoff-flow #transfer-export {
+  background: var(--surface-inset); border: 1px solid var(--work-line); color: var(--text-primary);
+}
+
+/* Liquid Glass is a material, not just a backdrop: rim, sheen, and depth
+   remain visible without changing the page background. No blur is applied to
+   repeated rows, nested controls or chart canvases. */
+html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace {
+  --glass-rim: var(--border-default);
+  --glass-edge: var(--surface-card-alt);
+  --glass-elevation: 0 5px 16px rgb(18 30 50 / 9%);
+  --glass-control-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 3px rgb(18 30 50 / 10%);
+  --glass-panel-shadow: inset 0 1px 0 var(--glass-edge), var(--glass-elevation);
+  --glass-shell: var(--surface-card);
+  --glass-panel: var(--surface-card);
+  --glass-control: var(--surface-inset);
+}
+html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace > :is(.app-header,.workspace-nav) {
+  background: var(--glass-shell); border-color: var(--glass-rim);
+  box-shadow: var(--glass-panel-shadow);
+}
+html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace :is(
+  .workspace-agent-controls,.orbit-model-handoff,.handoff-edit,.handoff-review,
+  .v1-strip[data-orbit-panel="queue"],.settings-section,.workspace-api-unavailable,.chart-section,.insights-panel,
+  .api-integrations-health-section,#api-integrations-grid > .insight-text
+) {
+  background: var(--glass-panel); border-color: var(--glass-rim);
+  box-shadow: var(--glass-panel-shadow);
+}
+html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace :is(.quota-card,.agent-row) {
+  background: var(--glass-panel); box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace :is(
+  .header-btn,.theme-toggle,.lang-switch,.provider-switcher-trigger,.notification-bell,
+  .range-btn:not(.active),.page-size-select,#handoff-download,#transfer-save-source,#transfer-export,
+  input:is([type="text"],[type="number"],[type="file"],[type="search"]),select,textarea,
+  .transfer-fields #transfer-instruction
+) {
+  background: var(--glass-control); border-color: var(--glass-rim);
+  box-shadow: var(--glass-control-shadow);
+}
+@supports (background:color-mix(in srgb,white 70%,transparent)) {
+  html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace {
+    --glass-shine: color-mix(in srgb, white 27%, transparent);
+    --glass-rim: color-mix(in srgb, var(--work-accent) 19%, var(--border-default));
+    --glass-edge: color-mix(in srgb, white 38%, transparent);
+    --glass-control: linear-gradient(153deg, var(--glass-shine), transparent 68%),
+      color-mix(in srgb, var(--surface-inset) 91%, var(--work-accent));
+    --glass-panel: linear-gradient(153deg, var(--glass-shine), transparent 46%),
+      color-mix(in srgb, var(--surface-card) 94%, var(--work-accent));
+    --glass-shell: var(--glass-panel);
+    background: radial-gradient(ellipse 42rem 26rem at 15% 8%,
+        color-mix(in srgb, var(--work-accent) 22%, transparent), transparent 76%),
+      radial-gradient(ellipse 44rem 25rem at 88% 12%,
+        color-mix(in srgb, #79bad8 22%, transparent), transparent 75%), var(--surface-page);
+  }
+  html[data-theme="dark"][data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace {
+    --glass-shine: color-mix(in srgb, white 8%, transparent);
+    --glass-edge: color-mix(in srgb, white 14%, transparent);
+    --glass-elevation: 0 5px 16px rgb(0 0 0 / 26%);
+  }
+  html[data-orbit-glass="on"]:not([data-perf="low"]) .workspace-nav [aria-current="page"] {
+    background: var(--glass-control) !important;
+    border-color: var(--glass-rim) !important;
+    box-shadow: var(--glass-control-shadow), inset 3px 0 0 var(--work-accent);
+  }
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (background:color-mix(in srgb,white 70%,transparent)) {
+  @media (prefers-reduced-motion:no-preference) and (not (prefers-reduced-transparency:reduce)) {
+    html[data-orbit-glass="on"]:not([data-perf="low"]):not([data-motion="off"]) .orbit-workspace {
+      --glass-opacity: clamp(64%, var(--glass), 99%);
+      --glass-shell: linear-gradient(155deg, var(--glass-shine), transparent 61%),
+        color-mix(in srgb, var(--surface-card) var(--glass-opacity), transparent);
+    }
+    html[data-orbit-glass="on"]:not([data-perf="low"]):not([data-motion="off"]) .orbit-workspace > :is(.app-header,.workspace-nav),
+    html[data-orbit-glass="on"]:not([data-perf="low"]):not([data-motion="off"]) .orbit-workspace :is(.workspace-agent-controls,.orbit-model-handoff) {
+      background: var(--glass-shell);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+      backdrop-filter: blur(var(--glass-blur)) saturate(1.12);
+    }
+  }
+}
+/* Explicit accessibility overrides also cover engines that parse but do
+   not apply the negated/chained media conditions consistently. */
+@media (prefers-reduced-motion:reduce),(prefers-reduced-transparency:reduce) {
+  html[data-orbit-glass="on"] .orbit-workspace :is(.app-header,.workspace-nav,.workspace-agent-controls,.orbit-model-handoff,.glass-surface) {
+    background: var(--glass-panel) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+}
+@media (forced-colors:active) {
+  html[data-orbit-glass="on"] .orbit-workspace { background: Canvas; }
+  html[data-orbit-glass="on"] .orbit-workspace :is(.app-header,.workspace-nav,.workspace-agent-controls,.orbit-model-handoff,.glass-surface) {
+    background: Canvas !important; border-color: CanvasText !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+}
+
+/* Compact manual handoff: keep the review and its actions in reach without
+   shrinking touch controls or suppressing security/consent notices. */
+.orbit-workspace .handoff-grid-compact { gap: 10px; align-items: start; }
+.orbit-workspace .handoff-grid-compact :is(.handoff-edit,.handoff-review) { padding: 11px 13px; gap: 5px; }
+.orbit-workspace .handoff-grid-compact .handoff-destination {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px 10px; align-items: start;
+}
+.orbit-workspace .handoff-grid-compact :is(.handoff-destination-platform,.handoff-destination-model) > label { display: block; margin-bottom: 3px; }
+.orbit-workspace .handoff-grid-compact #handoff-target-other-wrap { margin-top: 6px; }
+.orbit-workspace .handoff-grid-compact #handoff-context { height: clamp(4.5rem,13dvh,7rem); min-height: 4rem; }
+.orbit-workspace .handoff-grid-compact #handoff-preview { height: clamp(4.8rem,15dvh,7.5rem); min-height: 4rem; }
+.orbit-workspace .handoff-grid-compact .workspace-handoff-actions { margin: 2px 0; gap: 5px; }
+.orbit-workspace .handoff-grid-compact :is(#handoff-status,#handoff-package-status,#handoff-provenance) { margin: 0; }
+.orbit-workspace .handoff-grid-compact :is(#handoff-status,#handoff-package-status):empty { min-height: 0; }
+.orbit-workspace .handoff-optional-fields { border-top: 1px solid var(--work-line); padding: 4px 0 0; }
+.orbit-workspace .handoff-optional-fields summary { cursor: pointer; padding: 5px 0; }
+.orbit-workspace .handoff-optional-fields summary:focus-visible { outline: 2px solid var(--accent,#4868d2); outline-offset: 2px; }
+.orbit-workspace .handoff-optional-fields > div { display: grid; gap: 5px; }
+@media (max-width: 480px) {
+  .orbit-workspace .handoff-grid-compact .handoff-destination { grid-template-columns: minmax(0,1fr); }
+  .orbit-workspace .handoff-grid-compact :is(.handoff-edit,.handoff-review) { padding-inline: 10px; }
+}

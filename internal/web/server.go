@@ -96,9 +96,34 @@ func NewServer(port int, handler *Handler, logger *slog.Logger, username, passwo
 	mux.HandleFunc(p("/api/codex/usage"), handler.CodexUsage)
 	mux.HandleFunc(p("/api/v1/health"), handler.Health)
 	mux.HandleFunc(p("/api/v1/agents"), handler.Agents)
+	mux.HandleFunc(p("/api/v1/dsh-wallet-connection"), handler.DSHWalletConnection)
+	mux.HandleFunc(p("/api/v1/dsh-wallet-bridge.zip"), handler.DSHWalletBridge)
+	mux.HandleFunc(p("/api/v1/wallet-preferences"), handler.WalletPreferences)
+	mux.HandleFunc(p("/api/v1/portraits"), handler.Portraits)
+	mux.HandleFunc(p("/api/v1/relay142"), handler.Relay142)
+	mux.HandleFunc(p("/api/v1/handoff/auto-rule"), handler.AutoRule)
+	mux.HandleFunc(p("/api/v1/handoff/auto-event"), handler.AutoEvent)
+	mux.HandleFunc(p("/api/v1/handoff/models"), handler.HandoffModels)
+	mux.HandleFunc(p("/api/v1/handoff/read"), handler.HandoffRead)
+	mux.HandleFunc(p("/api/v1/handoff/export-source"), handler.HandoffExportSource)
+	mux.HandleFunc(p("/api/v1/handoff/dsh-sessions"), handler.HandoffLocalDSH)
+	mux.HandleFunc(p("/api/v1/handoff/transfer"), handler.HandoffTransfer)
+	mux.HandleFunc(p("/api/v1/ui-agent-layout"), handler.DesktopAgentLayout)
+	mux.HandleFunc(p("/api/v1/ui-agent-primary"), handler.DesktopAgentPrimary)
+	mux.HandleFunc(p("/api/v1/ui-language"), handler.DesktopLanguage)
+	mux.HandleFunc(p("/api/v1/ui-appearance"), handler.DesktopAppearance)
+	mux.HandleFunc(p("/api/v1/ui-claude-manual"), handler.DesktopClaudeManual)
 	mux.HandleFunc(p("/api/v1/quota"), handler.QuotaNow)
 	mux.HandleFunc(p("/api/v1/refresh"), handler.RefreshCodex)
 	mux.HandleFunc(p("/api/v1/queue"), handler.QueueBoard)
+	mux.HandleFunc(p("/dispatch"), handler.NativeDispatchPage)
+	mux.HandleFunc(p("/api/v1/dispatch"), handler.NativeDispatch)
+	mux.HandleFunc(p("/cross-review"), handler.CrossReviewPage)
+	mux.HandleFunc(p("/api/v1/cross-review"), handler.CrossReview)
+	mux.HandleFunc(p("/personal-ai"), handler.PersonalAIPage)
+	mux.HandleFunc(p("/api/v1/personal-ai"), handler.PersonalAI)
+	mux.HandleFunc(p("/dispatch-notifications"), handler.NotificationCenterPage)
+	mux.HandleFunc(p("/api/v1/dispatch-notices"), handler.DispatchNotices)
 	mux.HandleFunc(p("/api/v1/setup"), func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			handler.SetupApply(w, r)
@@ -217,7 +242,7 @@ func contentTypeHandler(next http.Handler) http.Handler {
 				w.Header().Set("Content-Type", "image/svg+xml")
 			}
 		}
-		if strings.HasSuffix(r.URL.Path, "app.js") {
+		if strings.HasSuffix(r.URL.Path, "app.js") || strings.HasPrefix(r.URL.Path, "/i18n/") {
 			// app.js must revalidate so frontend behavior updates are visible immediately.
 			w.Header().Set("Cache-Control", "no-cache")
 		} else {

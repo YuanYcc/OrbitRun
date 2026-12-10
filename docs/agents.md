@@ -14,12 +14,13 @@ The monitor lists coding agents whose quota this program can already read from i
 | Grok CLI | `~/.grok/auth.json` | Grok history | shown |
 | MiniMax | `MINIMAX_API_KEY` is set (the value is not printed) | MiniMax history | shown |
 | Cursor | stored Cursor snapshot only; no extra path is guessed | latest Cursor quota row | shown |
-| DeepSeek Harness | not implemented | none | hidden |
+| DeepSeek Harness | configured DSH home or a detected installation | opt-in local usage and separate wallet data; not a subscription percentage | shown |
 
 Status values the page and `onwatch agents` print:
 
 - `live` — a stored sample has a remaining amount and a future reset.
 - `history` — samples exist and the reset is missing or already past.
+- `unavailable` - this provider’s stored data could not be read. No number is guessed; all other rows are still returned.
 - `no_sample` — the agent was detected and the tracker has no row yet.
 - `not_detected` — no local evidence and no stored quota.
 
@@ -31,8 +32,8 @@ Status values the page and `onwatch agents` print:
 2. If the provider is not in `QuotaHistory`, add a branch in `internal/agents/source_store.go` that reads an existing `QueryLatest*` function.
 3. Add a fixture under `internal/agents` that creates the evidence file in a temp directory and checks that file contents are not required.
 4. Add the row to this file and the README table.
-5. Keep DeepSeek Harness out of `Supported()` until the TODO below is done.
+5. Keep wallet balances and local token counts distinct from subscription quota. See [DSH monitoring](integrations/deepseek-harness/README.md).
 
-## TODO
+## Compare before opening an agent
 
-DeepSeek Harness (`dsh`) is a planned adapter in `internal/agents/deepseek_harness.go`. It is `planned` and `UserVisible: false`. Another pass should confirm the credential file from upstream docs and map it to the DeepSeek balance that onWatch already stores, without presenting that balance as a reset window. Do not add guessed paths.
+The dashboard threshold is a percentage of each displayed quota window, not a shared job-cost estimate. The comparison requires a known remaining percentage, a future reset, and an observation no more than 15 minutes old. Stale values may remain visible with their original timestamp but do not count as eligible. The comparison makes no calls to the providers, reserves nothing, and never starts an agent.

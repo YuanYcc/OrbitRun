@@ -9,12 +9,16 @@
   <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-475569?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-0f766e?style=flat-square"></a>
   <a href="https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1"><img alt="Release: v1.3.1 stable" src="https://img.shields.io/badge/Release-v1.3.1%20stable-7c3aed?style=flat-square"></a>
-  <a href="CHANGELOG.md#v142-preview--unreleased"><img alt="Preview: v1.4.2 pending" src="https://img.shields.io/badge/Preview-v1.4.2%20pending-d97706?style=flat-square"></a>
 </p>
 
-<p align="center"><a href="#quick-download"><b>Quick download</b></a> · <a href="#中文">简体中文</a> · <a href="docs/README.md">Documentation</a></p>
+<p align="center"><a href="#quick-download"><b>Quick download</b></a> · <a href="README.zh-CN.md">简体中文</a> · <a href="docs/README.md">Documentation</a></p>
 
 <p align="center"><a href="docs/media/orbitrun-v1.3.0-linux.webp"><img src="docs/media/orbitrun-v1.3.0-linux.webp" alt="OrbitRun desktop app showing agent quotas and reset times" width="960"></a><br><sub>Actual Linux X11 screenshot from the v1.3.0 source build, with demo data.</sub></p>
+
+<!-- Add Muse's approved promotional GIF here once the actual export is available. -->
+
+
+> **v1.4.0 release line:** Reviewed manual handoff, local task grouping, and desktop refinements. See [v1.4.0 notes](docs/RELEASE-v1.4.0.md). The manual path does not contact a provider; automatic cross-agent relay is outside this release.
 
 ## What you can do
 
@@ -28,8 +32,6 @@
 ## Quick download
 
 **v1.3.1 is the current stable desktop release.** Choose one client package; the HD Pet pack is optional.
-
-**v1.4.2 Preview (Windows x64)** is awaiting public distribution. The next stable version is still in development and testing. See [preview changes and verification status](CHANGELOG.md#v142-preview--unreleased).
 
 | Download | Start here |
 | --- | --- |
@@ -50,8 +52,6 @@ Linux X11 was tested in a graphical session. Windows builds and automated tests 
 - **桌宠独立下载：** 两端用同一份 `.opet`，从「设置 → 桌宠 → 打开桌面桌宠」导入。高清包包含 8 个角色、精致和 Q 版共 16 个 `.opet`，不随客户端安装。
 
 **v1.3.1 正式版：** [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) · [Pet 素材](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) · [更新日志](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
-
-**v1.4.2 预览版（Windows x64）：** 尚未公开提供下载；下一正式版仍在开发和测试中。详见[预览版更新日志](CHANGELOG.md#v142-预览版未发布)。
 
 Linux 截图使用演示数据，桌宠在 X11 图形环境验证。Windows 已通过构建和自动测试，原生窗口仍待实机验收。
 
@@ -89,6 +89,14 @@ This project is an independently maintained and substantially enhanced derivativ
 
 Upstream: [onWatch](https://github.com/onllm-dev/onwatch).
 
-## Project roadmap and sustainability / 开发路线与可持续发展
+For the v1.4.0 scheduling redesign, thank you to the maintainers and contributors of these projects for sharing their designs:
 
-[Development roadmap / 开发路线](docs/ROADMAP.md) · [Project sustainability and support / 项目可持续发展与资助](docs/SUSTAINABILITY.md)
+- [AgentBridge](https://github.com/rodolfonobrega/agentbridge) · `@rodolfonobrega`
+- [Agent Scheduler](https://github.com/takurot/agent-scheduler) · `@takurot`
+- [Perpetual](https://github.com/SakethSripada/Perpetual-VSCode) · `@SakethSripada`
+- [AgentSwap](https://github.com/bojieli/agentswap) · `@bojieli`
+- [Runquay](https://github.com/dibyapp/runquay) · `@dibyapp`
+- [Claudexor](https://github.com/razzant/claudexor) · `@razzant`
+- [Agent Relay](https://github.com/bethvourc/agent--relay) · `@bethvourc`
+
+These are design acknowledgments. OrbitRun implements its own changes; this list does not imply code contribution or affiliation.

@@ -1,72 +1,114 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{.UILocale}}">
 <head>
     <meta charset="UTF-8">
+    <script type="application/json" id="orbitrun-catalog">{{.UICatalog}}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{.Title}} - OrbitRun</title>
+    <title>{{if eq .CurrentProvider "api-integrations"}}{{uiText .UILocale "workspace.api"}}{{else}}{{.Title}}{{end}} - OrbitRun</title>
     <link rel="icon" type="image/svg+xml" href="{{.BasePath}}/static/favicon.svg">
     <link rel="manifest" href="{{.BasePath}}/manifest.json">
     <meta name="theme-color" content="#7EB8C8">
     <meta name="base-path" content="{{.BasePath}}">
+    {{if .DesktopUI}}<meta name="orbitrun-ui-language" content="{{.DesktopLanguage}}">
+    <meta name="orbitrun-agent-layout" content="{{.AgentLayout}}">
+    <meta name="orbitrun-agent-primary" content="{{.AgentPrimary}}">
+    <meta name="orbitrun-ui-appearance" content="{{.DesktopAppearance}}">{{end}}
     <link rel="preload" href="{{.BasePath}}/static/style.css?v={{assetVersion "style.css"}}" as="style">
     <link rel="preload" href="{{.BasePath}}/static/app.js?v={{assetVersion "app.js"}}" as="script">
     <link rel="stylesheet" href="{{.BasePath}}/static/style.css?v={{assetVersion "style.css"}}">
     <link rel="stylesheet" href="{{.BasePath}}/static/mistral-recovery.css?v={{mistralRecoveryVersion}}">
+    <link rel="stylesheet" href="{{.BasePath}}/static/handoff.css?v={{assetVersion "handoff.css"}}">
+    <link rel="stylesheet" href="{{.BasePath}}/static/workspace.css?v={{assetVersion "workspace.css"}}">
+    <link rel="stylesheet" href="{{.BasePath}}/static/claude-manual.css?v={{assetVersion "claude-manual.css"}}">
     <script src="{{.BasePath}}/static/theme-init.js?v={{assetVersion "theme-init.js"}}"></script>
+    {{if eq .Title "Settings"}}<link rel="stylesheet" href="{{.BasePath}}/static/pet-actors.css?v={{assetVersion "pet-actors.css"}}">{{end}}
 </head>
 <body>
-    {{if ne .Title "Login"}}<a href="#main-content" class="skip-link" data-i18n="nav.skip">Skip to dashboard</a>{{end}}
+    {{if ne .Title "Login"}}<a href="#main-content" class="skip-link" data-i18n="nav.skip">{{uiText $.UILocale "nav.skip"}}</a>{{end}}
     {{template "content" .}}
-    {{if .Experimental}}<div class="appearance-dialog" id="appearance-dialog" hidden>
-        <div class="appearance-panel" role="dialog" aria-labelledby="appearance-title">
+    {{if ne .Title "Login"}}<div class="appearance-dialog" id="appearance-dialog" hidden>
+        <div class="appearance-panel" role="dialog" aria-modal="true" aria-labelledby="appearance-title">
             <div class="appearance-head">
-                <h2 id="appearance-title" data-i18n="appearance.title">Appearance</h2>
+                <h2 id="appearance-title" data-i18n="appearance.title">{{uiText $.UILocale "appearance.title"}}</h2>
                 <button type="button" class="header-btn" data-appearance-close data-i18n-aria="appearance.close" aria-label="Close appearance">×</button>
             </div>
-            <label><span data-i18n="lang.label">Language</span>
+            <label><span data-i18n="lang.label">{{uiText $.UILocale "lang.label"}}</span>
                 <select class="lang-switch" aria-label="Language">
-                    <option value="auto">Auto</option>
+                    <option value="auto" data-i18n="copy.0286249762f7c9">{{uiText $.UILocale "copy.0286249762f7c9"}}</option>
                     <option value="en">English</option>
                     <option value="zh-CN">简体中文</option>
                     <option value="zh-TW">繁體中文</option>
                     <option value="ja">日本語</option>
                 </select>
             </label>
-            <p class="v1-meta" data-i18n="appearance.note">The page updates as you change these. Reset returns the ice palette.</p>
+            <p class="v1-meta" data-i18n="appearance.note">{{uiText $.UILocale "appearance.note"}}</p>
             <div class="appearance-presets">
-                <button type="button" data-preset="harbour" data-i18n="appearance.preset.harbour">Harbour</button>
-                <button type="button" data-preset="paper" data-i18n="appearance.preset.paper">Paper</button>
-                <button type="button" data-preset="mist" data-i18n="appearance.preset.mist">Mist</button>
-                <button type="button" data-preset="night" data-i18n="appearance.preset.night">Night</button>
+                <button type="button" data-preset="harbour" data-i18n="appearance.preset.harbour">{{uiText $.UILocale "appearance.preset.harbour"}}</button>
+                <button type="button" data-preset="paper" data-i18n="appearance.preset.paper">{{uiText $.UILocale "appearance.preset.paper"}}</button>
+                <button type="button" data-preset="mist" data-i18n="appearance.preset.mist">{{uiText $.UILocale "appearance.preset.mist"}}</button>
+                <button type="button" data-preset="night" data-i18n="appearance.preset.night">{{uiText $.UILocale "appearance.preset.night"}}</button>
             </div>
-            <label><span data-i18n="appearance.mode">Mode</span>
+            <label><span data-i18n="appearance.mode">{{uiText $.UILocale "appearance.mode"}}</span>
                 <select id="appearance-mode">
-                    <option value="system" data-i18n="appearance.system">System</option>
-                    <option value="light" data-i18n="appearance.light">Light</option>
-                    <option value="dark" data-i18n="appearance.dark">Dark</option>
+                    <option value="system" data-i18n="appearance.system">{{uiText $.UILocale "appearance.system"}}</option>
+                    <option value="light" data-i18n="appearance.light">{{uiText $.UILocale "appearance.light"}}</option>
+                    <option value="dark" data-i18n="appearance.dark">{{uiText $.UILocale "appearance.dark"}}</option>
                 </select>
             </label>
-            <label><span data-i18n="appearance.accent">Accent</span> <input id="appearance-accent" type="color" value="#7EB8C8"></label>
-            <label><span data-i18n="appearance.background">Background</span> <input id="appearance-background" type="color" value="#E7F2F5"></label>
-            <label><span data-i18n="appearance.transparency">Transparency</span> <input id="appearance-glass" type="range" min="40" max="100" value="82"></label>
-            <label><span data-i18n="appearance.blur">Blur</span> <input id="appearance-blur" type="range" min="0" max="24" value="14"></label>
-            <label><span data-i18n="appearance.font">Font size</span> <input id="appearance-font" type="range" min="88" max="124" value="100"></label>
-            <label><span data-i18n="appearance.density">Density</span> <input id="appearance-density" type="range" min="0.8" max="1.25" step="0.01" value="1"></label>
-            <label><span data-i18n="appearance.radius">Corner radius</span> <input id="appearance-radius" type="range" min="0" max="1.8" step="0.05" value="1"></label>
-            <label class="appearance-check"><input id="appearance-motion" type="checkbox" checked> <span data-i18n="appearance.animation">Animation</span></label>
-            <label class="appearance-check"><input id="appearance-perf" type="checkbox"> <span data-i18n="appearance.perf">Low-performance mode</span></label>
+            <label><span data-i18n="appearance.accent">{{uiText $.UILocale "appearance.accent"}}</span> <input id="appearance-accent" type="color" value="#7EB8C8"></label>
+            <label><span data-i18n="appearance.background">{{uiText $.UILocale "appearance.background"}}</span> <input id="appearance-background" type="color" value="#E7F2F5"></label>
+            <label><span data-i18n="appearance.transparency">{{uiText $.UILocale "appearance.transparency"}}</span> <input id="appearance-glass" type="range" min="40" max="100" value="82"></label>
+            <label><span data-i18n="appearance.blur">{{uiText $.UILocale "appearance.blur"}}</span> <input id="appearance-blur" type="range" min="0" max="24" value="14"></label>
+            <label><span data-i18n="appearance.font">{{uiText $.UILocale "appearance.font"}}</span> <input id="appearance-font" type="range" min="88" max="124" value="100"></label>
+            <label><span data-i18n="appearance.density">{{uiText $.UILocale "appearance.density"}}</span> <input id="appearance-density" type="range" min="0.8" max="1.25" step="0.01" value="1"></label>
+            <label><span data-i18n="appearance.radius">{{uiText $.UILocale "appearance.radius"}}</span> <input id="appearance-radius" type="range" min="0" max="1.8" step="0.05" value="1"></label>
+            <label class="appearance-check"><input id="appearance-motion" type="checkbox" checked> <span data-i18n="appearance.animation">{{uiText $.UILocale "appearance.animation"}}</span></label>
+            <label class="appearance-check"><input id="appearance-perf" type="checkbox"> <span data-i18n="appearance.perf">{{uiText $.UILocale "appearance.perf"}}</span></label>
             <p class="v1-meta" id="appearance-contrast"></p>
-            <div class="appearance-preview" aria-hidden="true"><span data-i18n="appearance.previewKicker">Quota window</span><strong data-i18n="appearance.previewValue">Resets in 2h</strong></div>
-            <button type="button" id="appearance-reset" data-i18n="appearance.reset">Reset to defaults</button>
+            <div class="appearance-preview" aria-hidden="true"><span data-i18n="appearance.previewKicker">{{uiText $.UILocale "appearance.previewKicker"}}</span><strong data-i18n="appearance.previewValue">{{uiText $.UILocale "appearance.previewValue"}}</strong></div>
+            <fieldset class="workspace-avatar-settings" id="workspace-avatar-settings">
+                <legend data-i18n="workspace.avatarTitle">{{uiText $.UILocale "workspace.avatarTitle"}}</legend>
+                <label><span data-i18n="workspace.agents">{{uiText $.UILocale "workspace.agents"}}</span><select id="workspace-avatar-agent"></select></label>
+                <label><span data-i18n="appearance.mode">{{uiText $.UILocale "appearance.mode"}}</span>
+                    <select id="workspace-avatar-mode">
+                        <option value="off" data-i18n="workspace.avatarOff">{{uiText $.UILocale "workspace.avatarOff"}}</option>
+                        <option value="preset" data-i18n="workspace.avatarPreset">{{uiText $.UILocale "workspace.avatarPreset"}}</option>
+                        <option value="custom" data-i18n="workspace.avatarCustom">{{uiText $.UILocale "workspace.avatarCustom"}}</option>
+                    </select>
+                </label>
+                <input id="workspace-avatar-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Import your own" data-i18n-aria="workspace.avatarCustom" hidden>
+                <button id="workspace-avatar-choose" type="button" data-i18n="workspace.avatarCustom" hidden>{{uiText $.UILocale "workspace.avatarCustom"}}</button>
+                <img id="workspace-avatar-preview" class="workspace-mascot" width="40" height="40" alt="" hidden>
+                <p class="v1-meta" data-i18n="workspace.avatarNote">{{uiText $.UILocale "workspace.avatarNote"}}</p>
+                <p class="v1-meta" id="workspace-avatar-status" role="status"></p>
+            </fieldset>
+            <button type="button" id="appearance-reset" data-i18n="appearance.reset">{{uiText $.UILocale "appearance.reset"}}</button>
         </div>
     </div>{{end}}
     {{if ne .Title "Login"}}<script src="{{.BasePath}}/static/lib/chart-4.4.1.umd.min.js" defer></script>
     <script src="{{.BasePath}}/static/lib/chartjs-adapter-date-fns-3.0.0.bundle.min.js" defer></script>{{end}}
     <script src="{{.BasePath}}/static/mistral-recovery.js?v={{mistralRecoveryVersion}}" defer></script>
     <script src="{{.BasePath}}/static/peak-hours.js?v={{peakHoursVersion}}" defer></script>
-    <script src="{{.BasePath}}/static/app.js?v={{assetVersion "app.js"}}" defer></script>
     <script src="{{.BasePath}}/static/i18n.js?v={{assetVersion "i18n.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/app.js?v={{assetVersion "app.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/portraits.js?v={{assetVersion "portraits.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/agent-readings.js?v={{assetVersion "agent-readings.js"}}" defer></script>
     <script src="{{.BasePath}}/static/v1.js?v={{assetVersion "v1.js"}}" defer></script>
-    {{if .Experimental}}<script src="{{.BasePath}}/static/appearance.js?v={{assetVersion "appearance.js"}}" defer></script>{{end}}
+    {{if ne .Title "Login"}}<script src="{{.BasePath}}/static/appearance.js?v={{assetVersion "appearance.js"}}" defer></script>{{end}}
+    <script src="{{.BasePath}}/static/claude-manual.js?v={{assetVersion "claude-manual.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/model-handoff.js?v={{assetVersion "model-handoff.js"}}" defer></script>
+    {{if .DesktopUI}}<script src="{{.BasePath}}/static/relay142.js?v={{assetVersion "relay142.js"}}" defer></script>{{end}}
+    {{if .DesktopUI}}<script src="{{.BasePath}}/static/relay142-plans.js?v={{assetVersion "relay142-plans.js"}}" defer></script>{{end}}
+    <script src="{{.BasePath}}/static/handoff.js?v={{assetVersion "handoff.js"}}" defer></script>
+    {{if eq .Title "Settings"}}<script src="{{.BasePath}}/static/pet-studio.js?v={{assetVersion "pet-studio.js"}}" defer></script>{{end}}
+    <script src="{{.BasePath}}/static/workspace.js?v={{assetVersion "workspace.js"}}" defer></script>
+    {{if eq .Title "Settings"}}
+    <script src="{{.BasePath}}/static/pet-personalities.js?v={{assetVersion "pet-personalities.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/pet-actor-state.js?v={{assetVersion "pet-actor-state.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/pet-context.js?v={{assetVersion "pet-context.js"}}" defer></script>
+    <script src="{{.BasePath}}/static/pet-motion.js?v={{assetVersion "pet-motion.js"}}" defer></script>
+    {{if .DesktopUI}}<script src="{{.BasePath}}/static/wallet-settings.js?v={{assetVersion "wallet-settings.js"}}" defer></script>{{end}}
+    <script src="{{.BasePath}}/static/pet-actors.js?v={{assetVersion "pet-actors.js"}}" defer></script>
+    {{end}}
 </body>
 </html>

@@ -32,7 +32,28 @@ func (h *Handler) Agents(w http.ResponseWriter, r *http.Request) {
 	if h.store != nil {
 		reader = agents.StoreReader{DB: h.store}
 	}
-	rows, err := agents.Monitor(home, os.Getenv, func(name string) bool {
+	prefs := h.dshPreferences()
+	var managed any
+	var walletPath string
+	var override bool
+	if h.desktopUI && h.dshManager != nil {
+		managed, walletPath, override = h.dshManager.View()
+	}
+	env := func(key string) string {
+		if key == "ORBITRUN_DSH_WALLET_FILE" && override {
+			return walletPath
+		}
+		if prefs.Read {
+			if key == "ORBITRUN_DSH_READ_LOCAL" {
+				return "1"
+			}
+			if key == "ORBITRUN_DSH_HOME" && prefs.Home != "" {
+				return prefs.Home
+			}
+		}
+		return os.Getenv(key)
+	}
+	rows, err := agents.MonitorOnHost(home, env, func(name string) bool {
 		_, err := exec.LookPath(name)
 		return err == nil
 	}, reader, taskCost, time.Now().UTC())
@@ -40,5 +61,5 @@ func (h *Handler) Agents(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusInternalServerError, "agent monitor failed")
 		return
 	}
-	respondJSON(w, http.StatusOK, map[string]any{"agents": rows})
+	respondJSON(w, http.StatusOK, map[string]any{"agents": rows, "dsh_connection": managed})
 }

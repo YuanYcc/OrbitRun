@@ -4,6 +4,7 @@ package agents
 
 import (
 	"errors"
+	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
@@ -40,16 +41,32 @@ func (r StoreReader) history(provider string) (Window, error) {
 	if len(names) == 0 {
 		return Window{}, nil
 	}
-	points, err := r.DB.QuotaHistory(provider, names[0], -1, 50)
+	name := names[0]
+	for _, candidate := range names {
+		if candidate == "five_hour" {
+			name = candidate
+			break
+		}
+	}
+	points, err := r.DB.QuotaHistory(provider, name, -1, 50)
 	if err != nil {
 		if errors.Is(err, store.ErrHistoryUnsupported) {
 			return Window{}, nil
 		}
 		return Window{}, err
 	}
-	out := Window{Points: make([]Point, len(points))}
-	for i, p := range points {
-		out.Points[i] = Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown}
+	out := Window{Name: name}
+	if len(points) == 0 {
+		return out, nil
+	}
+	// Use only the account which produced the newest snapshot. Mixing
+	// accounts creates artificial changes in the estimated usage rate.
+	account := points[len(points)-1].AccountID
+	out.AccountID = &account
+	for _, p := range points {
+		if p.AccountID == account {
+			out.Points = append(out.Points, Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown})
+		}
 	}
 	return out, nil
 }
@@ -71,7 +88,7 @@ func (r StoreReader) antigravity() (Window, error) {
 		p.ResetsAt = *m.ResetTime
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: m.ModelID, Points: []Point{p}}, nil
 }
 
 func (r StoreReader) cursor() (Window, error) {
@@ -89,5 +106,30 @@ func (r StoreReader) cursor() (Window, error) {
 		p.ResetsAt = *q.ResetsAt
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: q.Name, Points: []Point{p}}, nil
+}
+
+// Windows are independently sampled on the *same* account. Never return
+// another account's weekly allowance or invent a window from the chosen one.
+func (r StoreReader) NamedWindows(provider string, primary Window, now time.Time) map[string]Reading {
+	if primary.AccountID == nil || r.DB == nil {
+		return nil
+	}
+	id := *primary.AccountID
+	out := map[string]Reading{}
+	for _, name := range []string{"five_hour", "seven_day"} {
+		points, err := r.DB.QuotaHistory(provider, name, id, 1)
+		if err != nil || len(points) == 0 {
+			continue
+		}
+		p := points[0]
+		pct, ok := remainingPercent(p.Utilization)
+		if !ok || p.Utilization > 100 || p.At.IsZero() || p.At.After(now) {
+			continue
+		}
+		out[name] = Reading{State: "known", Percent: &pct, Fresh: p.ResetKnown && p.ResetsAt.After(now) && now.Sub(p.At) <= 15*time.Minute}
+	}
+	// No provider plan/entitlement in this reader proves that a missing window
+	// cannot exist. Leave it absent/unknown, including on paid plans.
+	return out
 }

@@ -34,6 +34,8 @@ ${CYAN}USAGE:${NC}
 ${CYAN}FLAGS:${NC}
     --build,   -b                  Build production binary (macOS includes menubar support)
     --test,    -t                  Run Go tests with race detection and coverage
+    --test-local-checkpoint        Run local Git checkpoint and CLI regression tests
+    --test-personal-ai             Run offline Personal AI planning and desktop integration checks
     --test-frontend                Run the dashboard JS tests (vitest; needs node >= 22.12)
     --smoke,   -s                  Quick validation: vet + build check + short tests
     --generate, -g                 Rebuild internal/web/static/app.js from internal/web/frontend/
@@ -103,6 +105,16 @@ for arg in "$@"; do
             DO_GENERATE=true ;;
         --test|-t)
             DO_TEST=true ;;
+        --test-local-checkpoint)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/continuation
+            go test -race -count=1 -timeout=4m -run "^TestRelayLocalCheckpoint" ./cmd/onwatch
+            exit 0 ;;
+        --test-personal-ai)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/personalai ./internal/dispatchplan ./internal/dispatchqueue ./internal/dispatchapp
+            go test -race -count=1 -timeout=4m -run "^(TestPersonalAI|TestNativeDispatchDesktopEntry)" ./internal/web
+            exit 0 ;;
         --test-frontend)
             DO_TEST_FRONTEND=true ;;
         --smoke|-s)

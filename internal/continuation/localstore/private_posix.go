@@ -33,3 +33,6 @@ func relayPrivate(path string, info os.FileInfo, directory bool) bool {
 		}
 	}
 }
+
+// MkdirPrivate creates a new app-owned directory without altering an existing one.
+func MkdirPrivate(path string) error { return os.Mkdir(path, 0700) }

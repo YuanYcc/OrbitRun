@@ -36,7 +36,13 @@ func TestDDesktopListsBoundNativeSourceWithNoReviewer(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	fx := &workbenchFixtures{path: t.TempDir(), workspace: t.TempDir(), home: t.TempDir()}
+	// Bind the fixture and its synthetic receipt to the same canonical directory
+	// as InspectGit. TempDir can retain an 8.3 name on Windows or a symlink.
+	workspace, e := filepath.EvalSymlinks(t.TempDir())
+	if e != nil {
+		t.Fatal(e)
+	}
+	fx := &workbenchFixtures{path: t.TempDir(), workspace: workspace, home: t.TempDir()}
 	g := func(args ...string) string {
 		t.Helper()
 		cmd := exec.Command(git, append([]string{"-C", fx.workspace, "-c", "user.name=Offline", "-c", "user.email=offline@invalid.example", "-c", "commit.gpgsign=false"}, args...)...)

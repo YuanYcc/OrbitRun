@@ -3,10 +3,36 @@ package localstore
 
 import (
 	"os"
+	"runtime"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
+
+// MkdirPrivate assigns a protected DACL at creation, not after a public interval.
+func MkdirPrivate(path string) error {
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return err
+	}
+	if user == nil || user.User.Sid == nil {
+		return os.ErrPermission
+	}
+	sid := user.User.Sid.String()
+	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;OICI;FA;;;" + sid + ")(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)")
+	if err != nil {
+		return err
+	}
+	p, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	attrs := windows.SecurityAttributes{SecurityDescriptor: sd}
+	attrs.Length = uint32(unsafe.Sizeof(attrs))
+	err = windows.CreateDirectory(p, &attrs)
+	runtime.KeepAlive(sd)
+	return err
+}
 
 func relayPrivate(path string, _ os.FileInfo, directory bool) bool {
 	// On Windows permissions 0600 are not an access-control boundary. Require an

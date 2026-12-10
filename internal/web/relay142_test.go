@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/continuation"
+	"github.com/onllm-dev/onwatch/v2/internal/continuation/localstore"
 	"github.com/onllm-dev/onwatch/v2/internal/handoff"
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
@@ -24,7 +25,7 @@ func openRelayDesktopStore(t *testing.T) *store.Store {
 	t.Helper()
 	t.Setenv("SOUNDINGLINE_VAULT_BACKEND", "file")
 	dir := filepath.Join(t.TempDir(), "DesktopProfile")
-	if e := os.Mkdir(dir, 0700); e != nil {
+	if e := localstore.MkdirPrivate(dir); e != nil {
 		t.Fatal(e)
 	}
 	s, e := store.New(filepath.Join(dir, "onwatch.db"))

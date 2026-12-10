@@ -20,6 +20,7 @@ import (
 
 	webview "github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
+	"github.com/onllm-dev/onwatch/v2/internal/continuation/localstore"
 	"golang.org/x/sys/windows"
 )
 
@@ -75,7 +76,10 @@ func runDesktopWindow() error {
 		return errors.New("Windows local app data folder was not found.")
 	}
 	root := filepath.Join(local, "OrbitRun", "DesktopPreview")
-	if err := os.MkdirAll(root, 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(root), 0700); err != nil {
+		return err
+	}
+	if err := localstore.MkdirPrivate(root); err != nil && !errors.Is(err, os.ErrExist) {
 		return err
 	}
 	instance, err := newDesktopInstance(root)

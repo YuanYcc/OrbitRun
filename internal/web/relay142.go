@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -134,7 +134,7 @@ func (h *Handler) Relay142(w http.ResponseWriter, r *http.Request) {
 	// desktop task state and account leases use the shared app ledger.
 	dir := p + ".relay142"
 	if in.Action == "draft" {
-		if er := os.Mkdir(dir, 0700); er != nil && !errors.Is(er, os.ErrExist) {
+		if er := localstore.MkdirPrivate(dir); er != nil && !errors.Is(er, fs.ErrExist) {
 			respondError(w, 503, "private_state_unavailable")
 			return
 		}

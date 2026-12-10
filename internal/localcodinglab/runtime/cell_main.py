@@ -253,9 +253,9 @@ def main():
         passed=check_candidate(a,v["baseline"])
         if checked_fixture_repo(case,job)!=v["fixture_repo"]: raise RuntimeError("fixture repository moved")
         if passed:
-            # A bounded accepted JSON program and its model-independent rendering can be reviewed;
+            # A bounded accepted proposal and its actual diff can be reviewed;
             # the notebook never evaluates this text as code or shell.
-            with (job/"accepted-program.json").open("xb") as f:f.write(content)
+            with (job/"accepted-program.txt").open("xb") as f:f.write(content)
             with (job/"candidate.diff").open("xb") as f:f.write(a["diff"].encode())
             stage("isolated-case-passed-not-native-A")
         else:

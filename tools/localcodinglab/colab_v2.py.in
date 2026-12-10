@@ -59,7 +59,7 @@ def main(args):
     (out/"product-status.json").write_text(s)
     wd=status.get("workerDirectory","")
     if isinstance(wd,str) and re.fullmatch(r"/tmp/orbitrun-colab-job-[a-f0-9]{32}",wd):
-        for n in ("evidence.json","candidate.diff","accepted-program.json"):
+        for n in ("evidence.json","candidate.diff","accepted-program.txt"):
             f=P(wd)/n
             if not f.is_symlink() and f.is_file() and f.stat().st_size<180000:shutil.copyfile(f,out/n)
         ef=out/"evidence.json"

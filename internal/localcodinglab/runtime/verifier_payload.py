@@ -13,16 +13,7 @@ import tempfile
 import zlib
 
 TOTAL = 24
-instructions = """Write a small program to implement Covered on integer [start,end] pairs. Respond ONLY with a JSON object {"order":"none","code":[...]} (no Markdown, Python or commentary).
-order: "none", "start" or "end" selects how to order a private copy. code: a flat list (1..96 statements).
-{"op":"for_each"} ... {"op":"end"} loops over intervals. Inside, start, end and index are read-only integers. count is always the input length. No nested loops.
-{"op":"if","expr":"BOOL"} ... optional {"op":"else"} ... {"op":"end"}.
-{"op":"set","dst":"x0","expr":"INT"} assigns integer x0..x5 (initially 0). b0..b2 hold booleans (initially false). Registers retain values between iterations.
-{"op":"return","expr":"INT"} returns that duration. {"op":"reject"} raises ValueError. {"op":"break"} and {"op":"continue"} work in a loop.
-Expressions use these names, 0..1024 literals, true/false, parentheses, +, -, comparisons == != < <= > >=, and/or/not. Match the types; no functions or attributes in expressions. End with a top-level return or reject.
-Valid syntax example for a different problem (sum the starts): {"order":"start","code":[{"op":"for_each"},{"op":"set","dst":"x0","expr":"x0+start"},{"op":"end"},{"op":"return","expr":"x0"}]}.
-Use exactly these keys; for_each has no other fields. Spell the interval variables start and end, not s/e. Integers belong in x registers; flags in b registers.
-For the real problem, sort by start, track whether you have seen the first interval and the rightmost covered endpoint, and add only new coverage. Reject reversed intervals before adding. Return the accumulated coverage after closing the loop."""
+instructions = """Return only a complete Python function def Covered(spans):. Use ordinary Python, with no imports, helper functions, annotations, or I/O. Simple assignments, if, for, and calls to sorted, len, min, max, and ValueError are fine. Iterate over sorted(spans) without changing spans. Track the covered end and add only new coverage; reject a reversed interval with ValueError. A single Python code fence is also fine."""
 
 _BASE = b"""def Covered(spans):
     if not spans:
@@ -235,6 +226,37 @@ def _parse(raw):
         if type(n) is ast.Call: _require(type(n.func) is ast.Name and n.func.id in safe_calls)
     return src
 
+def _plain_python(raw):
+    # The fixture permits pure interval math only, not arbitrary model code.
+    try:
+        src=raw.decode("ascii").strip()+"\n"
+        tree=ast.parse(src)
+    except (SyntaxError,UnicodeError,RecursionError):
+        raise _Bad("invalid_bounded_program") from None
+    _require(len(tree.body)==1 and type(tree.body[0]) is ast.FunctionDef)
+    fn=tree.body[0]
+    _require(fn.name=="Covered" and not fn.decorator_list and fn.returns is None
+             and not getattr(fn,"type_params",[]) and fn.type_comment is None)
+    _require(ast.dump(fn.args)==ast.dump(ast.parse("def Covered(spans): pass").body[0].args))
+    calls={"sorted","len","min","max","ValueError"}
+    allowed={ast.Assign,ast.AugAssign,ast.Name,ast.Store,ast.Load,ast.Constant,
+             ast.Call,ast.For,ast.Tuple,ast.List,ast.If,ast.Pass,ast.Return,ast.Raise,
+             ast.Break,ast.Continue,ast.UnaryOp,ast.USub,ast.Not,ast.BinOp,ast.Add,ast.Sub,
+             ast.Compare,ast.Is,ast.IsNot,ast.BoolOp,ast.And,ast.Or,ast.Subscript,*_CMP}
+    for stmt in fn.body:
+        for n in ast.walk(stmt):
+            _require(type(n) in allowed)
+            if type(n) is ast.Name:
+                _require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,30}",n.id) is not None)
+                if type(n.ctx) is ast.Store: _require(n.id not in calls)
+            elif type(n) is ast.Call:
+                _require(type(n.func) is ast.Name and n.func.id in calls and not n.keywords)
+            elif type(n) is ast.Subscript: _require(type(n.ctx) is ast.Load)
+            elif type(n) is ast.Constant: _require(n.value is None or type(n.value) in (int,bool,str))
+    try: compile(src,"elapsed.py","exec")
+    except (SyntaxError,RecursionError): raise _Bad("invalid_bounded_program") from None
+    return src.encode()
+
 class _Case:
     pass
 def _fail(code):
@@ -363,11 +385,11 @@ def evaluate_case(case,raw):
     r["raw_sha256"]=_sha(raw)
     if not 0<len(raw)<=16384:
         r["reason"]="invalid_or_oversized_model_program";return r
-    # Preserve raw_sha256 over original bytes; remove at most one exact JSON fence.
-    proposal=raw
-    outer=re.fullmatch(rb"```json\r?\n(.+?)\r?\n```",raw.strip(b" \t\r\n"),re.DOTALL)
-    if outer and b"```" not in outer[1]: proposal=outer[1]
-    try: candidate=_parse(proposal)
+    # Preserve the original reply digest; allow a single exact code fence.
+    proposal=raw.strip()
+    outer=re.fullmatch(rb"```(?:python|py|json)\r?\n(.+?)\r?\n```",proposal,re.DOTALL)
+    if outer and b"```" not in outer[1]: proposal=outer[1].strip()
+    try: candidate=_parse(proposal) if proposal.startswith(b"{") else _plain_python(proposal)
     except _Bad:
         r["reason"]="invalid_bounded_program";return r
     digest=_sha(candidate)

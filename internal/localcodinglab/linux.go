@@ -258,7 +258,7 @@ func boundedArtifact(job string, p Plan, a Attempt) (Report, error) {
 	if c.Status != "passed" || c.Passed != 24 || c.Total != 24 || !c.GreenRan || c.Green == nil || *c.Green != 0 || (!strings.Contains(c.GreenOut, "test_overlap: PASS") || !strings.Contains(c.GreenOut, "OK 24/24")) || c.After == Before || !slices.Equal(c.Changed, []string{"elapsed.py"}) || !strings.HasPrefix(c.Diff, "diff --git a/elapsed.py b/elapsed.py\n") || strings.Count(c.Diff, "diff --git ") != 1 {
 		return r, ErrScope
 	}
-	rb, e := regular(filepath.Join(job, "accepted-program.json"), 16384)
+	rb, e := regular(filepath.Join(job, "accepted-program.txt"), 16384)
 	if e != nil || digest(rb) != v.Raw {
 		return r, ErrScope
 	}

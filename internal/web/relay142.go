@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -20,13 +21,14 @@ import (
 )
 
 type relay142Input struct {
-	Action string              `json:"action"`
-	ID     string              `json:"id"`
-	Digest string              `json:"digest"`
-	Format string              `json:"format"`
-	Spec   *continuation.Spec  `json:"spec"`
-	Rules  *continuation.Rules `json:"rules"`
-	Event  *continuation.Facts `json:"event"`
+	NativeRun string              `json:"nativeRun,omitempty"`
+	Action    string              `json:"action"`
+	ID        string              `json:"id"`
+	Digest    string              `json:"digest"`
+	Format    string              `json:"format"`
+	Spec      *continuation.Spec  `json:"spec"`
+	Rules     *continuation.Rules `json:"rules"`
+	Event     *continuation.Facts `json:"event"`
 }
 
 func parseRelay142(r *http.Request, w http.ResponseWriter) (relay142Input, bool) {
@@ -65,9 +67,14 @@ func parseRelay142(r *http.Request, w http.ResponseWriter) (relay142Input, bool)
 		if in.Event == nil {
 			return in, false
 		}
+	case "b-source-checkpoint":
+		required = []string{"id", "nativeRun"}
+		if len(in.NativeRun) != 32 {
+			return in, false
+		}
 	case "source", "destination", "allow-auto-api":
 		required = []string{"id", "digest"}
-	case "preview", "status", "run", "cancel":
+	case "preview", "status", "run", "cancel", "b-receipt-check":
 		required = []string{"id"}
 	case "render":
 		required = []string{"id", "format"}
@@ -210,6 +217,31 @@ func (h *Handler) Relay142(w http.ResponseWriter, r *http.Request) {
 		v, e = svc.Draft(ctx, *in.Spec)
 	case "edit-rules":
 		v, e = svc.EditRules(ctx, in.ID, *in.Rules)
+	case "b-receipt-check":
+		// No credential or remote lookup. Browser request contains only the linked relay ID.
+		var reader continuation.B3LocalReceiptReader
+		if slot := h.dispatchNative.Load(); slot != nil {
+			reader, _ = slot.resolver.(continuation.B3LocalReceiptReader)
+		}
+		var b continuation.B3ReceiptCheck
+		b, e = svc.CheckB3Receipt(ctx, in.ID, reader)
+		out["bReceipt"] = b
+	case "b-source-checkpoint":
+		// The browser supplies only exact task/run references; its process/receipt,
+		// paths, endpoint claims and status booleans are never accepted.
+		git, er := exec.LookPath("git")
+		if er != nil || !filepath.IsAbs(git) {
+			out["error"] = "local_git_unavailable"
+			respondJSON(w, 409, out)
+			return
+		}
+		var resolver dispatchapp.Resolver
+		if slot := h.dispatchNative.Load(); slot != nil {
+			resolver = slot.resolver
+		}
+		var b continuation.BSourceCheck
+		b, e = svc.PinBSource(ctx, in.ID, in.NativeRun, git, resolver)
+		out["bSource"] = b
 	case "status":
 		v, e = svc.Read(ctx, in.ID)
 	case "source", "destination":

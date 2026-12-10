@@ -35,11 +35,15 @@ func New(ctx context.Context, db *sql.DB, b Broker) (*Service, error) {
  CREATE TABLE IF NOT EXISTS relay_runs(
  task TEXT NOT NULL,role TEXT NOT NULL,run TEXT NOT NULL UNIQUE,scope BLOB NOT NULL,
  observation BLOB,stop_id TEXT NOT NULL DEFAULT '',trigger_fact BLOB,PRIMARY KEY(task,role));
+ CREATE TABLE IF NOT EXISTS relay_b_source_pins(task TEXT PRIMARY KEY REFERENCES relay_plans(id), digest TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS relay_workspaces(task TEXT PRIMARY KEY REFERENCES relay_plans(id), physical_id TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS relay_work_checkpoints(task TEXT NOT NULL REFERENCES relay_workspaces(task), digest TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY(task,digest));
  CREATE TABLE IF NOT EXISTS relay_decisions(task TEXT NOT NULL,epoch INTEGER NOT NULL,kind TEXT NOT NULL,scope TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(task,epoch,kind));
  CREATE TABLE IF NOT EXISTS relay_send_fences(run TEXT PRIMARY KEY,claimed INTEGER NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS dispatch_capacity(platform TEXT NOT NULL,account TEXT NOT NULL,run TEXT NOT NULL,finished_at INTEGER,PRIMARY KEY(platform,account));`)
+	if e == nil {
+		_, e = db.ExecContext(ctx, b3Schema)
+	}
 	if e != nil {
 		return nil, e
 	}

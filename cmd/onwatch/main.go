@@ -26,6 +26,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/api"
 	"github.com/onllm-dev/onwatch/v2/internal/config"
 	"github.com/onllm-dev/onwatch/v2/internal/i18n"
+	"github.com/onllm-dev/onwatch/v2/internal/localcodinglab"
 	"github.com/onllm-dev/onwatch/v2/internal/menubar"
 	"github.com/onllm-dev/onwatch/v2/internal/notify"
 	"github.com/onllm-dev/onwatch/v2/internal/redact"
@@ -73,6 +74,15 @@ func (d dualHandler) WithGroup(name string) slog.Handler {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "local-coding-lab" {
+		ctx, end := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer end()
+		if e := localcodinglab.CLI(ctx, os.Args[2:], os.Stdout); e != nil {
+			fmt.Fprintln(os.Stderr, e)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "desktop-pet" {
 		if err := runDesktopPetCLI(os.Args[2:]); err != nil {
 			fmt.Fprintf(os.Stderr, "桌宠：%v\n", err)

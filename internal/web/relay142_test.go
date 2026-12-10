@@ -28,6 +28,16 @@ func openRelayDesktopStore(t *testing.T) *store.Store {
 	if e := localstore.MkdirPrivate(dir); e != nil {
 		t.Fatal(e)
 	}
+	// Compare the canonical path, not the Win32 temporary-directory alias.
+	dir, e := filepath.EvalSymlinks(dir)
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, _, e := localstore.OpenDir(dir)
+	if e != nil {
+		t.Fatalf("private desktop profile: %v", e)
+	}
+	root.Close()
 	s, e := store.New(filepath.Join(dir, "onwatch.db"))
 	if e != nil {
 		t.Fatal(e)

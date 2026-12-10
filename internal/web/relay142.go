@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"os/exec"
 	"path/filepath"
@@ -141,6 +142,7 @@ func (h *Handler) Relay142(w http.ResponseWriter, r *http.Request) {
 	}
 	root, abs, e := localstore.OpenDir(dir)
 	if e != nil {
+		slog.Debug("relay state unavailable", "reason", e.Error())
 		respondError(w, 409, "private_state_unavailable_or_draft_first")
 		return
 	}

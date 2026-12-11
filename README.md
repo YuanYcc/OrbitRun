@@ -2,93 +2,60 @@
 
 <h1 align="center">OrbitRun</h1>
 
-<p align="center"><strong>See which AI coding agent has room for your next task.</strong><br>One local dashboard for quotas, reset times, and usage across Codex, Claude Code, Antigravity, and more.</p>
+<p align="center"><strong>An open-source multi-agent management and orchestration platform for developers.</strong><br>面向开发者的开源多 Agent 综合管理与调度平台。</p>
 
-<p align="center">
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip"><img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-2563eb?style=flat-square"></a>
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz"><img alt="Linux x64" src="https://img.shields.io/badge/Linux-x64-475569?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-0f766e?style=flat-square"></a>
-  <a href="https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1"><img alt="Release: v1.3.1 stable" src="https://img.shields.io/badge/Release-v1.3.1%20stable-7c3aed?style=flat-square"></a>
-  <a href="CHANGELOG.md#v142-preview--unreleased"><img alt="Preview: v1.4.2 pending" src="https://img.shields.io/badge/Preview-v1.4.2%20pending-d97706?style=flat-square"></a>
-</p>
+| Release / 版本 | Windows x64 | Linux x64 |
+| :-- | :-- | :-- |
+| **[v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)** · latest preview / 最新预览 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz) |
+| **[v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)** · stable / 稳定版 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) |
 
-<p align="center"><a href="#quick-download"><b>Quick download</b></a> · <a href="#中文">简体中文</a> · <a href="docs/README.md">Documentation</a></p>
+[Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
-<p align="center"><a href="docs/media/orbitrun-v1.3.0-linux.webp"><img src="docs/media/orbitrun-v1.3.0-linux.webp" alt="OrbitRun desktop app showing agent quotas and reset times" width="960"></a><br><sub>Actual Linux X11 screenshot from the v1.3.0 source build, with demo data.</sub></p>
+## What OrbitRun does
 
-## What you can do
+OrbitRun brings quota management, task scheduling, and context handoff together for coding agents such as Codex, Claude Code, and Antigravity. **It does not provide AI models or subscriptions.** Connect the third-party tools and accounts you already use.
 
-- **Check before you start.** Compare recorded quotas and when they reset. With enough samples, estimate whether your next task fits. Missing data stays unknown.
-- **See usage and estimated cost.** Track usage history and reference API prices. Configured official DeepSeek and Kimi wallets can show balances separately from plan quotas; MiniMax cash is entered manually.
-- **Switch tools without starting from scratch.** Write, review, and copy a handoff brief for the next agent. OrbitRun doesn't automatically transfer vendor sessions.
-- **Bring your own desktop pet.** Open an optional local `.opet` from Settings → Desktop pets → Open pet on the desktop. Use the ZIP download link in Settings, or get the pack from the separate Pet release.
+- **Monitor usage and quotas.** Compare reported limits, usage and reset times. In Preview 2, each available quota window shows its own observation time; missing data stays unknown.
+- **Plan and hand off work.** Organize local task drafts, review a brief and pass it to another agent manually. Preview 2 also offers read-only receipt checks.
+- **Experiment with planning and forecasting in Preview 2.** Get routing suggestions and task-usage estimates from available history. Estimates are not official balances. Away Mode exposes bounded authorization and an audit view; the published client does **not** dispatch real agents unattended.
 
-[Supported agents and data sources](docs/agents.md) · [Changelog](CHANGELOG.md) · [Release notes and verification](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
+## 简体中文
 
-## Quick download
+OrbitRun 把 Codex、Claude Code、Antigravity 等编程 Agent 的额度管理、任务调度和上下文交接集中在一个工作台。**OrbitRun 不提供模型服务或订阅**，请自行接入已有的第三方工具和账户。
 
-**v1.3.1 is the current stable desktop release.** Choose one client package; the HD Pet pack is optional.
+- **统一额度管理**：对比用量、可用额度和重置时间。Preview 2 分别标注各额度周期的读数时间，拿不到数据就显示未知。
+- **任务调度与上下文交接**：整理本地任务草稿、确认交接内容后手动交给另一 Agent。Preview 2 支持只读核对回执。
+- **个人 AI 规划、额度预测与实验性暂离模式（Preview 2）**：给出调度建议，并从可用历史数据估计任务用量；预测不等于官方余额。暂离模式提供有界授权与审计界面，当前公开包**不支持无人值守派发真实 Agent**。
 
-**v1.4.2 Preview (Windows x64)** is awaiting public distribution. The next stable version is still in development and testing. See [preview changes and verification status](CHANGELOG.md#v142-preview--unreleased).
+## Getting started / 开始使用
 
-| Download | Start here |
-| --- | --- |
-| [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) | Extract and run `OrbitRun.exe`. Requires Microsoft Edge WebView2 Runtime. |
-| [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) | Extract and run `OrbitRun`. Requires GTK 3 and WebKitGTK 4.1; desktop pets require X11. |
-| [HD Pet Pack](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) | Eight unofficial characters, each in detailed and chibi styles. Extract and select an `.opet` in Settings → Desktop pets. |
+- **Windows:** Extract the ZIP and run `OrbitRun.exe` (requires WebView2 Runtime). 解压后运行 `OrbitRun.exe`，需安装 WebView2 Runtime。
+- **Linux:** Extract and run `./OrbitRun` (requires GTK 3 and WebKitGTK 4.1). 解压后运行 `./OrbitRun`，需要 GTK 3 和 WebKitGTK 4.1。
+- **Optional desktop pets / 可选桌宠：** [HD Pet Pack / 高清桌宠 ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) · [Pet release / 素材说明](https://github.com/YuanYcc/OrbitRun/releases/tag/pet-pack-v1.0.0)。Linux 原生桌宠需要 X11；素材包不包含客户端。 Native Linux pets require X11; the pack is not an installer.
 
-[All release files](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1) · [Client SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/SHA256SUMS) · [Pet SHA-256](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/Pet-SHA256SUMS) · [Separate Pet release](https://github.com/YuanYcc/OrbitRun/releases/tag/pet-pack-v1.0.0)
+[Documentation / 使用文档](docs/README.md) · [Agents and data sources / 数据来源](docs/agents.md) · [Changelog / 更新日志](CHANGELOG.md) · [Roadmap / 路线图](docs/ROADMAP.md) · [Support the project / 支持项目](docs/SUSTAINABILITY.md)
 
-Linux X11 was tested in a graphical session. Windows builds and automated tests passed; hands-on Windows GUI testing is still pending.
+## Community / 社区反馈
 
-## 中文
+Share bugs, feature requests and your experience on [Discord](https://discord.gg/q4ASSZUcb) or [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues). For bugs, include your OS, OrbitRun and agent versions, and steps to reproduce. Please remove credentials and private chat text.
 
-**开工之前，先看哪个 AI 编程 Agent 的额度还够。** OrbitRun 在一个本地面板里汇总 Codex、Claude Code、Antigravity 等工具的剩余额度、重置时间和使用历史。数据够时能估算下个任务是否跑得完，缺数据就显示未知。
+欢迎在 [Discord](https://discord.gg/q4ASSZUcb) 或 [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) 反馈 Bug、功能建议和使用体验。报告问题时请注明系统、OrbitRun 与 Agent 版本及复现步骤，勿上传凭据或聊天原文。
 
-- **额度和现金分开看：** 已配置的官方 DeepSeek、Kimi API 钱包可读余额；MiniMax 现金手动记录，不等于 Token Plan。API 标价估算不代表实际账单。
-- **换 Agent 也能接着做：** 整理、审阅后手动复制交接摘要，不会自动迁移会话。
-- **桌宠独立下载：** 两端用同一份 `.opet`，从「设置 → 桌宠 → 打开桌面桌宠」导入。高清包包含 8 个角色、精致和 Q 版共 16 个 `.opet`，不随客户端安装。
+## Build from source / 从源码构建
 
-**v1.3.1 正式版：** [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) · [Pet 素材](https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip) · [更新日志](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
-
-**v1.4.2 预览版（Windows x64）：** 尚未公开提供下载；下一正式版仍在开发和测试中。详见[预览版更新日志](CHANGELOG.md#v142-预览版未发布)。
-
-Linux 截图使用演示数据，桌宠在 X11 图形环境验证。Windows 已通过构建和自动测试，原生窗口仍待实机验收。
-
-## Build and run
-
-Requires the Go version in [go.mod](go.mod). The compatibility command and configuration names have not changed.
+Use the Go version in [go.mod](go.mod). 使用 `go.mod` 指定的 Go 版本；兼容命令和配置名称不变。
 
 ```sh
 go build -o orbitrun ./cmd/onwatch
 ./orbitrun --help
-./orbitrun doctor
-./orbitrun agents
 ```
 
-For a monitored dashboard, configure your provider using [the documented setup](docs/README.md#provider-setup). Keep credentials out of Git. The dashboard reads locally stored samples; enabled provider adapters may make requests to their service. For the desktop app, use the downloads above. The inherited installation scripts may still fetch upstream onWatch packages, so use the build above for source on this branch.
+For desktop builds, use the matching release source and its [release packaging script](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.4.2-preview.2/scripts/release/build-desktop-preview.sh) where available. The inherited installer may still fetch upstream onWatch; use the GitHub downloads above for OrbitRun. 桌面版请使用发行页的同版本源码；上游安装脚本可能下载 onWatch，请优先使用上面的 OrbitRun 安装包。
 
-## Repository layout
+## License and credits / 许可证与致谢
 
-| Path | Contents |
-| --- | --- |
-| [`cmd/onwatch/`](cmd/onwatch) | Go command and daemon entry points |
-| [`internal/`](internal) | Provider integrations, quota history, pricing, and web UI |
-| [`android/`](android) | Android companion source |
-| [`extensions/`](extensions), [`gnome-extension/`](gnome-extension) | Editor and desktop integrations |
-| [`docs/`](docs) | User guides, architecture, and development notes |
-| [`tests/`](tests), [`scripts/`](scripts) | Tests and build tooling |
+OrbitRun is independently maintained and derived from [onWatch](https://github.com/onllm-dev/onwatch). Thanks to its authors and contributors. OrbitRun follows its own roadmap and is not officially affiliated with onWatch. OrbitRun 独立维护，基于 onWatch 演进，非 onWatch 官方项目，感谢原作者及贡献者。
 
-## License
+OrbitRun's additions and combined distribution use [AGPL-3.0](LICENSE); upstream onWatch portions remain [GPL-3.0](LICENSE-GPL-3.0). Existing copyright and license notices are retained. OrbitRun 新增部分及组合发行采用 AGPL-3.0，上游部分保留 GPL-3.0 与原有版权、许可声明。
 
-OrbitRun's additions and the combined distribution use [AGPL-3.0](LICENSE). The upstream onWatch portions remain under [GPL-3.0](LICENSE-GPL-3.0); existing copyright and license notices are retained. See [licensing notes](docs/LICENSING.md).
-
-## Acknowledgments
-
-This project is an independently maintained and substantially enhanced derivative of onWatch. Special thanks to the original authors and contributors for providing the foundation for this project. This project follows its own development roadmap and is not officially affiliated with onWatch.
-
-Upstream: [onWatch](https://github.com/onllm-dev/onwatch).
-
-## Project roadmap and sustainability / 开发路线与可持续发展
-
-[Development roadmap / 开发路线](docs/ROADMAP.md) · [Project sustainability and support / 项目可持续发展与资助](docs/SUSTAINABILITY.md)
+[Licensing details / 许可详情](docs/LICENSING.md) · [Acknowledgments / 详细致谢](docs/ACKNOWLEDGMENTS.md)

@@ -4,21 +4,14 @@
 
 ## English
 
-### v1.4.2 Preview — Unreleased
+### v1.4.2 Preview 2 — Public preview
 
-> Windows x64 preview candidate. The next stable version is still in development and testing. v1.3.1 remains the current stable release.
+[Release and checksums](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2) · [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz)
 
-**New and improved**
-- Manual agent handoff: edit source excerpts, choose a target model, copy or save the handoff, and verify it on import.
-- Optional built-in DeepSeek Harness wallet connector for supported official CLI installations, with explicit consent.
-- Local scheduling workspace, task drafts and read-only execution receipts for offline testing.
-
-**Known limitations**
-- Automatic provider execution, cross-agent relay and live wallet access are not yet verified for public use.
-- Windows cross-build and synthetic desktop checks completed; native Windows GUI testing and matching source distribution are pending.
-- Experimental Colab tools and unfinished desktop-pet fixes are excluded.
-
-Candidate source revision: `033f57681e501361dced0501c20f5850840060a7`. Download not yet available.
+- Separate observed quota windows, local spending and task forecasts.
+- Personal AI planning adds routing suggestions and experimental bounded authorization for Away Mode.
+- Manual handoff and read-only checks remain available; unattended dispatch and real automatic cross-agent flows are not validated for this release.
+- v1.3.1 remains the stable release.
 
 ### v1.3.1 — Stable
 
@@ -66,21 +59,14 @@ Candidate source revision: `033f57681e501361dced0501c20f5850840060a7`. Download 
 
 ## 简体中文
 
-### v1.4.2 预览版（未发布）
+### v1.4.2 Preview 2 公开预览版
 
-> Windows x64 预览候选版。下一正式版仍在开发和测试中，当前稳定版为 v1.3.1。
+[发行说明和校验文件](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2) · [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz)
 
-**新增与改进**
-- 改进手动 Agent 任务交接：编辑来源正文、指定目标模型、复制或另存，并在重新导入时核验内容。
-- 新增可选的内置 DeepSeek Harness 钱包连接，支持符合条件的官方 CLI，需用户授权。
-- 新增本地调度工作区、任务草稿和只读执行回执，用于离线测试。
-
-**已知限制**
-- 真实自动执行、跨 Agent 接力和钱包余额读取尚未完成公开使用验收。
-- Windows 交叉构建和合成桌面测试已完成，原生 Windows 实机测试及对应源码公开仍待完成。
-- 不包含 Colab 临时验收工具及未完成的桌宠修复。
-
-候选源码提交：`033f57681e501361dced0501c20f5850840060a7`。暂未开放下载。
+- 分开显示额度周期、读数时间、本地支出与任务预测。
+- 个人 AI 规划加入调度建议和实验性暂离模式的有界授权。
+- 保留手动交接和只读核对；无人值守派发、真实自动接管等尚未通过正式验收。
+- 当前稳定版仍是 v1.3.1。
 
 ### v1.3.1 正式版
 

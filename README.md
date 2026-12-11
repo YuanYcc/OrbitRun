@@ -11,6 +11,8 @@
 
 [Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
+<p align="center"><a href="docs/media/orbitrun-preview2-linux.webp"><img src="docs/media/orbitrun-preview2-linux.webp" alt="OrbitRun Preview 2 Agents workspace showing separate five-hour and weekly quota windows" width="1000"></a><br><sub>Actual Preview 2 dashboard from the published Linux package, without provider accounts connected. / 最新预览版 Linux 发行包实拍，未接入第三方账号。</sub></p>
+
 ## What OrbitRun does
 
 OrbitRun brings quota management, task scheduling, and context handoff together for coding agents such as Codex, Claude Code, and Antigravity. **It does not provide AI models or subscriptions.** Connect the third-party tools and accounts you already use.

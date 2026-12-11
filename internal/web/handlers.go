@@ -103,8 +103,11 @@ type CodexPauseReporter interface {
 
 // Handler handles HTTP requests for the web dashboard
 type Handler struct {
-	dshManager         *dshmanaged.Manager
-	dispatchNative     nativeDispatchRegistry
+	dshManager     *dshmanaged.Manager
+	dispatchNative nativeDispatchRegistry
+
+	personalAwayWorkers sync.Map // locally owned runner lifetimes; never recovery authority
+
 	reviewNative       crossReviewRegistry
 	desktopUI          bool
 	store              *store.Store

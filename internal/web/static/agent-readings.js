@@ -7,9 +7,9 @@
     const entry=row.windows?.[key];
     if(entry?.state==='not_applicable')return {na:true};
     const valid=n=>Number.isFinite(n)&&n>=0&&n<=100;
-    if(entry?.state==='known'&&valid(entry.remaining_percent))return {pct:entry.remaining_percent,fresh:entry.fresh===true};
+    if(entry?.state==='known'&&valid(entry.remaining_percent))return {pct:entry.remaining_percent,fresh:entry.fresh===true,...(entry.observed_at?{observedAt:entry.observed_at}:{})};
     if(!entry&&row.quota_window===key&&valid(row.remaining_percent))
-      return {pct:row.remaining_percent,fresh:row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0};
+      return {pct:row.remaining_percent,...(row.last_updated?{observedAt:row.last_updated}:{}),fresh:row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0};
     return {};
   }
   function health(short,week,threshold) {

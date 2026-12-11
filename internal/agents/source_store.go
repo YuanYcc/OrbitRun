@@ -127,7 +127,7 @@ func (r StoreReader) NamedWindows(provider string, primary Window, now time.Time
 		if !ok || p.Utilization > 100 || p.At.IsZero() || p.At.After(now) {
 			continue
 		}
-		out[name] = Reading{State: "known", Percent: &pct, Fresh: p.ResetKnown && p.ResetsAt.After(now) && now.Sub(p.At) <= 15*time.Minute}
+		out[name] = Reading{State: "known", Percent: &pct, ObservedAt: p.At.UTC().Format(time.RFC3339), Fresh: p.ResetKnown && p.ResetsAt.After(now) && now.Sub(p.At) <= 15*time.Minute}
 	}
 	// No provider plan/entitlement in this reader proves that a missing window
 	// cannot exist. Leave it absent/unknown, including on paid plans.

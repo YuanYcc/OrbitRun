@@ -75,6 +75,7 @@ func runDoctor(args []string) error {
 func runSounding(args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
 		fmt.Println("usage: onwatch sounding fit [--samples file.json | --db path --provider anthropic|codex --quota name] --task-cost N [--reset RFC3339] [--account id]")
+		fmt.Println("       onwatch sounding predict --history file.json --platform id --account alias --model id --task-type name --window name [--as-of RFC3339]")
 		fmt.Println("       onwatch sounding preview [--listen 127.0.0.1:8770]")
 		fmt.Println("       onwatch sounding agents [--db path] [--task-cost N]")
 		return nil
@@ -88,6 +89,8 @@ func runSounding(args []string) error {
 		return serveSoundingPreview(addr)
 	case "fit":
 		return runSoundingFit(args[1:])
+	case "predict":
+		return runSoundingPredict(args[1:], os.Stdout, time.Now().UTC())
 	case "wait":
 		return runSoundingWait(args[1:])
 	case "now":

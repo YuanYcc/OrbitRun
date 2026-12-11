@@ -36,6 +36,7 @@ ${CYAN}FLAGS:${NC}
     --test,    -t                  Run Go tests with race detection and coverage
     --test-local-checkpoint        Run local Git checkpoint and CLI regression tests
     --test-personal-ai             Run offline Personal AI planning and desktop integration checks
+    --test-quota-predict           Run quota prediction and CLI tests
     --test-frontend                Run the dashboard JS tests (vitest; needs node >= 22.12)
     --smoke,   -s                  Quick validation: vet + build check + short tests
     --generate, -g                 Rebuild internal/web/static/app.js from internal/web/frontend/
@@ -114,6 +115,11 @@ for arg in "$@"; do
             cd "$SCRIPT_DIR"
             go test -race -count=1 -timeout=4m ./internal/personalai ./internal/dispatchplan ./internal/dispatchqueue ./internal/dispatchapp
             go test -race -count=1 -timeout=4m -run "^(TestPersonalAI|TestNativeDispatchDesktopEntry)" ./internal/web
+            exit 0 ;;
+        --test-quota-predict)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/quotapredict
+            go test -race -count=1 -timeout=4m -run "^TestSoundingPredict" ./cmd/onwatch
             exit 0 ;;
         --test-frontend)
             DO_TEST_FRONTEND=true ;;

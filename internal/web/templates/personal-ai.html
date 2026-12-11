@@ -9,5 +9,25 @@
 <div id="workspace" hidden><div class="columns"><section><span class="num">01</span><h2 id="goalLabel"></h2>
 <label><span id="kindLabel"></span><select id="kind"></select></label><details id="proposalFile"><summary id="importLabel"></summary><p id="importHelp"></p><label><span id="fileLabel"></span><input type="file" id="modelFile" accept=".json,application/json"></label><button type="button" id="example"></button></details><div id="stages"></div><p id="noDrafts"></p>
 <button type="button" id="preview"></button></section><section><span class="num">02</span><h2 id="savedLabel"></h2><label><span id="chooseLabel"></span><select id="plans"></select></label><div id="results" aria-live="polite"></div>
+<section id="awayMode" class="away-mode" aria-labelledby="awayTitle">
+<div class="away-header"><h2 id="awayTitle"></h2><strong id="awayState" class="away-state" role="status"></strong></div>
+<p id="awayReason" hidden></p><dl id="awayLimits" class="away-limits" hidden></dl>
+<button type="button" id="awayRevoke" hidden disabled></button>
+<details id="awayPanel" hidden><summary><span class="away-disclosure-mark" aria-hidden="true"></span><span id="awayConfigure"></span></summary><p id="awayHelp"></p>
+<form id="awayForm">
+<div class="away-fields"><label for="awayBudget"><span id="awayBudgetLabel"></span><input id="awayBudget" type="text" inputmode="decimal" maxlength="17" required></label>
+<label for="awayMinutes"><span id="awayMinutesLabel"></span><input id="awayMinutes" type="number" inputmode="numeric" min="1" step="1" required></label>
+<label for="awayMaxSteps"><span id="awayMaxStepsLabel"></span><input id="awayMaxSteps" type="number" inputmode="numeric" min="1" max="12" step="1" required></label></div>
+<fieldset><legend id="awayModelsLabel"></legend><div id="awayModels"></div></fieldset>
+<label class="ack"><input type="checkbox" id="awayStop" required><span id="awayStopLabel"></span></label>
+<button type="submit" id="awayAuthorize" disabled></button></form></details>
+<div id="awayReport" hidden><h3 id="awayReportTitle"></h3><ol id="awaySteps"></ol></div></section>
+<details id="advisor" hidden><summary id="advisorTitle"></summary><p id="advisorHelp"></p>
+<label><span id="advisorStepLabel"></span><select id="advisorStep"></select></label>
+<label><span id="advisorSummaryLabel"></span><textarea id="advisorSummary" maxlength="600" rows="2"></textarea></label>
+<button type="button" id="advisorPrepare"></button>
+<div id="advisorPromptBox" hidden><label><span id="advisorPromptLabel"></span><textarea id="advisorPrompt" rows="7" readonly></textarea></label><label><input id="advisorJSON" type="checkbox"><span id="advisorJSONLabel"></span></label></div>
+<label><span id="advisorReplyLabel"></span><input id="advisorReply" maxlength="96" placeholder='{"order":[2,1]}'></label>
+<button type="button" id="advisorCheck"></button><p id="advisorResult" role="status"></p></details>
 <div id="actions" hidden><label class="ack"><input type="checkbox" id="ack"><span id="ackText"></span></label>
 <div class="buttons"><button type="button" id="adopt"></button><button type="button" id="stage"></button><button type="button" id="refresh"></button><button type="button" id="forget"></button></div></div></section></div></div><p id="notice" role="status" aria-live="polite"></p></main></body></html>

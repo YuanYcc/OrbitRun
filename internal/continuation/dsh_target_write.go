@@ -25,7 +25,7 @@ import (
 // transaction. It holds the still-exclusive actual workspace and the dedicated
 // SDK pipe through emit. This is not an RPC or a function for user-supplied data.
 // On pre-existing fences, lost ACK or an uncertain commit, never call a new peer.
-type b3DSHHeldPipe func(context.Context, *sql.Tx, b3Intent, dshingress.Scope, func(*os.File) error) error
+type b3DSHHeldPipe func(context.Context, *sql.Tx, b3Intent, dshingress.Scope, func(*os.File, b3AutoEvidence) error) error
 
 // Single final protocol edge for the native owner: no process launch, URL, key,
 // manual transcript, auto-grant issuance, worktree transfer, retry or receipt.
@@ -56,10 +56,25 @@ func (s *Service) writeNewDSHPrompt(ctx context.Context, v b3Intent, n dshingres
 	if m.spec.Mode != "provider" || m.spec.Source.Platform != "codex" || !b3ID(m.spec.SourceTaskID) || m.spec.SourceTaskID == v.DestTask || m.spec.Destination != v.Target || m.spec.Workspace != v.Workspace || bPair(v.Relay, m) != v.Pair || authorized(v.Relay, m, now, false) != nil || v.PinnedMS <= 0 || v.TransferMS < v.PinnedMS || v.TransferMS > now.UnixMilli() || hash([]string{"orbitrun:b-source-only/v1", v.Pair, v.SourceRun, v.SourceProof, v.GitProof}) != v.Pin {
 		return ErrApproval
 	}
+	// Require the independent executable opt-in before invoking even the
+	// holder. A holder may be preparing custody, not merely checking data.
+	var autoExpires int64
+	err = tx.QueryRowContext(ctx, `SELECT expires_ms FROM relay_b3_auto_optins
+ WHERE relay=? AND scope=? AND approved_ms>0 AND approved_ms<=? AND expires_ms>? AND revoked=0`,
+		v.Relay, b3AutoOptIn(v), v.TransferMS, now.UnixMilli()).Scan(&autoExpires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrApproval
+	}
+	if err != nil {
+		return err
+	}
 	var called, attempted, wrote atomic.Bool
-	err = hold(ctx, tx, v, n, func(pipe *os.File) error {
+	err = hold(ctx, tx, v, n, func(pipe *os.File, evidence b3AutoEvidence) error {
 		if !called.CompareAndSwap(false, true) || ctx.Err() != nil || pipe == nil {
 			return ErrBlocked
+		}
+		if err := checkB3AutoEvidence(v, m, evidence, s.now()); err != nil {
+			return err
 		}
 		info, e := pipe.Stat()
 		if e != nil || info.Mode()&os.ModeNamedPipe == 0 {
@@ -121,6 +136,15 @@ func (s *Service) writeNewDSHPrompt(ctx context.Context, v b3Intent, n dshingres
 		if grantEnd := time.UnixMilli(grantExpires); grantEnd.Before(validUntil) {
 			validUntil = grantEnd
 		}
+		if autoEnd := time.UnixMilli(autoExpires); autoEnd.Before(validUntil) {
+			validUntil = autoEnd
+		}
+		if evidenceEnd := b3EvidenceExpires(evidence, m.spec.Rules); evidenceEnd.Before(validUntil) {
+			validUntil = evidenceEnd
+		}
+		if err := checkB3AutoEvidence(v, m, evidence, s.now()); err != nil {
+			return err
+		}
 		if !validUntil.After(s.now()) {
 			return ErrApproval
 		}
@@ -133,7 +157,7 @@ func (s *Service) writeNewDSHPrompt(ctx context.Context, v b3Intent, n dshingres
 		}
 		// Never return a local-commit or pipe error as "not sent". No replay.
 		attempted.Store(true)
-		if tx.Commit() != nil || ctx.Err() != nil || !validUntil.After(s.now()) {
+		if tx.Commit() != nil || ctx.Err() != nil || !validUntil.After(s.now()) || checkB3AutoEvidence(v, m, evidence, s.now()) != nil {
 			return ErrUncertain
 		}
 		line = append(line, '\n')

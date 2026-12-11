@@ -41,3 +41,16 @@ The same-origin desktop API is `/api/v1/personal-ai`. A proposal cannot set `pol
 ## Offline verification
 
 Run `./app.sh --test-personal-ai` for the focused race suite. To exercise real Chromium controls against the authenticated, loopback-only synthetic desktop fixture, additionally set `ORBITRUN_PERSONAL_AI_BROWSER` to a local Chromium executable (Python Playwright required). `ORBITRUN_PERSONAL_AI_EVIDENCE` optionally names an existing directory for screenshots. No provider access, real accounts, native Windows testing or model charges are part of that fixture.
+
+### 用已有 Agent 帮一个步骤排序（可选）
+
+在桌面「个人 AI 规划」保存一个方案。如果某个步骤有至少两个已授权、
+当前符合条件且无需付费回退的候选，会显示「请现有 AI 排序」。选步骤，
+可填写脱敏的任务概要，然后生成提示词。自行复制到已有 Agent，
+将返回的 JSON（如 `{"order":[2,1]}`）贴回核对。
+
+提示词只包含角色、候选的临时编号、平台和模型，另加你自己输入的脱敏概要。
+不会自动传输，也不含账号、路径、任务原文、内部标识、权限或额度。
+重新核对时只接受完整的候选编号排序；方案、额度或权限证据变化导致
+原有评估失效时，需先重新评估。模型排序作为对照建议，不改默认推荐、
+不改队列，也不能授权、启动或付费。缺少可信的候选和任务估算时不显示该入口。

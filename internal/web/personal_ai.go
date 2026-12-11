@@ -87,9 +87,35 @@ type personalInput struct {
 	Fingerprint string                `json:"fingerprint,omitempty"`
 	Blueprint   *personalai.Blueprint `json:"blueprint,omitempty"`
 	Policy      *personalai.Policy    `json:"policy,omitempty"`
+	AdviceStep  string                `json:"adviceStep,omitempty"`
+	AdviceOrder []int                 `json:"adviceOrder,omitempty"`
+	Away        *personalAwayInput    `json:"away,omitempty"`
 }
 
 func (i personalInput) valid() bool {
+	if strings.HasPrefix(i.Action, "away-") {
+		if len(i.ID) != 32 || i.Revision < 1 || len(i.Fingerprint) != 64 || i.Blueprint != nil || i.Policy != nil || i.AdviceStep != "" || i.AdviceOrder != nil {
+			return false
+		}
+		switch i.Action {
+		case "away-authorize":
+			return i.Away != nil
+		case "away-status", "away-revoke":
+			return i.Away == nil
+		default:
+			return false
+		}
+	}
+	if i.Away != nil {
+		return false
+	}
+	if i.Action == "advise" {
+		return len(i.ID) == 32 && i.Revision >= 1 && len(i.Fingerprint) == 64 && i.Blueprint == nil && i.Policy == nil &&
+			i.AdviceStep != "" && (i.AdviceOrder == nil || len(i.AdviceOrder) >= 2 && len(i.AdviceOrder) <= personalai.MaxChoices)
+	}
+	if i.AdviceStep != "" || i.AdviceOrder != nil {
+		return false
+	}
 	switch i.Action {
 	case "enable", "disable":
 		return i.ID == "" && i.Revision == 0 && i.Fingerprint == "" && i.Blueprint == nil && i.Policy == nil
@@ -126,6 +152,10 @@ func (h *Handler) PersonalAI(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != "GET" && r.Method != "POST" {
 		w.WriteHeader(405)
+		return
+	}
+	if r.Method == "GET" && len(r.URL.Query()) == 1 && len(r.URL.Query()["away"]) == 1 && r.URL.Query().Get("away") == "overview" {
+		h.personalAwayOverview(w, r)
 		return
 	}
 	var in personalInput
@@ -209,6 +239,32 @@ func (h *Handler) PersonalAI(w http.ResponseWriter, r *http.Request) {
 		case "enable", "disable":
 			e = s.SetEnabled(ctx, in.Action == "enable")
 			out = map[string]bool{"enabled": in.Action == "enable"}
+		case "away-authorize", "away-status", "away-revoke":
+			out, e = h.personalAway(ctx, s, resolver, in)
+		case "advise":
+			var advice personalai.Advice
+			advice, e = s.Advise(ctx, in.ID, in.Revision, in.Fingerprint, in.AdviceStep, in.AdviceOrder)
+			if e == nil {
+				type advisorChoice struct {
+					Alias    int    `json:"alias"`
+					Platform string `json:"platform"`
+					Model    string `json:"model"`
+				}
+				choices := make([]advisorChoice, 0, len(advice.Drafts))
+				for i, id := range advice.Drafts {
+					task, err := svc.Read(ctx, id)
+					if err != nil || task.Phase != dispatchstate.Pending || task.Queue != nil {
+						e = personalai.ErrState
+						break
+					}
+					choices = append(choices, advisorChoice{i + 1, safeLabel(string(task.Choice.Platform)), safeLabel(task.Choice.Model)})
+				}
+				out = struct {
+					Role    string          `json:"role"`
+					Choices []advisorChoice `json:"choices"`
+					Order   []int           `json:"order,omitempty"`
+				}{advice.Role, choices, advice.Order}
+			}
 		case "create":
 			out, e = s.Create(ctx, *in.Blueprint, *in.Policy)
 		case "refresh":

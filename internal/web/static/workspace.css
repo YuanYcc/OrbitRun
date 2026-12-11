@@ -445,3 +445,17 @@ html[data-orbit-glass="on"]:not([data-perf="low"]) .orbit-workspace :is(
   .orbit-workspace .handoff-grid-compact .handoff-destination { grid-template-columns: minmax(0,1fr); }
   .orbit-workspace .handoff-grid-compact :is(.handoff-edit,.handoff-review) { padding-inline: 10px; }
 }
+
+/* Away changes quiet surfaces only; no opacity or filter on content/controls. */
+.desktop-away-indicator:not([hidden]) {
+    display: block;
+    padding: .45rem .75rem;
+    text-align: center;
+    font-weight: 650;
+    background: var(--surface-card, #e1e7ec);
+    color: var(--text-primary, #15232e);
+    border-block-end: 1px solid var(--border-color, #8596a4);
+}
+html[data-desktop-away-running] body {
+    background-color: color-mix(in srgb, var(--bg-primary, #f5f7f9) 92%, #8b9aa8);
+}

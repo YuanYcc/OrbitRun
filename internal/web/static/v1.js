@@ -34,7 +34,7 @@
       (data.reason && (!lang || lang === 'en') ? ' · ' + data.reason : '');
     var conf = ['high','medium','low'].indexOf(data.confidence) >= 0
       ? ' · ' + q('confidence','Confidence: {value}',{value:q('confidence.'+data.confidence,data.confidence)}) : '';
-    text('v1-verdict',q('fit.'+(data.task_estimate||'unknown'),unknown));
+    text('v1-verdict',q('verdict','Will it last: {value}',{value:q('fit.'+(data.task_estimate||'unknown'),unknown)}));
     var note = document.getElementById('v1-refresh-note');
     if(data.last_updated){
       var age = Number.isFinite(data.age_seconds) ? ' (' + q('age','{n}s ago',{n:data.age_seconds}) + ')' : '';
@@ -206,17 +206,21 @@
       return info+'</div></div>';
     }
     const sorted=ledger.orderRows(agentRows,order);orderOptions(sorted);sorted.forEach(function (row,index) {
-      var measured = Number.isFinite(row.remaining_percent) && row.remaining_percent >= 0 && row.remaining_percent <= 100;
-      var fresh = measured && Number.isFinite(row.age_seconds) && row.age_seconds >= 0 &&
-        row.age_seconds <= 900 && row.status === 'live' && Number.isFinite(row.seconds_remaining) && row.seconds_remaining >= 0;
-      var unknown = agentTranslate('agents.unknown', 'Unknown');
-      var seen = row.last_updated ? new Date(row.last_updated) : null;
-      var timestamp = seen && Number.isFinite(seen.getTime()) ? seen.toLocaleString(window.slLang?.()) : unknown;
-      var remaining = measured ? Number(row.remaining_percent.toFixed(2)) + '%' : unknown;
-      var reset = row.seconds_remaining == null ? unknown : formatSeconds(row.seconds_remaining);
-      var id=String(row.id||''), windowKey=String(row.quota_window||''), windows=row.windows||{};
+      const unknown = agentTranslate('agents.unknown', 'Unknown');
+      const id = String(row.id || '');
       const fiveReading=ledger.reading(row,'five_hour'),weekReading=ledger.reading(row,'seven_day');
-      const windowLabel=r=>r.na?{label:agentTranslate('agents.na','Not applicable'),na:true}:Number.isFinite(r.pct)?{label:Number(r.pct.toFixed(2))+'%',stale:!r.fresh}:{label:unknown};
+      const windowLabel = r => {
+        if (r.na) return {label:agentTranslate('agents.na','Not applicable'),na:true};
+        if (!Number.isFinite(r.pct)) return {label:unknown};
+        const seen = new Date(r.observedAt || '');
+        const recorded = Number.isFinite(seen.getTime()) ? seen.toLocaleString(window.slLang?.()) : unknown;
+        return {
+          label:Number(r.pct.toFixed(2))+'%',
+          stale:!r.fresh,
+          meta:agentTranslate('agents.quotaSource','Stored platform reading')+' · '+
+            agentTranslate('agents.sampleTime','Recorded: {time}',{time:recorded})
+        };
+      };
       const win5=windowLabel(fiveReading),week=windowLabel(weekReading);
       const verdict=ledger.health(fiveReading,weekReading,cutoff),bucket=verdict==='windowsPass'?'enough':verdict==='unknown'?'unknown':'below';
       if(fiveReading.na&&weekReading.na)excludedCount++;else if(bucket!=='unknown')knownCount++;if(bucket==='enough')matchCount++;
@@ -228,14 +232,14 @@
         isCodex && row.status==='not_detected'?agentTranslate('agents.state.no_sample','No quota sample'):status;
       const codexInstall=isCodex?'<small data-codex-install>'+escapeHTML(row.installation.detected?agentTranslate('agents.codex.installed','CLI detected'):agentTranslate('agents.codex.notFound','CLI not found'))+'</small><small data-codex-account>'+escapeHTML(agentTranslate('agents.codex.unverified','Account not verified'))+'</small>':'';
       const identity='<div class="agent-identity" data-agent-id="'+escapeHTML(id)+'"><div><strong>'+escapeHTML(row.name)+'</strong>'+codexInstall+'<small'+(online&&!isCodex?' class="agent-online"':'')+'>'+escapeHTML(id==='deepseek-harness'&&row.status==='no_sample'?(row.evidence==='configured DSH account snapshot'?agentTranslate('agents.dshWallet','DSH account wallet'):dshT('seen','DSH detected')):observation)+'</small></div></div>';
-      const pill=(name,val)=>'<div><small>'+escapeHTML(name)+'</small><b>'+escapeHTML(val.label)+'</b>'+(val.stale?'<small>'+escapeHTML(agentTranslate('wallet.stale','Stale'))+'</small>':'')+'</div>';
-      const five=pill(agentTranslate('agents.window.five_hour','5-hour window'),win5), weekly=pill(agentTranslate('agents.window.seven_day','Weekly window'),week);
+      const pill=(name,val)=>'<div><small>'+escapeHTML(name)+'</small><b>'+escapeHTML(val.label)+'</b>'+(val.stale?'<small>'+escapeHTML(agentTranslate('wallet.stale','Stale'))+'</small>':'')+(val.meta?'<small>'+escapeHTML(val.meta)+'</small>':'')+'</div>';
+      const five=pill(agentTranslate('agents.window.five_hour','5-hour window'),win5), weekly=pill(agentTranslate('agents.window.seven_day','7-day window'),week);
       const api=row.api_wallet, amounts=(api?.amounts||[]).filter(x=>['CNY','USD'].includes(x.currency)&&Number.isFinite(x.available));
       const amount=amounts.map(x=>ledger.money(x.available,x.currency,fx,window.slLang?.(),Date.now())).join(' / ');
       const walletFirst=primary?.value==='wallet'||(win5.na&&Boolean(amount));
       const source=api?.source==='manual'?agentTranslate('wallet.manual','Manually recorded'):'';
       const wallet=pill(agentTranslate('wallet.apiWallet','API wallet')+(source?' · '+source:''),{label:amount||unknown,stale:!!api?.stale&&!!amount});
-      const detail='<div><span class="agent-badge agent-badge-'+bucket+'">'+escapeHTML(label)+'</span><small>'+escapeHTML(agentTranslate('agents.sampleTime','Recorded: {time}',{time:timestamp}))+'</small></div>';
+      const detail='<div><span class="agent-badge agent-badge-'+bucket+'">'+escapeHTML(label)+'</span></div>';
       const isDSH=id==='deepseek-harness';
       const sw=agentTranslate('agents.dshWallet','DSH account wallet');
       // A stale historical amount, empty list, or API wallet must never stand in for current DSH cash.

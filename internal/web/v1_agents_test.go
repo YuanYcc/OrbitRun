@@ -27,6 +27,14 @@ func TestAgentsMonitorUsesStoredCodexQuota(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	weekAt := start.Add(-time.Hour)
+	if _, err := s.InsertCodexSnapshot(&api.CodexSnapshot{
+		CapturedAt: weekAt, AccountID: 1,
+		Quotas: []api.CodexQuota{{Name: "seven_day", Utilization: 25, ResetsAt: &reset}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	h := &Handler{store: s}
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/agents?task_cost=5", nil)
 	rr := httptest.NewRecorder()
@@ -43,6 +51,14 @@ func TestAgentsMonitorUsesStoredCodexQuota(t *testing.T) {
 	}
 	dshFound := false
 	for _, row := range result.Agents {
+		if row.ID == "codex" {
+			short, week := row.Windows["five_hour"], row.Windows["seven_day"]
+			if !short.Fresh || short.ObservedAt != start.Add(3*time.Minute).Format(time.RFC3339) ||
+				week.Fresh || week.ObservedAt != weekAt.Format(time.RFC3339) || week.Percent == nil || *week.Percent != 75 {
+				t.Fatalf("windows did not retain independent sample timestamps: short=%+v week=%+v", short, week)
+			}
+		}
+
 		if row.ID == "deepseek-harness" {
 			dshFound = true
 			if row.RemainingPercent != nil {

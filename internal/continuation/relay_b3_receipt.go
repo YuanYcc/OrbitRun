@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS relay_b3_intents(
 CREATE TABLE IF NOT EXISTS relay_b3_receive_grants(
  relay TEXT PRIMARY KEY REFERENCES relay_plans(id), scope TEXT NOT NULL, approval_proof TEXT NOT NULL,
  approved_ms INTEGER NOT NULL,expires_ms INTEGER NOT NULL,revoked INTEGER NOT NULL DEFAULT 0);
+-- Separate executable opt-in, provisioned only by a trusted native owner.
+CREATE TABLE IF NOT EXISTS relay_b3_auto_optins(
+ relay TEXT PRIMARY KEY REFERENCES relay_plans(id), scope TEXT NOT NULL,
+ approved_ms INTEGER NOT NULL, expires_ms INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0);
 -- This acknowledgement is learned *after* send. Never invent a target turn ID
 -- in a pre-send intent. Only a qualified observer of the original registered
 -- transport may record it. This version has no writer or manual import path.

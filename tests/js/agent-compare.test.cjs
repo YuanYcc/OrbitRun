@@ -10,7 +10,7 @@ test('Agent comparison distinguishes recent, stale, exhausted and missing sample
   const list = {querySelectorAll: () => [], addEventListener(name, fn) { this[name] = fn; }};
   const summary = {};
   const elements = {'agent-min-remaining': toggle, 'agent-list': list, 'agent-compare-summary': summary};
-  const fresh = {windows:{seven_day:{state:'known',fresh:true,remaining_percent:30}},name: 'Fresh <agent>', remaining_percent: 20, age_seconds: 900, status: 'live', seconds_remaining: 3600, quota_window: 'five_hour'};
+  const fresh = {windows:{seven_day:{state:'known',fresh:true,remaining_percent:30,observed_at:'2026-01-01T12:00:00Z'}},name: 'Fresh <agent>', last_updated:'2026-01-02T12:00:00Z', remaining_percent: 20, age_seconds: 900, status: 'live', seconds_remaining: 3600, quota_window: 'five_hour'};
   const rows = [fresh, {...fresh, name: 'Stale', age_seconds: 901, remaining_percent: 99},
     {...fresh, name: 'Missing reset', seconds_remaining: null},
     {...fresh, name: 'Exhausted', remaining_percent: 0}, {name: 'No sample'}];
@@ -27,6 +27,11 @@ test('Agent comparison distinguishes recent, stale, exhausted and missing sample
   assert.deepEqual(requests, ['api/v1/agents']);
   assert.equal(summary.textContent, '1 meet the threshold · 2 comparable · 3 unknown');
   assert.match(list.innerHTML, /Fresh &lt;agent&gt;/);
+  assert.match(list.innerHTML, /7-day window/);
+  for (const stamp of [fresh.last_updated, fresh.windows.seven_day.observed_at]) {
+    assert.ok(list.innerHTML.includes('Stored platform reading · Recorded: ' +
+      new Date(stamp).toLocaleString().replace(/&/g, '&amp;')), 'uses the window-specific recorded time');
+  }
   toggle.value = '0';
   toggle.input();
   assert.equal(summary.textContent, '1 meet the threshold · 2 comparable · 3 unknown');

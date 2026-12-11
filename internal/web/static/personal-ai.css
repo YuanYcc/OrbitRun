@@ -6,3 +6,29 @@
 .locale{display:inline-flex;align-items:center;gap:.4rem;margin:0}.locale select{width:auto;font-size:.87rem}
 
 #proposalFile{margin:1rem 0;color:var(--muted);font-size:.9rem}#proposalFile summary{color:var(--brand);cursor:pointer}#modelFile{display:block;max-width:100%;overflow:hidden}.stage code{font-size:.78rem}.ack input:disabled{cursor:not-allowed}
+
+#advisor{border-top:1px solid var(--line);padding:.65rem 0;margin:.75rem 0}
+#advisor summary{color:var(--brand);cursor:pointer}
+#advisor textarea,#advisorReply{display:block;width:100%;font:inherit;padding:.4rem;margin-top:.25rem;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+#advisor textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#advisorResult{overflow-wrap:anywhere}
+
+/* The planner indicates actual ongoing execution by changing panel surfaces,
+   not by washing out the text, focus indicators or input controls. */
+:root[data-away-running]{--paper:#edf0f3;--panel:#fbfcfd;--ink:#25293a;--muted:#514f61;--line:#c5cbd6;--tint:#eaf0f7}
+@media(prefers-color-scheme:dark){:root[data-away-running]{--paper:#1b2029;--panel:#242b37;--ink:#f0eef7;--muted:#c3c8d4;--line:#535d71;--tint:#303a4b}}
+.away-mode{margin:1rem 0;padding:.85rem 1rem}.away-header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.45rem}
+.away-header h2{margin:0}.away-state{color:var(--brand);font-size:.88rem;margin:0}
+#awayPanel{margin:.75rem 0}#awayPanel summary{color:var(--brand);cursor:pointer}
+.away-fields,.away-limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:.5rem}
+.away-fields label{margin:.25rem 0}.away-fields input{display:block;width:100%;margin-top:.25rem;padding:.4rem;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px;font:inherit}
+.away-limits{font-size:.85rem}.away-limits dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+#awayModels label{margin:.35rem 0;overflow-wrap:anywhere}#awayModels .ack input{flex-shrink:0}
+#awayReport h3{font-size:1rem}#awaySteps{padding-inline-start:1.25rem;margin-bottom:0}
+#awaySteps li{margin-bottom:.4rem;overflow-wrap:anywhere}#awayReason{overflow-wrap:anywhere}
+#awayPanel summary{display:flex;align-items:center;gap:.5rem;width:fit-content;border-radius:3px;list-style:none}
+#awayPanel summary::-webkit-details-marker{display:none}
+#awayPanel summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.away-disclosure-mark{display:inline-flex;align-items:center;width:1.8rem;height:1.05rem;padding:.13rem;border:1px solid var(--brand);border-radius:999px}
+.away-disclosure-mark::after{content:"";width:.58rem;height:.58rem;background:var(--brand);border-radius:100%}
+#awayPanel[open] .away-disclosure-mark{justify-content:flex-end;background:var(--tint)}

@@ -32,9 +32,10 @@ type Reader interface {
 
 // Row is one agent on the monitor. Numbers are omitted when they are not known.
 type Reading struct {
-	State   string   `json:"state"`
-	Percent *float64 `json:"remaining_percent,omitempty"`
-	Fresh   bool     `json:"fresh"`
+	State      string   `json:"state"`
+	Percent    *float64 `json:"remaining_percent,omitempty"`
+	Fresh      bool     `json:"fresh"`
+	ObservedAt string   `json:"observed_at,omitempty"`
 }
 
 // Installation is executable metadata, not an authentication check or proof

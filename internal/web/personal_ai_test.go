@@ -259,3 +259,58 @@ func TestPersonalAIBrowser(t *testing.T) {
 		t.Logf("%s", out)
 	}
 }
+
+func TestPersonalAIAdvisorRevalidatesAndNeverStages(t *testing.T) {
+	const path = "/api/v1/personal-ai"
+	f := startAI(t)
+	fx := &workbenchFixtures{path: t.TempDir(), workspace: t.TempDir(), home: t.TempDir()}
+	f.h.SetNativeDispatchResolver(offlineAIProfiles{fx})
+	a := f.draft(t, dispatchadapter.Codex, "model-1")
+	b := f.draft(t, dispatchadapter.Claude, "model-2")
+	post := func(in personalInput, code int) []byte { return f.req(t, "POST", path, in, f.base, code) }
+	post(personalInput{Action: "enable"}, 200)
+	bp := personalai.Blueprint{Version: 1, Steps: []personalai.Step{{ID: "inspect", Role: "analyze", ContextTokens: 128, Priority: 50}}}
+	p := personalai.Policy{Drafts: map[string][]string{"inspect": {a.ID, b.ID}}}
+	var v personalai.Saved
+	if e := json.Unmarshal(post(personalInput{Action: "create", Blueprint: &bp, Policy: &p}, 200), &v); e != nil || !v.Report.Queueable {
+		t.Fatal(v, e)
+	}
+	in := personalInput{Action: "advise", ID: v.ID, Revision: v.Revision, Fingerprint: v.Fingerprint, AdviceStep: "inspect"}
+	out := post(in, 200)
+	for _, label := range []string{`"role":"analyze"`, `"alias":1`, `"alias":2`, `"model-1"`, `"model-2"`} {
+		if !bytes.Contains(out, []byte(label)) {
+			t.Fatalf("missing %s: %s", label, out)
+		}
+	}
+	for _, private := range []string{a.ID, b.ID, v.Fingerprint, "test-account", "test-scope", "private plain text", "quoteMicros", fx.workspace} {
+		if bytes.Contains(out, []byte(private)) {
+			t.Fatalf("advisor leaked %s: %s", private, out)
+		}
+	}
+	for _, invalid := range [][]int{{2, 2}, {2, 4}, {1, 2, 3}} {
+		in.AdviceOrder = invalid
+		post(in, 400)
+	}
+	in.AdviceOrder = []int{2, 1}
+	if raw := post(in, 200); !bytes.Contains(raw, []byte(`"order":[2,1]`)) {
+		t.Fatal(string(raw))
+	}
+	fx.depleted.Store(true)
+	post(in, 409)
+	fx.depleted.Store(false)
+	raw := f.req(t, "GET", path+"?id="+v.ID, nil, "", 200)
+	var after personalai.Saved
+	if e := json.Unmarshal(raw, &after); e != nil || after.Adopted || after.Fingerprint != v.Fingerprint ||
+		after.Revision != v.Revision || after.Report.Steps[0].Selected != v.Report.Steps[0].Selected {
+		t.Fatal(after, e)
+	}
+	for _, task := range []dispatchapp.Task{a, b} {
+		var vv dispatchapp.Result
+		if e := json.Unmarshal(f.req(t, "GET", "/api/v1/dispatch?id="+task.ID, nil, "", 200), &vv); e != nil || vv.Task.Queue != nil || vv.Task.RunID != "" {
+			t.Fatal(vv, e)
+		}
+	}
+	if page := f.req(t, "GET", "/personal-ai?lang=zh-CN", nil, "", 200); !bytes.Contains(page, []byte(`id="advisorPrepare"`)) {
+		t.Fatal("advisor controls not served")
+	}
+}

@@ -24,6 +24,7 @@
     {{if eq .Title "Settings"}}<link rel="stylesheet" href="{{.BasePath}}/static/pet-actors.css?v={{assetVersion "pet-actors.css"}}">{{end}}
 </head>
 <body>
+    {{if and .DesktopUI (ne .Title "Login")}}<a id="desktop-away-indicator" class="desktop-away-indicator" href="{{.BasePath}}/personal-ai" data-status-url="{{.BasePath}}/api/v1/personal-ai?away=overview" role="status" hidden>{{if or (eq .UILocale "zh-CN") (eq .UILocale "zh-TW")}}暂离模式 · 自动执行中{{else if eq .UILocale "ja"}}離席モード · 自動実行中{{else if eq .UILocale "ko"}}자리 비움 모드 · 자동 실행 중{{else}}Away mode · Running automatically{{end}}</a>{{end}}
     {{if ne .Title "Login"}}<a href="#main-content" class="skip-link" data-i18n="nav.skip">{{uiText $.UILocale "nav.skip"}}</a>{{end}}
     {{template "content" .}}
     {{if ne .Title "Login"}}<div class="appearance-dialog" id="appearance-dialog" hidden>
@@ -98,6 +99,7 @@
     <script src="{{.BasePath}}/static/claude-manual.js?v={{assetVersion "claude-manual.js"}}" defer></script>
     <script src="{{.BasePath}}/static/model-handoff.js?v={{assetVersion "model-handoff.js"}}" defer></script>
     {{if .DesktopUI}}<script src="{{.BasePath}}/static/relay142.js?v={{assetVersion "relay142.js"}}" defer></script>{{end}}
+    {{if and .DesktopUI (ne .Title "Login")}}<script src="{{.BasePath}}/static/away-indicator.js?v={{assetVersion "away-indicator.js"}}" defer></script>{{end}}
     {{if .DesktopUI}}<script src="{{.BasePath}}/static/relay142-plans.js?v={{assetVersion "relay142-plans.js"}}" defer></script>{{end}}
     <script src="{{.BasePath}}/static/handoff.js?v={{assetVersion "handoff.js"}}" defer></script>
     {{if eq .Title "Settings"}}<script src="{{.BasePath}}/static/pet-studio.js?v={{assetVersion "pet-studio.js"}}" defer></script>{{end}}

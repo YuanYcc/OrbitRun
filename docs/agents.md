@@ -18,12 +18,13 @@ The monitor lists coding agents whose quota this program can already read from i
 
 Status values the page and `onwatch agents` print:
 
-- `live` — a stored sample has a remaining amount and a future reset.
-- `history` — samples exist and the reset is missing or already past.
-- `no_sample` — the agent was detected and the tracker has no row yet.
-- `not_detected` — no local evidence and no stored quota.
+- `live` means a stored sample is at most 15 minutes old, with a remaining amount and a future reset.
+- `history` means the latest usable reading is old, has no reset time or has already reset.
+- `unavailable` means a source error or invalid observation prevented a current reading.
+- `no_sample` means the agent was detected and the tracker has no row yet.
+- `not_detected` means there is no local evidence or stored quota.
 
-`will it last` is `unknown` until `--task-cost` or the dashboard task-cost field is set, and until there are at least four samples and a future reset. One Antigravity or Cursor snapshot can show remaining and a countdown and still has an unknown verdict.
+`will it last` is `unknown` until `--task-cost` or the dashboard task-cost field is set, and until there are at least four usable samples from the same account and reset cycle with a future reset. One Antigravity or Cursor snapshot can show remaining and a countdown and still has an unknown verdict.
 
 ## Adding an agent
 

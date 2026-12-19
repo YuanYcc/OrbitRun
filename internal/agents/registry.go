@@ -10,8 +10,10 @@ import (
 const (
 	// StatusLive is a stored window with a remaining amount.
 	StatusLive = "live"
-	// StatusHistory is stored samples without a future reset.
+	// StatusHistory is an old sample or one without a future reset.
 	StatusHistory = "history"
+	// StatusUnavailable means the tracker failed or supplied an invalid sample.
+	StatusUnavailable = "unavailable"
 	// StatusNoSample means the agent is present and the tracker has no row yet.
 	StatusNoSample = "no_sample"
 	// StatusNotDetected means no local evidence and no stored quota.

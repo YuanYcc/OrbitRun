@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"time"
@@ -22,26 +23,34 @@ type HistoryPoint struct {
 var ErrHistoryUnsupported = fmt.Errorf("history is not mapped for this provider")
 
 // QuotaHistory reads local snapshot rows for provider and quotaName.
-// accountID < 0 returns every account. The only mapped providers are
-// anthropic and codex, which store utilization and resets_at beside a
-// captured_at timestamp. limitN caps the rows, newest first, then this
-// function returns them oldest first.
+// accountID < 0 returns every account. limitN caps the newest rows, then
+// this function returns them oldest first. Break equal timestamps by ID.
 func (s *Store) QuotaHistory(provider, quotaName string, accountID int64, limitN int) ([]HistoryPoint, error) {
+	return s.QuotaHistoryContext(context.Background(), provider, quotaName, accountID, limitN)
+}
+
+// QuotaHistoryContext releases database work if a dashboard client disconnects.
+func (s *Store) QuotaHistoryContext(ctx context.Context, provider, quotaName string, accountID int64, limitN int) ([]HistoryPoint, error) {
 	if quotaName == "" {
 		return nil, fmt.Errorf("quota name is required")
 	}
 	if limitN <= 0 || limitN > 500 {
 		limitN = 500
 	}
+	var recent, values string
 	var query string
 	switch provider {
 	case "anthropic":
+		recent = "SELECT id, account_id, captured_at FROM anthropic_snapshots"
+		values = "anthropic_quota_values q INDEXED BY idx_anthropic_quota_values_snapshot"
 		query = `
 			SELECT s.captured_at, s.account_id, q.utilization, q.resets_at
 			FROM anthropic_quota_values q
 			JOIN anthropic_snapshots s ON s.id = q.snapshot_id
 			WHERE q.quota_name = ?`
 	case "codex":
+		recent = "SELECT id, account_id, captured_at FROM codex_snapshots"
+		values = "codex_quota_values q INDEXED BY idx_codex_quota_values_snapshot"
 		query = `
 			SELECT s.captured_at, s.account_id, q.utilization, q.resets_at
 			FROM codex_quota_values q
@@ -80,15 +89,42 @@ func (s *Store) QuotaHistory(provider, quotaName string, accountID int64, limitN
 	default:
 		return nil, fmt.Errorf("%w: %s", ErrHistoryUnsupported, provider)
 	}
+	// On every refresh the common windows only need a handful of observations.
+	// Probe the newest snapshots in captured_at index order, then look up each
+	// snapshot's own quotas. Driving the join by quota_name instead would sort
+	// the entire account history for every poll. For sparse or missing windows
+	// use the complete query below so no older observations are silently lost.
+	if recent != "" {
+		var args []any
+		if accountID >= 0 {
+			recent += " WHERE account_id = ?"
+			args = append(args, accountID)
+		}
+		recent += " ORDER BY captured_at DESC, id DESC LIMIT ?"
+		probe := `SELECT s.captured_at, s.account_id, q.utilization, q.resets_at
+            FROM (` + recent + `) s
+            CROSS JOIN ` + values + ` ON q.snapshot_id = s.id
+            WHERE q.quota_name = ?
+            ORDER BY s.captured_at DESC, s.id DESC LIMIT ?`
+		points, err := s.historyRows(ctx, probe, append(args, 2*limitN, quotaName, limitN)...)
+		if err != nil || len(points) == limitN {
+			return points, err
+		}
+	}
+
 	args := []any{quotaName}
 	if accountID >= 0 && (provider == "anthropic" || provider == "codex" || provider == "grok" || provider == "kimi") {
 		query += " AND s.account_id = ?"
 		args = append(args, accountID)
 	}
-	query += " ORDER BY s.captured_at DESC LIMIT ?"
+	query += " ORDER BY s.captured_at DESC, s.id DESC LIMIT ?"
 	args = append(args, limitN)
 
-	rows, err := s.db.Query(query, args...)
+	return s.historyRows(ctx, query, args...)
+}
+
+func (s *Store) historyRows(ctx context.Context, query string, args ...any) ([]HistoryPoint, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -133,6 +169,11 @@ func (s *Store) QuotaHistory(provider, quotaName string, accountID int64, limitN
 
 // QuotaNames lists the distinct quota names stored for a mapped provider.
 func (s *Store) QuotaNames(provider string) ([]string, error) {
+	return s.QuotaNamesContext(context.Background(), provider)
+}
+
+// QuotaNamesContext is the cancellable form of QuotaNames.
+func (s *Store) QuotaNamesContext(ctx context.Context, provider string) ([]string, error) {
 	var query string
 	switch provider {
 	case "anthropic":
@@ -152,7 +193,7 @@ func (s *Store) QuotaNames(provider string) ([]string, error) {
 	default:
 		return nil, fmt.Errorf("%w: %s", ErrHistoryUnsupported, provider)
 	}
-	rows, err := s.db.Query(query)
+	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}

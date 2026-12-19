@@ -17,9 +17,11 @@ import (
 )
 
 const (
-	ModeManual      = "manual"
-	ModeRecommended = "recommended"
-	ModeAuto        = "auto"
+	// Fractions such as 0.1 and 1 - 0.9 can differ by a few ulps.
+	fractionTolerance = 1e-12
+	ModeManual        = "manual"
+	ModeRecommended   = "recommended"
+	ModeAuto          = "auto"
 
 	StatusWaiting = "waiting"
 	StatusReady   = "ready"
@@ -59,6 +61,21 @@ type File struct {
 	Budgets []ProjectBudget `json:"budgets,omitempty"`
 }
 
+// NextID avoids collisions with user-supplied IDs and gaps in imported files.
+// Call it inside Update so another writer cannot claim the ID before saving.
+func (f File) NextID() string {
+	used := make(map[string]bool, len(f.Jobs))
+	for _, job := range f.Jobs {
+		used[job.ID] = true
+	}
+	for n := len(f.Jobs) + 1; ; n++ {
+		id := fmt.Sprintf("job-%d", n)
+		if !used[id] {
+			return id
+		}
+	}
+}
+
 // Load reads a queue file. A missing file is an empty queue.
 func Load(path string) (File, error) {
 	data, err := os.ReadFile(path)
@@ -85,16 +102,30 @@ func Save(path string, f File) error {
 		return err
 	}
 	data = append(data, '\n')
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".queue-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	defer os.Remove(tmp.Name())
+	if _, err = tmp.Write(data); err == nil {
+		err = tmp.Sync()
+	}
+	closeErr := tmp.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // Decide updates job status from the forecast and the clock. It does not run
 // the command. Auto mode without Authorized is refused.
 func Decide(job Job, forecast sounding.Result, now time.Time) Job {
+	if job.Status == StatusRan {
+		return job
+	}
 	if job.Mode != ModeManual && job.Mode != ModeRecommended && job.Mode != ModeAuto {
 		job.Status = StatusRefused
 		job.Reason = "mode must be manual, recommended, or auto"
@@ -120,7 +151,7 @@ func Decide(job Job, forecast sounding.Result, now time.Time) Job {
 	}
 	if job.MinRemaining > 0 && forecast.Limit > 0 {
 		remainingFrac := forecast.RemainingNow / forecast.Limit
-		if remainingFrac < job.MinRemaining {
+		if remainingFrac+fractionTolerance < job.MinRemaining {
 			job.Status = StatusBlocked
 			job.Reason = fmt.Sprintf("remaining %.0f%% is below the %.0f%% start threshold", remainingFrac*100, job.MinRemaining*100)
 			return job
@@ -176,14 +207,14 @@ func AllocateWithBudgets(jobs []Job, limit float64, budgets map[string]float64) 
 			need = job.TaskCost
 		}
 		if job.Project != "" && budgets != nil {
-			if cap, ok := budgets[job.Project]; ok && used[job.Project]+need > cap {
+			if cap, ok := budgets[job.Project]; ok && used[job.Project]+need > cap+fractionTolerance {
 				job.Status = StatusBlocked
 				job.Reason = "this exceeds the reserved budget for the project"
 				out[idx] = job
 				continue
 			}
 		}
-		if need > left {
+		if need > left+fractionTolerance {
 			job.Status = StatusBlocked
 			job.Reason = "higher-priority reservations leave too little of the window"
 			out[idx] = job

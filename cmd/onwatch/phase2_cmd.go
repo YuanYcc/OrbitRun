@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -119,10 +121,7 @@ func runQueue(args []string) error {
 		}
 		return printJSON(f)
 	case "add":
-		f, err := queue.Load(path)
-		if err != nil {
-			return err
-		}
+		var err error
 		priority := 0
 		if text := flagValue(args, "--priority"); text != "" {
 			priority, err = strconv.Atoi(text)
@@ -136,6 +135,9 @@ func runQueue(args []string) error {
 			if err != nil {
 				return err
 			}
+		}
+		if math.IsNaN(reserved) || reserved < 0 || reserved > 1 {
+			return fmt.Errorf("queue add: --reserved must be a fraction from 0 to 1")
 		}
 		reset, err := time.Parse(time.RFC3339, flagValue(args, "--reset"))
 		if err != nil {
@@ -162,20 +164,25 @@ func runQueue(args []string) error {
 			MinRemaining: minRemaining,
 			Status:       queue.StatusWaiting,
 		}
-		if job.ID == "" {
-			job.ID = fmt.Sprintf("job-%d", len(f.Jobs)+1)
-		}
-		f.Jobs = append(f.Jobs, job)
-		if err := queue.Save(path, f); err != nil {
+		_, err = queue.Update(context.Background(), path, func(f *queue.File) (bool, error) {
+			if job.ID == "" {
+				job.ID = f.NextID()
+			}
+			for _, existing := range f.Jobs {
+				if existing.ID == job.ID {
+					return false, fmt.Errorf("queue: duplicate job ID")
+				}
+			}
+			f.Jobs = append(f.Jobs, job)
+			return true, nil
+		})
+		if err != nil {
 			return err
 		}
 		fmt.Printf("added %s\n", job.ID)
 		return nil
 	case "decide":
-		f, err := queue.Load(path)
-		if err != nil {
-			return err
-		}
+		var err error
 		limit := 1.0
 		if text := flagValue(args, "--limit"); text != "" {
 			limit, err = strconv.ParseFloat(text, 64)
@@ -183,13 +190,19 @@ func runQueue(args []string) error {
 				return err
 			}
 		}
-		forecast := sounding.Result{Verdict: sounding.VerdictFits, Limit: limit, RemainingNow: limit, Reason: "caller supplied the remaining window"}
-		now := time.Now().UTC()
-		for i := range f.Jobs {
-			f.Jobs[i] = queue.Decide(f.Jobs[i], forecast, now)
+		if math.IsNaN(limit) || limit <= 0 || limit > 1 {
+			return fmt.Errorf("queue decide: --limit must be a fraction greater than zero and at most 1")
 		}
-		f.Jobs = queue.AllocateWithBudgets(f.Jobs, limit, budgetCaps(f.Budgets))
-		if err := queue.Save(path, f); err != nil {
+		forecast := sounding.Result{Verdict: sounding.VerdictFits, Limit: 1, RemainingNow: limit, Reason: "caller supplied the remaining window"}
+		f, err := queue.Update(context.Background(), path, func(f *queue.File) (bool, error) {
+			now := time.Now().UTC()
+			for i := range f.Jobs {
+				f.Jobs[i] = queue.Decide(f.Jobs[i], forecast, now)
+			}
+			f.Jobs = queue.AllocateWithBudgets(f.Jobs, limit, budgetCaps(f.Budgets))
+			return true, nil
+		})
+		if err != nil {
 			return err
 		}
 		return printJSON(f)
@@ -339,7 +352,7 @@ func parseMinRemaining(args []string) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("queue add: --min-remaining: %w", err)
 	}
-	if v < 0 || v > 1 {
+	if math.IsNaN(v) || v < 0 || v > 1 {
 		return 0, fmt.Errorf("%s", i18n.T("cli.err.minRemaining"))
 	}
 	return v, nil

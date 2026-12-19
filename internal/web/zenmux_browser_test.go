@@ -68,8 +68,10 @@ document.addEventListener('DOMContentLoaded', () => {
       clockAdvanced = true;
       fixtureNow = Date.parse(countdown.dataset.resetAt);
     }
+    // A rerender may remove both spans. Store a boolean in the report even
+    // when the fallback matches an existing card.
     const expiredWithoutNodes = before && clockAdvanced && !countdown && !reset &&
-      document.querySelector(root.dataset.zenmuxPath === 'individual' ? '#quota-grid-zenmux .quota-card[data-quota="five_hour"]' : '.provider-card[data-provider="zenmux"] .provider-kpis .quota-card[data-quota="five_hour"]');
+      !!document.querySelector(root.dataset.zenmuxPath === 'individual' ? '#quota-grid-zenmux .quota-card[data-quota="five_hour"]' : '.provider-card[data-provider="zenmux"] .provider-kpis .quota-card[data-quota="five_hour"]');
     if (before && !finished && ((countdown && reset && countdown.hidden && reset.hidden) || expiredWithoutNodes)) {
       finished = true;
       root.dataset.zenmuxAfterHidden = String(expiredWithoutNodes || (getComputedStyle(countdown).display === 'none' && getComputedStyle(reset).display === 'none'));

@@ -17,6 +17,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/config"
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 	"github.com/onllm-dev/onwatch/v2/internal/tracker"
+	"github.com/onllm-dev/onwatch/v2/internal/update"
 )
 
 // TestDashboardUIPreview renders the dashboard on seeded fake data and saves
@@ -59,6 +60,9 @@ func TestDashboardUIPreview(t *testing.T) {
 	}
 	h := NewHandler(db, nil, nil, nil, cfg)
 	h.SetVersion("preview")
+	// The dev updater answers locally. An absent updater causes a 503 on every
+	// page load and obscures real network failures in the browser report.
+	h.SetUpdater(update.NewUpdater("dev", logger))
 	h.SetAnthropicTracker(anthropicTracker)
 	h.SetCodexTracker(codexTracker)
 	hash, err := HashPassword("preview-password")

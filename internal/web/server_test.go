@@ -19,10 +19,14 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 )
 
-// freePort returns an available TCP port for testing
+// Keep both sides of the fixture on loopback. The wildcard listen address
+// exposes the test server and is not a client URL when proxies are enabled.
+const serverTestHost = "127.0.0.1"
+
+// freePort returns an available TCP port for testing.
 func freePort(t *testing.T) int {
 	t.Helper()
-	l, err := net.Listen("tcp", ":0")
+	l, err := net.Listen("tcp", serverTestHost+":0")
 	if err != nil {
 		t.Fatalf("Failed to find free port: %v", err)
 	}
@@ -36,7 +40,7 @@ func TestServer_StartsOnPort(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -71,7 +75,7 @@ func TestServer_ServesHTML(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	// Start server
 	go server.Start()
@@ -115,7 +119,7 @@ func TestServer_ServesStaticCSS(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -156,7 +160,7 @@ func TestServer_ServesStaticJS(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -197,7 +201,7 @@ func TestServer_GracefulShutdown(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -233,7 +237,7 @@ func TestServer_EmbeddedAssets(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -308,7 +312,7 @@ func TestServer_RequiresCSRFHeader_OnPost(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	// No auth to test CSRF independently
-	server := NewServer(freePort(t), handler, logger, "", "", "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "", "", serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -373,7 +377,7 @@ func TestServer_AllowsGet_WithoutCSRFHeader(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := NewHandler(nil, nil, logger, nil, nil)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -437,7 +441,7 @@ func TestServer_MetricsUsesBearerAuthWithoutDashboardRedirect(t *testing.T) {
 	cfg := &config.Config{PollInterval: time.Minute}
 	handler := NewHandler(s, nil, logger, nil, cfg)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "metrics-secret", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "metrics-secret", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)
@@ -488,7 +492,7 @@ func TestServer_MetricsRejectsMissingOrInvalidBearerToken(t *testing.T) {
 	cfg := &config.Config{PollInterval: time.Minute}
 	handler := NewHandler(s, nil, logger, nil, cfg)
 	passHash, _ := HashPassword("test")
-	server := NewServer(freePort(t), handler, logger, "admin", passHash, "", "", "metrics-secret", nil)
+	server := NewServer(freePort(t), handler, logger, "admin", passHash, serverTestHost, "", "metrics-secret", nil)
 
 	go server.Start()
 	time.Sleep(100 * time.Millisecond)

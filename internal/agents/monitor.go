@@ -2,14 +2,9 @@
 
 package agents
 
-import (
-	"math"
-	"time"
+import "time"
 
-	"github.com/onllm-dev/onwatch/v2/internal/sounding"
-)
-
-// Point is one stored observation. Utilization is the raw stored value.
+// Point is one stored observation. Utilization is the percent used (0-100).
 type Point struct {
 	At          time.Time
 	Utilization float64
@@ -19,7 +14,9 @@ type Point struct {
 
 // Window is what a provider tracker has already stored.
 type Window struct {
+	Name   string
 	Points []Point
+	Named  map[string]Point
 }
 
 // Reader loads stored quota. A missing provider returns an empty window and a nil error.
@@ -29,18 +26,20 @@ type Reader interface {
 
 // Row is one agent on the monitor. Numbers are omitted when they are not known.
 type Row struct {
-	ID               string   `json:"id"`
-	Name             string   `json:"name"`
-	Provider         string   `json:"provider"`
-	Status           string   `json:"status"`
-	Evidence         string   `json:"evidence,omitempty"`
-	RemainingPercent *float64 `json:"remaining_percent,omitempty"`
-	ResetsAt         string   `json:"resets_at,omitempty"`
-	SecondsRemaining *int     `json:"seconds_remaining,omitempty"`
-	LastUpdated      string   `json:"last_updated,omitempty"`
-	Verdict          string   `json:"verdict"`
-	Reason           string   `json:"reason"`
-	Samples          int      `json:"samples"`
+	QuotaWindow      string             `json:"quota_window,omitempty"`
+	Windows          map[string]Reading `json:"windows,omitempty"`
+	ID               string             `json:"id"`
+	Name             string             `json:"name"`
+	Provider         string             `json:"provider"`
+	Status           string             `json:"status"`
+	Evidence         string             `json:"evidence,omitempty"`
+	RemainingPercent *float64           `json:"remaining_percent,omitempty"`
+	ResetsAt         string             `json:"resets_at,omitempty"`
+	SecondsRemaining *int               `json:"seconds_remaining,omitempty"`
+	LastUpdated      string             `json:"last_updated,omitempty"`
+	Verdict          string             `json:"verdict"`
+	Reason           string             `json:"reason"`
+	Samples          int                `json:"samples"`
 }
 
 // Monitor builds the user-visible rows. taskCost nil means the verdict stays unknown.
@@ -60,7 +59,19 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 		if reader != nil {
 			win, err = reader.Window(spec.Provider)
 			if err != nil {
-				return nil, err
+				row.Status = StatusUnavailable
+				row.Reason = "quota source unavailable"
+				rows = append(rows, row)
+				continue
+			}
+		}
+		row.QuotaWindow = win.Name
+		for name, p := range win.Named {
+			if r, ok := p.reading(now); ok {
+				if row.Windows == nil {
+					row.Windows = map[string]Reading{}
+				}
+				row.Windows[name] = r
 			}
 		}
 		row.Samples = len(win.Points)
@@ -76,63 +87,30 @@ func Monitor(home string, getenv func(string) string, lookPath func(string) bool
 			continue
 		}
 		last := win.Points[len(win.Points)-1]
-		row.LastUpdated = last.At.UTC().Format(time.RFC3339)
-		if pct, ok := remainingPercent(last.Utilization); ok {
-			row.RemainingPercent = &pct
+		r, ok := last.reading(now)
+		if !ok {
+			row.Status = StatusUnavailable
+			row.Reason = "invalid or future sample"
+			rows = append(rows, row)
+			continue
 		}
-		if last.ResetKnown && last.ResetsAt.After(now) {
+		row.LastUpdated = r.ObservedAt
+		row.RemainingPercent = &r.Percent
+		row.ResetsAt = r.ResetsAt
+		if r.Fresh {
 			row.Status = StatusLive
-			row.ResetsAt = last.ResetsAt.UTC().Format(time.RFC3339)
 			secs := int(last.ResetsAt.Sub(now).Seconds())
 			row.SecondsRemaining = &secs
+			row.Reason = "no task cost was given"
+			if taskCost != nil {
+				fit := win.Forecast(*taskCost, now)
+				row.Verdict, row.Reason = fit.Verdict, fit.Reason
+			}
 		} else {
 			row.Status = StatusHistory
-			row.Reason = "stored samples have no future reset time"
+			row.Reason = "stale sample or no future reset time"
 		}
-		row.Verdict, row.Reason = verdict(win.Points, taskCost, now, last)
 		rows = append(rows, row)
 	}
 	return rows, nil
-}
-
-func remainingPercent(util float64) (float64, bool) {
-	if math.IsNaN(util) || math.IsInf(util, 0) || util < 0 {
-		return 0, false
-	}
-	if util > 1.5 {
-		if util >= 100 {
-			return 0, true
-		}
-		return 100 - util, true
-	}
-	if util >= 1 {
-		return 0, true
-	}
-	return (1 - util) * 100, true
-}
-
-func verdict(points []Point, taskCost *float64, now time.Time, last Point) (string, string) {
-	if taskCost == nil {
-		return "unknown", "no task cost was given, so remaining quota cannot be compared with a task"
-	}
-	if !last.ResetKnown || !last.ResetsAt.After(now) {
-		return "unknown", "stored samples have no future reset time"
-	}
-	if len(points) < 4 {
-		return "unknown", "fewer than 4 stored samples"
-	}
-	limit := 1.0
-	if last.Utilization > 1.5 {
-		limit = 100
-	}
-	samples := make([]sounding.Sample, len(points))
-	for i, p := range points {
-		samples[i] = sounding.Sample{At: p.At, Used: p.Utilization, Limit: limit}
-	}
-	fit := sounding.Fit(samples, *taskCost, now, last.ResetsAt)
-	reason := fit.Reason
-	if reason == "" {
-		reason = fit.Verdict
-	}
-	return fit.Verdict, reason
 }

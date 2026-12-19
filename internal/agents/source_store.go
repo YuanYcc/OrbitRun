@@ -3,14 +3,17 @@
 package agents
 
 import (
+	"context"
 	"errors"
+	"slices"
 
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
 
 // StoreReader reads quota windows that this tree already stores.
 type StoreReader struct {
-	DB *store.Store
+	DB      *store.Store
+	Context context.Context // Optional for CLI calls. Per-request in the HTTP monitor.
 }
 
 // Window returns stored points for one provider. An unmapped or empty
@@ -30,7 +33,11 @@ func (r StoreReader) Window(provider string) (Window, error) {
 }
 
 func (r StoreReader) history(provider string) (Window, error) {
-	names, err := r.DB.QuotaNames(provider)
+	ctx := r.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	names, err := r.DB.QuotaNamesContext(ctx, provider)
 	if err != nil {
 		if errors.Is(err, store.ErrHistoryUnsupported) {
 			return Window{}, nil
@@ -40,18 +47,53 @@ func (r StoreReader) history(provider string) (Window, error) {
 	if len(names) == 0 {
 		return Window{}, nil
 	}
-	points, err := r.DB.QuotaHistory(provider, names[0], -1, 50)
+	name := names[0]
+	if slices.Contains(names, "five_hour") {
+		name = "five_hour"
+	}
+	points, err := r.DB.QuotaHistoryContext(ctx, provider, name, -1, 50)
 	if err != nil {
 		if errors.Is(err, store.ErrHistoryUnsupported) {
 			return Window{}, nil
 		}
 		return Window{}, err
 	}
-	out := Window{Points: make([]Point, len(points))}
-	for i, p := range points {
-		out.Points[i] = Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown}
+	out := HistoryWindow(name, points)
+	if len(points) == 0 || (provider != "codex" && provider != "anthropic") {
+		return out, nil
+	}
+	account := points[len(points)-1].AccountID
+	out.Named = map[string]Point{}
+	for _, window := range []string{"five_hour", "seven_day"} {
+		if name == window {
+			out.Named[window] = out.Points[len(out.Points)-1]
+		} else if slices.Contains(names, window) {
+			other, err := r.DB.QuotaHistoryContext(ctx, provider, window, account, 1)
+			if err != nil {
+				return Window{}, err
+			}
+			if len(other) > 0 && other[0].AccountID == account {
+				out.Named[window] = fromHistory(other[0])
+			}
+		}
 	}
 	return out, nil
+}
+
+// HistoryWindow anchors all observations to the newest primary account.
+// Account identifiers are never copied to the public monitor.
+func HistoryWindow(name string, points []store.HistoryPoint) Window {
+	out := Window{Name: name}
+	for _, p := range points {
+		if p.AccountID == points[len(points)-1].AccountID {
+			out.Points = append(out.Points, fromHistory(p))
+		}
+	}
+	return out
+}
+
+func fromHistory(p store.HistoryPoint) Point {
+	return Point{At: p.At, Utilization: p.Utilization, ResetsAt: p.ResetsAt, ResetKnown: p.ResetKnown}
 }
 
 func (r StoreReader) antigravity() (Window, error) {

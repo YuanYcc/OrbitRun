@@ -13,7 +13,8 @@ import (
 func TestAgentsMonitorUsesStoredCodexQuota(t *testing.T) {
 	s := openV1Store(t)
 	reset := time.Now().UTC().Add(2 * time.Hour).Truncate(time.Second)
-	start := reset.Add(-4 * time.Hour)
+	// End the series one minute before the read, not an hour in the future.
+	start := reset.Add(-5*time.Hour - time.Minute)
 	for i, used := range []float64{10, 20, 30, 40} {
 		at := start.Add(time.Duration(i) * time.Hour)
 		resetAt := reset

@@ -1,8 +1,11 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -10,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/onllm-dev/onwatch/v2/internal/agents"
 	"github.com/onllm-dev/onwatch/v2/internal/queue"
 	"github.com/onllm-dev/onwatch/v2/internal/sounding"
 )
@@ -18,6 +22,7 @@ import (
 // It does not run commands. Auto mode still requires authorization, and this
 // endpoint never sets that flag.
 func (h *Handler) QueueBoard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	if !h.experimental() {
 		http.NotFound(w, r)
 		return
@@ -29,7 +34,7 @@ func (h *Handler) QueueBoard(w http.ResponseWriter, r *http.Request) {
 	path := queuePath(h.store.Path())
 	switch r.Method {
 	case http.MethodGet:
-		h.writeQueue(w, path)
+		h.writeQueue(w, r, path)
 	case http.MethodPost:
 		h.addQueue(w, r, path)
 	default:
@@ -44,7 +49,7 @@ func queuePath(dbPath string) string {
 	return filepath.Join(filepath.Dir(dbPath), "queue.json")
 }
 
-func (h *Handler) writeQueue(w http.ResponseWriter, path string) {
+func (h *Handler) writeQueue(w http.ResponseWriter, r *http.Request, path string) {
 	if path == "" {
 		respondJSON(w, http.StatusOK, map[string]any{"jobs": []any{}, "reason": "queue file is not available for this database"})
 		return
@@ -54,20 +59,29 @@ func (h *Handler) writeQueue(w http.ResponseWriter, path string) {
 		respondError(w, http.StatusInternalServerError, "queue file could not be read")
 		return
 	}
-	forecast := h.queueForecast()
+	h.renderQueue(w, r, f, "")
+}
+
+func (h *Handler) renderQueue(w http.ResponseWriter, r *http.Request, f queue.File, receipt string) {
+	forecast := h.queueForecast(r.Context())
 	now := time.Now().UTC()
 	for i := range f.Jobs {
 		f.Jobs[i] = queue.Decide(f.Jobs[i], forecast, now)
 	}
-	limit := forecast.Limit
-	if limit <= 0 {
-		limit = 1
+	// Reservations are fractions, independent of the original sample scale.
+	capacity := 0.0
+	if forecast.Limit > 0 {
+		capacity = forecast.RemainingNow / forecast.Limit
 	}
-	f.Jobs = queue.AllocateWithBudgets(f.Jobs, limit, budgetMap(f.Budgets))
+	f.Jobs = queue.AllocateWithBudgets(f.Jobs, capacity, budgetMap(f.Budgets))
+	if r.URL.Query().Get("view") == "summary" {
+		respondJSON(w, http.StatusOK, queueSummary(f, forecast, receipt))
+		return
+	}
 	respondJSON(w, http.StatusOK, map[string]any{
 		"jobs":      f.Jobs,
 		"budgets":   f.Budgets,
-		"limit":     limit,
+		"limit":     forecast.Limit,
 		"verdict":   forecast.Verdict,
 		"reason":    forecast.Reason,
 		"resets_at": forecastReset(f),
@@ -94,35 +108,12 @@ func budgetMap(budgets []queue.ProjectBudget) map[string]float64 {
 	return out
 }
 
-func (h *Handler) queueForecast() sounding.Result {
-	points, err := h.store.QuotaHistory("codex", "five_hour", -1, 50)
-	if err != nil || len(points) == 0 {
-		names, nerr := h.store.QuotaNames("codex")
-		if nerr != nil || len(names) == 0 {
-			return sounding.Result{Verdict: sounding.VerdictInsufficient, Reason: "no local samples", Limit: 1, RemainingNow: 1}
-		}
-		points, err = h.store.QuotaHistory("codex", names[0], -1, 50)
-		if err != nil || len(points) == 0 {
-			return sounding.Result{Verdict: sounding.VerdictInsufficient, Reason: "no local samples", Limit: 1, RemainingNow: 1}
-		}
+func (h *Handler) queueForecast(ctx context.Context) sounding.Result {
+	points, err := h.store.QuotaHistoryContext(ctx, "codex", "five_hour", -1, 50)
+	if err != nil {
+		return sounding.Result{Verdict: sounding.VerdictInsufficient, Reason: "quota source unavailable"}
 	}
-	last := points[len(points)-1]
-	limit := 1.0
-	if last.Utilization > 1.5 {
-		limit = 100
-	}
-	remaining := limit - last.Utilization
-	if remaining < 0 {
-		remaining = 0
-	}
-	if !last.ResetKnown {
-		return sounding.Result{Verdict: sounding.VerdictUnknownReset, Reason: "the provider sample has no reset time", Limit: limit, RemainingNow: remaining}
-	}
-	samples := make([]sounding.Sample, len(points))
-	for i, p := range points {
-		samples[i] = sounding.Sample{At: p.At, Used: p.Utilization, Limit: limit}
-	}
-	return sounding.Fit(samples, 0, time.Now().UTC(), last.ResetsAt)
+	return agents.HistoryWindow("five_hour", points).Forecast(0, time.Now().UTC())
 }
 
 type queueAddRequest struct {
@@ -143,73 +134,64 @@ func (h *Handler) addQueue(w http.ResponseWriter, r *http.Request, path string) 
 		return
 	}
 	var req queueAddRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
+	keys := r.Header.Values("Idempotency-Key")
+	if len(keys) > 1 || len(keys) == 1 && strings.TrimSpace(keys[0]) == "" {
+		respondError(w, http.StatusBadRequest, "provide one non-empty Idempotency-Key")
+		return
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16))
+	if len(keys) > 0 {
+		dec.DisallowUnknownFields()
+	}
+	if err := dec.Decode(&req); err != nil || dec.Decode(new(any)) != io.EOF {
 		respondError(w, http.StatusBadRequest, "invalid queue request")
 		return
 	}
 	req.Project = strings.TrimSpace(req.Project)
-	if req.Project == "" {
-		respondError(w, http.StatusBadRequest, "project is required")
+	if req.Project == "" || len(req.Project) > 2048 || len(req.TaskType) > 80 {
+		respondError(w, http.StatusBadRequest, "a project and bounded labels are required")
 		return
 	}
-	if req.Reserved < 0 || req.TaskCost < 0 || req.Budget < 0 || req.MinRemaining < 0 || req.MinRemaining > 1 || req.Budget > 1 || req.Reserved > 1 {
-		respondError(w, http.StatusBadRequest, "reserved, budget, and min_remaining are fractions from 0 to 1")
+	if req.Reserved < 0 || req.TaskCost < 0 || req.TaskCost > 1 || req.Budget < 0 || req.MinRemaining < 0 || req.MinRemaining > 1 || req.Budget > 1 || req.Reserved > 1 {
+		respondError(w, http.StatusBadRequest, "reserved, task_cost, budget, and min_remaining are fractions from 0 to 1")
 		return
 	}
-	f, err := queue.Load(path)
+	job, err := req.reservation(r.Header.Get("Idempotency-Key"))
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "queue file could not be read")
+		respondError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if req.Budget > 0 {
-		replaced := false
-		for i := range f.Budgets {
-			if f.Budgets[i].Project == req.Project {
-				f.Budgets[i].Reserved = req.Budget
-				replaced = true
+	f, err := queue.Update(r.Context(), path, func(f *queue.File) (bool, error) {
+		if req.Budget > 0 {
+			replaced := false
+			for i := range f.Budgets {
+				if f.Budgets[i].Project == req.Project {
+					f.Budgets[i].Reserved = req.Budget
+					replaced = true
+				}
+			}
+			if !replaced {
+				f.Budgets = append(f.Budgets, queue.ProjectBudget{Project: req.Project, Reserved: req.Budget})
 			}
 		}
-		if !replaced {
-			f.Budgets = append(f.Budgets, queue.ProjectBudget{Project: req.Project, Reserved: req.Budget})
+		if job == nil {
+			return true, nil
 		}
-	}
-	if req.Mode != "" || req.Reserved > 0 || req.TaskCost > 0 || req.Priority != 0 || req.ResetsAt != "" {
-		if req.Mode == "" {
-			req.Mode = queue.ModeManual
-		}
-		if req.Mode != queue.ModeManual && req.Mode != queue.ModeRecommended && req.Mode != queue.ModeAuto {
-			respondError(w, http.StatusBadRequest, "mode must be manual, recommended, or auto")
-			return
-		}
-		var reset time.Time
-		if req.ResetsAt != "" {
-			reset, err = time.Parse(time.RFC3339, req.ResetsAt)
-			if err != nil {
-				respondError(w, http.StatusBadRequest, "resets_at must be RFC3339")
-				return
-			}
-		}
-		if req.MinRemaining == 0 {
-			req.MinRemaining = 0.95
-		}
-		f.Jobs = append(f.Jobs, queue.Job{
-			ID:           fmt.Sprintf("job-%d", len(f.Jobs)+1),
-			Project:      req.Project,
-			TaskType:     req.TaskType,
-			Mode:         req.Mode,
-			Priority:     req.Priority,
-			Reserved:     req.Reserved,
-			MinRemaining: req.MinRemaining,
-			TaskCost:     req.TaskCost,
-			ResetsAt:     reset,
-			Status:       queue.StatusWaiting,
-		})
-	}
-	if err := queue.Save(path, f); err != nil {
-		respondError(w, http.StatusInternalServerError, "queue file could not be saved")
+		return appendReservation(f, *job)
+	})
+	if errors.Is(err, errKeyConflict) {
+		respondError(w, http.StatusConflict, errKeyConflict.Error())
 		return
 	}
-	h.writeQueue(w, path)
+	if err != nil {
+		respondError(w, http.StatusInternalServerError, "queue file could not be updated")
+		return
+	}
+	var receipt string
+	if job != nil {
+		receipt = job.ID
+	}
+	h.renderQueue(w, r, f, receipt)
 }
 
 // SetupStatus tells the dashboard whether the first-run guide is still open.

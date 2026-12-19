@@ -2,8 +2,6 @@
   description = "onWatch - Go CLI for AI quota tracking";
 
   inputs = {
-    # nixos-25.05 ships Go 1.24 (and go_1_25 = 1.25.5); go.mod requires
-    # >= 1.25.7, so we track nixos-unstable which defaults to Go 1.26.x.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
   };
@@ -13,13 +11,24 @@
       let
         pkgs = import nixpkgs { inherit system; };
         lib = pkgs.lib;
-        version = builtins.readFile ./VERSION;
-        onwatch = pkgs.buildGoModule {
+        version = lib.removeSuffix "\n" (builtins.readFile ./VERSION);
+        # The locked package set ships 1.26.4. Keep Go's local toolchain
+        # policy and build the patch release required by go.mod.
+        goToolchain = if lib.versionAtLeast pkgs.go.version "1.26.11" then pkgs.go
+          else pkgs.go_1_26.overrideAttrs (_: {
+            version = "1.26.11";
+            src = pkgs.fetchurl {
+              url = "https://go.dev/dl/go1.26.11.src.tar.gz";
+              hash = "sha256-1EEBsP8n7SpMda1GwXucdDWSCeLrLKfJ32y0/baOGWk=";
+            };
+          });
+        buildGo = pkgs.buildGoModule.override { go = goToolchain; };
+        onwatch = buildGo {
           pname = "onwatch";
           inherit version;
           src = ./.;
           subPackages = [ "cmd/onwatch" ];
-          vendorHash = "sha256-4gjtoVOZrgsbC89TDrRk339KNfdckzG+qsW4StEr1Ws=";
+          vendorHash = "sha256-np9gEEtCtNqLZWQdIOnSBKlpVom1MazHHy/a5DZJPWs=";
           ldflags = [
             "-s"
             "-w"
@@ -45,7 +54,7 @@
 
         devShells.default = pkgs.mkShell {
           packages = with pkgs; [
-            go
+            goToolchain
             gopls
             gotools
             gofumpt

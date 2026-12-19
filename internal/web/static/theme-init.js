@@ -3,25 +3,31 @@
 // light/dark value the existing toggle writes.
 (function() {
     const root = document.documentElement;
+    // Deep-link first paint must select the same view as the deferred workspace router.
+    if(typeof location!=='undefined'){const hash=location.hash.slice(1);const initial=['agents','quota','handoff','queue'].includes(hash)?hash:new URLSearchParams(location.search).has('provider')?'quota':'agents';root.dataset.orbitBootView=initial;}
+
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     let appearance = null;
     try {
-        appearance = JSON.parse(localStorage.getItem('soundingline-theme') || 'null');
+        const profile = document.querySelector?.('meta[name=orbitrun-ui-appearance]');
+        appearance = JSON.parse(profile?.content || localStorage.getItem('soundingline-theme') || 'null');
     } catch (e) {
         appearance = null;
     }
     const mode = appearance && appearance.mode ? appearance.mode : '';
-    const saved = localStorage.getItem('onwatch-theme');
+    let saved;
+    try { saved = localStorage.getItem('onwatch-theme'); } catch (e) {}
     let theme = saved || (prefersDark ? 'dark' : 'light');
     if (mode === 'light' || mode === 'dark') theme = mode;
     if (mode === 'system') theme = prefersDark ? 'dark' : 'light';
     root.setAttribute('data-theme', theme);
     if (!appearance) return;
+    root.setAttribute('data-orbit-glass', appearance.blur>0 && appearance.glass<100 && appearance.perf!=='low' ? 'on' : 'off');
     if (appearance.perf === 'low') root.setAttribute('data-perf', 'low');
     if (appearance.motion === 'off') root.setAttribute('data-motion', 'off');
     const set = (name, value) => { if (value !== '' && value != null) root.style.setProperty(name, value); };
     set('--accent-teal', appearance.accent);
-    set('--surface-page', appearance.background);
+    if (!appearance.backgroundMode || appearance.backgroundMode === 'system' || appearance.backgroundMode === theme) set('--surface-page', appearance.background);
     if (appearance.glass != null) set('--glass', appearance.glass + '%');
     if (appearance.blur != null) set('--glass-blur', appearance.blur + 'px');
     if (appearance.font != null) set('--font-scale', String(appearance.font / 100));

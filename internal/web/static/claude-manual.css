@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.claude-manual {
+  margin-block: 20px;
+  border: 1px solid var(--work-line,var(--border-default));
+  border-inline-start: 3px solid var(--accent-teal);
+  border-radius: 10px;
+  background: var(--glass-panel,var(--surface-card));
+}
+.claude-manual > summary {
+  cursor: pointer;
+  padding: 11px 14px;
+}
+.claude-manual-name { font-weight: 680; margin-inline: 3px; }
+.claude-manual-state {
+  display: inline-block;
+  margin-inline-start: 5px;
+  padding: 1px 7px;
+  border: 1px solid var(--work-line,var(--border-default));
+  border-radius: 999px;
+  background: var(--glass-control,var(--surface-inset));
+  color: var(--text-secondary);
+  font-size: .82em;
+}
+.claude-manual-body { padding: 0 16px 14px; line-height: 1.56; }
+.claude-manual-body ul { margin-block: 6px 12px; padding-inline-start: 1.4em; }
+.claude-manual-body label { display: block; margin-block: 0 8px; }
+.claude-manual-body button {
+  max-width: 100%; white-space: normal;
+  padding: 7px 12px; border-radius: 7px; border: 1px solid var(--work-line,var(--border-default));
+  background: var(--glass-control,var(--surface-inset)); color: var(--text-primary);
+}
+.claude-manual-body button:not(:disabled) { cursor: pointer; }
+.claude-manual-body button:disabled { opacity: .66; }
+.claude-manual-body [hidden] { display: none !important; }
+.claude-manual-body p:empty { display: none; }

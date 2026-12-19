@@ -1,0 +1,84 @@
+name: OrbitRun v1.4.2 desktop test packages
+
+on:
+  push:
+    branches: [dev/v1.4.2]
+    paths:
+      - '.github/workflows/orbitrun-v142-desktop-test.yml'
+      - 'scripts/parity/*-gui-smoke.*'
+      - 'scripts/release/build-desktop-preview.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    if: github.repository == 'YuanYcc/OrbitRun' && github.ref == 'refs/heads/dev/v1.4.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build both test packages from the same commit
+        env:
+          ORBITRUN_TEST_VERSION: 1.4.2-dev
+        run: bash scripts/release/build-desktop-preview.sh "$RUNNER_TEMP/orbitrun-test"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrbitRun-v1.4.2-dev-desktop-${{ github.sha }}
+          path: ${{ runner.temp }}/orbitrun-test/
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: OrbitRun-v1.4.2-dev-desktop-${{ github.sha }}
+      - name: Verify package and run native Linux GUI smoke
+        shell: bash
+        run: |
+          sha256sum -c SHA256SUMS
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils dbus-daemon libgtk-3-0t64 libwebkit2gtk-4.1-0
+          tar -xzf OrbitRun-v1.4.2-dev-Linux-x64.tar.gz -C "$RUNNER_TEMP"
+          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' bash scripts/parity/linux-gui-smoke.sh "$RUNNER_TEMP/OrbitRun/OrbitRun" "$GITHUB_SHA"
+
+  windows:
+    needs: packages
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: OrbitRun-v1.4.2-dev-desktop-${{ github.sha }}
+      - name: Verify package and run native Windows GUI smoke
+        shell: pwsh
+        run: |
+          $name = 'OrbitRun-v1.4.2-dev-Windows-x64.zip'
+          $entry = @(Get-Content SHA256SUMS | Where-Object { $_.EndsWith("  $name") })
+          if ($entry.Count -ne 1 -or (Get-FileHash $name -Algorithm SHA256).Hash -ne ($entry[0] -split '\s+')[0]) {
+            throw "Windows package checksum mismatch"
+          }
+          Expand-Archive -LiteralPath $name -DestinationPath $env:RUNNER_TEMP
+          ./scripts/parity/windows-gui-smoke.ps1 -Binary (Join-Path $env:RUNNER_TEMP 'OrbitRun/OrbitRun.exe') -SourceSha $env:GITHUB_SHA

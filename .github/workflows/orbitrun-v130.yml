@@ -1,0 +1,95 @@
+name: OrbitRun v1.3.0 desktop prerelease
+on:
+  push:
+    branches: [preview/desktop-v1.3.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: orbitrun-v130-desktop-prerelease
+  cancel-in-progress: false
+jobs:
+  packages:
+    if: github.repository_id == '1488011459' && github.ref == 'refs/heads/preview/desktop-v1.3.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate preview version and changelog
+        run: |
+          test "$(cat VERSION)" = "1.3.0"
+          grep -Eq '^## .*1\.3\.0' CHANGELOG.md
+          git diff --exit-code
+      - name: Targeted tests
+        run: |
+          go test -count=1 -timeout=12m ./internal/desktoppet ./cmd/onwatch ./internal/handoff ./internal/agents ./internal/i18n ./internal/web ./internal/update
+          go test -count=1 -run "Test.*(Moonshot|DeepSeek|Antigravity)" ./internal/api
+          node --test tests/js/pet-*.test.cjs tests/js/ui-language.test.cjs
+      - name: Build both from the same checkout
+        run: |
+          bash scripts/release/build-desktop-preview.sh "$RUNNER_TEMP/orbitrun-preview"
+          tar -xzf "$RUNNER_TEMP/orbitrun-preview/OrbitRun-v1.3.0-Linux-x64.tar.gz" -C "$RUNNER_TEMP"
+          bash scripts/parity/linux-smoke.sh "$RUNNER_TEMP/OrbitRun/OrbitRun"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orbitrun-desktop-v1.3.0
+          path: ${{ runner.temp }}/orbitrun-preview
+          if-no-files-found: error
+  windows-tests:
+    if: github.repository_id == '1488011459' && github.ref == 'refs/heads/preview/desktop-v1.3.0'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Validate console-free flags and motion
+        run: |
+          go test -count=1 ./internal/api -run TestAntigravityDiscoveryRunsWithoutConsole
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go test -count=1 ./internal/desktoppet
+  publish-preview:
+    needs: [packages, windows-tests]
+    if: github.repository_id == '1488011459' && github.ref == 'refs/heads/preview/desktop-v1.3.0'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: orbitrun-desktop-v1.3.0
+      - name: Publish immutable labeled prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          sha256sum -c SHA256SUMS
+          if gh release view v1.3.0 --repo "$REPOSITORY" --json tagName >/dev/null 2>&1; then
+            echo "v1.3.0 already exists; this workflow never overwrites releases."
+            exit 0
+          fi
+          if git ls-remote --exit-code "https://github.com/$REPOSITORY.git" refs/tags/v1.3.0 >/dev/null; then
+            echo "The tag already exists. Refusing to replace it."
+            exit 1
+          else
+            test "$?" = 2
+          fi
+          gh release create v1.3.0 --repo "$REPOSITORY" --target "$SOURCE_SHA" --prerelease --latest=false \
+            --title 'OrbitRun v1.3.0 · Desktop preview' --notes-file docs/RELEASE-v1.3.0.md \
+            'OrbitRun-v1.3.0-Linux-x64.tar.gz#Linux · x64 desktop' \
+            'OrbitRun-v1.3.0-Windows-x64.zip#Windows · x64 desktop' 'SHA256SUMS#SHA-256 checksums'

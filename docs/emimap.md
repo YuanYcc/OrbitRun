@@ -2,6 +2,14 @@
 
 [EMIMAP](https://github.com/YuanYcc/EMIMAP) can read stored usage and register manual reservations over HTTP. The applications run as separate processes. No EMIMAP source or distribution is required to use OrbitRun. Keep OrbitRun behind a trusted boundary with a dedicated dashboard account. Use HTTPS outside loopback unless both services are on an isolated, trusted container network.
 
+## Optional desktop pairing on main
+
+In OrbitRun Desktop, turn on EMIMAP access above the Agent list. Confirm read-only pairing in the EMIMAP desktop console. Both programs must run under the same OS account. The [platform guide](platforms.md) explains manual reservations and revocation.
+
+The desktop listener binds to IPv4 loopback. The permission is off by default and persists locally. A fresh per-run secret goes into the private desktop profile only while enabled. Signed requests and authenticated responses use a separate path with a narrow set of quota and queue operations. Revoking permission invalidates the active secret. Keep the profile out of shared folders and treat other programs running under the same OS account as trusted. Disconnect in EMIMAP too if it should not reconnect on a later grant.
+
+The desktop channel is independent of the server configuration below. No admin password or API token needs to be passed to the EMIMAP renderer. The connection does not allow agent execution.
+
 ## Read paths
 
 All paths below use the existing dashboard authentication, except the public health probe. Use Basic credentials on the server, never in the browser or URL. Send `X-Requested-With: EMIMAP` on writes. Responses with user data use `Cache-Control: private, no-store`.

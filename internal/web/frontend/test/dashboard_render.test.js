@@ -431,11 +431,11 @@ describe('copy', () => {
     }
   });
 
-  it('shows onllm.dev once in the footers and names the API metric consistently', () => {
+  it('credits upstream onWatch once in the footers and names the API metric consistently', () => {
     for (const page of ['dashboard', 'settings']) {
       const html = readFileSync(resolve(process.cwd(), `../templates/${page}.html`), 'utf8');
       const footer = html.slice(html.indexOf('<footer class="app-footer">'));
-      expect(footer.match(/>onllm\.dev</g)).toHaveLength(1);
+      expect(footer.match(/href="https:\/\/github\.com\/onllm-dev\/onwatch"/g)).toHaveLength(1);
     }
     const dashboard = readFileSync(resolve(process.cwd(), '../templates/dashboard.html'), 'utf8');
     expect(dashboard).not.toContain('Tokens per Request');

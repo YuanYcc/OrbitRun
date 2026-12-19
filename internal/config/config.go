@@ -334,7 +334,7 @@ func loadWithArgs(args []string) (*Config, error) {
 		}
 	}
 
-	return loadFromEnvAndFlags(flags)
+	return loadFromEnvAndFlags(flags, "")
 }
 
 // onwatchEnvKeys are the keys that identify an onwatch-specific .env file.
@@ -441,9 +441,17 @@ func loadEnvFile() {
 }
 
 // loadFromEnvAndFlags combines environment variables with CLI flags.
-func loadFromEnvAndFlags(flags *flagValues) (*Config, error) {
-	// Load .env file from the appropriate location
-	loadEnvFile()
+// LoadDesktop uses only the desktop profile's .env file, never the CLI's.
+func LoadDesktop(profileDir string) (*Config, error) {
+	return loadFromEnvAndFlags(&flagValues{debug: true, test: true}, filepath.Join(profileDir, ".env"))
+}
+
+func loadFromEnvAndFlags(flags *flagValues, desktopEnv string) (*Config, error) {
+	if desktopEnv == "" {
+		loadEnvFile()
+	} else if err := godotenv.Load(desktopEnv); err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("read desktop environment: %w", err)
+	}
 
 	cfg := &Config{}
 

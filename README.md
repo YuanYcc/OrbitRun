@@ -4,6 +4,10 @@
 
 <p align="center"><strong>An open-source multi-agent management and orchestration platform for developers.</strong><br>面向开发者的开源多 Agent 综合管理与调度平台。</p>
 
+**On main** · [Choose just the agents you use](docs/platforms.md), pin or minimize them, pause polling and restore removed platforms. Desktop builds also offer [optional local EMIMAP pairing](docs/emimap.md).
+
+**开发版** · [选择常用平台](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复时保留配置与历史。桌面版支持 [EMIMAP 免注册配对](docs/emimap.md)。下列已发布的安装包早于这次更新。
+
 | Release / 版本 | Windows x64 | Linux x64 |
 | :-- | :-- | :-- |
 | **[v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)** · latest preview / 最新预览 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz) |

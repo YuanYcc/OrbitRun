@@ -13,6 +13,8 @@ on:
       - "v*-preview*"
       - "v*-beta*"
       - "v*-rc*"
+      # OrbitRun ships this exact desktop Preview via a sealed, prebuilt package.
+      - "!v1.4.2-preview.1"
 
 permissions:
   contents: write

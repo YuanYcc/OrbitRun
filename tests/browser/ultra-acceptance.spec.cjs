@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Actual local handler, HTML templates, JS and Chromium; fixture balances aren't live accounts.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const base=process.env.ORBITRUN_TEST_URL,dir=process.env.ORBITRUN_SCREENSHOTS||'/tmp/orbitrun-ultra-shots';fs.mkdirSync(dir,{recursive:true});
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,headless:true,args:['--no-sandbox']});
+ try{
+ const context=await browser.newContext({locale:'zh-CN',viewport:{width:1160,height:780},colorScheme:'light',reducedMotion:'no-preference'}),page=await context.newPage();page.setDefaultTimeout(7000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));const el=q=>page.locator(q),text=q=>el(q).innerText();
+ const login=await context.request.get(base+'/login',{headers:{'Accept-Language':'zh-CN'}});assert.match(await login.text(),/<html[^>]+lang="zh-CN"/);
+ await page.goto(base+'/login');await el('#username').fill('orbitrun-test');await el('#password').fill('orbitrun-local-preview-only');await el('form.login-form button[type=submit]').click();await el('.agent-row').first().waitFor();
+ const offline=await browser.newContext({locale:'zh-CN',javaScriptEnabled:false,storageState:await context.storageState()}),earliest=await offline.newPage();await earliest.goto(base);assert.equal(await earliest.locator('#agent-monitor-title').textContent(),'对比 Agent 额度');await offline.close();console.log('PASS Chinese before first JavaScript execution (fresh context, no cached catalog)');
+ const payload=[{id:'codex',name:'Codex',status:'live',age_seconds:7,seconds_remaining:600,quota_window:'five_hour',remaining_percent:100,windows:{five_hour:{state:'known',remaining_percent:100,fresh:true},seven_day:{state:'known',remaining_percent:0,fresh:true}}},
+ {id:'deepseek-harness',name:'DSH',status:'no_sample',api_wallet:{amounts:[{available:0,currency:'CNY'}],source:'configured'}},
+ {id:'kimi',name:'Kimi',status:'live',age_seconds:1999,seconds_remaining:200,quota_window:'five_hour',remaining_percent:100}];
+ await page.route('**/api/v1/agents',r=>r.fulfill({json:{agents:payload}}));await page.reload();const row=id=>el('.agent-row').filter({has:el('[data-agent-id="'+id+'"]')});
+ await row('codex').waitFor();assert.match(await row('codex').innerText(),/在线[\s\S]*100%[\s\S]*0%/);assert.equal(await row('codex').locator('details').getAttribute('open'),null);
+ await row('codex').locator('summary').click();assert.match(await row('codex').innerText(),/本周额度已用尽/);
+ assert.doesNotMatch(await row('kimi').innerText(),/在线/);await el('#agent-primary').selectOption('wallet');assert.match(await row('deepseek-harness').innerText(),/CNY\D*0.00/);
+ await el('.agent-currency-pref summary').click();await el('#agent-currency').selectOption('USD');await el('#agent-fx-rate').fill('7.1');await el('#agent-fx-date').fill(new Date().toISOString().slice(0,10));await el('#agent-fx-date').blur();
+ await page.waitForFunction(()=>document.querySelector('[data-agent-id="deepseek-harness"]').closest('.agent-row').innerText.includes('≈'));
+ await el('.agent-order-pref summary').click();await el('#agent-order-choice').selectOption('deepseek-harness');await el('#agent-order-up').focus();await page.keyboard.press('Enter');assert.equal(await el('.agent-identity').first().getAttribute('data-agent-id'),'deepseek-harness');
+ await row('deepseek-harness').locator('[data-agent-move="1"]').click();
+ assert.equal(await el('.agent-identity').first().getAttribute('data-agent-id'),'codex');
+ await row('deepseek-harness').locator('[data-agent-move="-1"]').focus();await page.keyboard.press('Enter');
+ assert.equal(await el('.agent-identity').first().getAttribute('data-agent-id'),'deepseek-harness');
+ assert.ok(await row('deepseek-harness').locator('[data-agent-move="-1"]').isDisabled());
+ await page.reload();await row('codex').waitFor();assert.equal(await el('.agent-identity').first().getAttribute('data-agent-id'),'deepseek-harness');assert.equal(await el('#agent-primary').inputValue(),'wallet');
+ assert.equal(await el('#agent-currency').inputValue(),'USD');await page.screenshot({path:dir+'/10-agent-windows-wallet.png'});console.log('PASS separate quota windows, folded details, fresh status, zero wallet/FX, keyboard order and reload');
+ const surface=el('.workspace-nav');await el('[data-appearance-open]').first().click();await el('[data-preset=harbour]').click();await el('[data-appearance-close]').click();
+ const appearance=()=>surface.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.backdropFilter]});const baseLook=await appearance();await page.screenshot({path:dir+'/11-standard-material.png'});
+ await el('[data-appearance-open]').first().click();await el('[data-preset=mist]').click();await el('[data-appearance-close]').click();const glass=await appearance();assert.notDeepEqual(glass,baseLook);assert.match(glass[1],/blur\(/);await page.screenshot({path:dir+'/12-liquid-material.png'});
+ await page.evaluate(()=>document.documentElement.dataset.perf='low');assert.doesNotMatch((await appearance())[1],/blur\(/);console.log('PASS actual workspace material and low-power fallback',JSON.stringify({baseLook,glass}));
+ await page.setViewportSize({width:390,height:780});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.setViewportSize({width:1160,height:780});
+ await el('.workspace-settings-link').click();await el('.settings-page[data-ready=true]').waitFor();await el('.settings-tab[data-tab=general]').click();await el('#pet-actors summary').first().click();
+ const slot=el('[data-pet-slot="1"]'),avatar=slot.locator('[data-pet-avatar]');assert.ok(await slot.locator('[data-pet-empty]').isVisible());assert.ok(await avatar.isHidden());
+ const second=el('[data-pet-slot="2"]');assert.match(await second.locator('select option:checked').textContent(),/仅一只桌宠/);
+ assert.ok(await second.locator('input[type=file]').isHidden());assert.ok(await second.locator('[data-pet-actual]').isHidden());
+ assert.ok(await el('[data-pet-try-encounter]').isHidden());await page.setViewportSize({width:390,height:780});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:dir+'/15-no-pet-pack-narrow.png'});await page.setViewportSize({width:1160,height:780});
+ await slot.locator('input[type=file]').setInputFiles(process.env.ORBITRUN_TEST_PET||'/tmp/orbitrun-ultra-sample-gpt.opet');
+ await page.waitForFunction(()=>document.querySelector('[data-pet-slot="1"] select').value==='gpt');await el('[data-pet-roam]').uncheck();await slot.locator('[data-pet-head]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-pet-slot="1"] [data-pet-avatar]').dataset.state==='walk');
+ await page.waitForFunction(()=>document.querySelector('[data-pet-slot="1"] [data-pet-avatar]').dataset.state==='signature');
+ assert.equal(await slot.locator('canvas').evaluate(c=>c.width),384);const first=await slot.locator('canvas').evaluate(c=>c.toDataURL());await page.waitForTimeout(280);
+ assert.notEqual(await slot.locator('canvas').evaluate(c=>c.toDataURL()),first);await page.waitForFunction(()=>document.querySelector('[data-pet-slot="1"] [data-pet-avatar]').dataset.state==='sit');
+ const rest=await slot.locator('canvas').evaluate(c=>c.toDataURL());await page.waitForTimeout(300);assert.equal(await slot.locator('canvas').evaluate(c=>c.toDataURL()),rest);
+ await page.screenshot({path:dir+'/13-real-pet-pack.png'});console.log('PASS real .opet imported from HD asset, role corrected, approach/gesture/unchanging idle');
+ await slot.locator('[data-pet-actual]').click();const actual=el('[data-pet-original-dialog] canvas');assert.equal(await actual.evaluate(c=>c.width),384);
+ await el('[data-pet-original-close]').click();
+ const source=fs.readFileSync(process.env.ORBITRUN_TEST_PET||'/tmp/orbitrun-ultra-sample-gpt.opet'),changed=Buffer.from(source);
+ const mark=changed.indexOf('"step":160');assert.ok(mark>0);changed[mark+9]='1'.charCodeAt(0);
+ await second.locator('select').selectOption('claude');
+ await second.locator('input[type=file]').setInputFiles({name:'GPT.opet',mimeType:'application/octet-stream',buffer:changed});
+ await page.waitForFunction(()=>document.querySelector('[data-pet-slot="2"]').dataset.packOrigin==='custom');
+ assert.equal(await second.locator('select').inputValue(),'claude');assert.ok(await el('[data-pet-exclusive]').isHidden());assert.ok(await el('[data-pet-try-encounter]').isVisible());
+ await second.locator('[data-pet-head]').click();const neutralLine=await el('[data-pet-speech="1"]').innerText();assert.ok(await page.evaluate(line=>window.OrbitPetPersonalities.randomLines.includes(line),neutralLine),'unshipped pack only uses shared lines: '+neutralLine);
+ await el('[data-pet-speech="1"]').click();assert.match(await el('[data-pet-speech="1"]').innerText(),/暂无已确认的额度/);
+ await el('[data-pet-try-encounter]').click();const firstLine=await el('[data-pet-speech="0"]').innerText(),secondLine=await el('[data-pet-speech="1"]').innerText();assert.ok(await page.evaluate(([a,b])=>window.OrbitPetPersonalities.encounters.some(x=>x.includes(a)&&x.includes(b)),[firstLine,secondLine]));
+ console.log('PASS empty asset and disabled second slot are compact and localized, 390px width fits; actual pixel preview; spoofed official name is generic solo/pair, no tied wallet');
+ assert.deepEqual(errors,[]);console.log('PASS no uncaught JS errors, no horizontal overflow');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

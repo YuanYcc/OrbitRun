@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+#emimap-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 16px;
+  align-items: center;
+  margin-block: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--work-line);
+  border-radius: 10px;
+  background: var(--glass-panel, var(--surface-card));
+  color: var(--text-primary);
+}
+#emimap-label,
+#emimap-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+}
+#emimap-label {
+  flex-wrap: wrap;
+  font-size: .93rem;
+}
+#emimap-label svg,
+#emimap-toggle[aria-checked="true"] { color: var(--work-accent); }
+#emimap-title,
+#emimap-scope,
+#emimap-feedback {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: .84rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#emimap-scope { grid-column: 1; }
+#emimap-link button {
+  min-height: 44px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+#emimap-toggle {
+  grid-area: 1 / 2 / 3 / 3;
+  color: var(--text-secondary);
+}
+#emimap-toggle:disabled { opacity: .7; cursor: default; }
+#emimap-toggle i {
+  display: inline-flex;
+  width: 40px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--text-muted);
+}
+#emimap-toggle i::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-card);
+}
+#emimap-toggle[aria-checked="true"] i {
+  justify-content: flex-end;
+  background: var(--work-accent);
+}
+#emimap-feedback:empty,
+#emimap-retry[hidden] { display: none; }
+#emimap-feedback { grid-column: 1; font-weight: 600; }
+#emimap-retry { color: var(--work-accent); text-decoration: underline; }
+@media (max-width: 680px) {
+  #emimap-link { gap: 4px 8px; padding: 8px 12px 12px; }
+  #emimap-toggle { grid-row: 1; }
+  #emimap-scope,
+  #emimap-feedback { grid-column: 1 / -1; }
+  #emimap-retry { justify-self: start; }
+}
+@media (forced-colors: active) {
+  #emimap-toggle i { outline: 1px solid ButtonText; }
+  #emimap-toggle i::after { background: ButtonText; }
+}

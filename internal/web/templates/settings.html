@@ -1,20 +1,27 @@
 {{define "content"}}
-<div class="settings-page">
-    <header class="settings-header glass-surface">
-        <div class="settings-header-left">
+<div class="settings-page orbit-workspace" data-orbit-view="settings">
+    <header class="settings-header app-header">
+        <div class="settings-header-left"><button type="button" class="header-btn workspace-toggle" aria-controls="workspace-nav" aria-expanded="false" aria-label="Workspace menu" data-i18n-aria="workspace.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
             <a href="{{.BasePath}}/" class="settings-back" data-i18n-aria="nav.back" data-i18n-title="nav.back" aria-label="Back to dashboard" title="Back to dashboard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 12H5M12 19l-7-7 7-7"/>
                 </svg>
             </a>
             <div>
-                <h1 class="settings-title"><span data-i18n="settings.title">Settings</span> <span class="beta-tag">Beta</span></h1>
-                <p class="settings-subtitle" data-i18n="settings.subtitle">Configure notifications, providers, and preferences</p>
+                <h1 class="settings-title"><span data-i18n="settings.title">{{uiText $.UILocale "settings.title"}}</span></h1>
+                <p class="settings-subtitle" data-i18n="settings.subtitle">{{uiText $.UILocale "settings.subtitle"}}</p>
             </div>
         </div>
         <div class="settings-header-right">
-            {{if .Experimental}}<button class="header-btn" type="button" data-appearance-open aria-label="Appearance" title="Appearance">Aa</button>{{end}}
-            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
+            <label class="lang-switch-wrap"><span class="visually-hidden" data-i18n="lang.label">{{uiText $.UILocale "lang.label"}}</span>
+                <select class="lang-switch" data-i18n-aria="lang.label" aria-label="Language">
+                    <option value="auto" data-i18n="copy.0286249762f7c9">{{uiText $.UILocale "copy.0286249762f7c9"}}</option>
+                    <option value="en">English</option><option value="zh-CN">简体中文</option>
+                    <option value="zh-TW">繁體中文</option><option value="ja">日本語</option>
+                </select>
+            </label>
+            <button class="header-btn" type="button" data-appearance-open aria-label="Appearance" title="Appearance" data-i18n-aria="nav.appearance" data-i18n-title="nav.appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
+            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme" data-i18n-aria="workspace.toggleTheme">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="5"/>
                     <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
@@ -26,59 +33,60 @@
         </div>
     </header>
 
-    <main class="settings-main">
-        <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-            <button class="settings-tab active" data-tab="email" role="tab" aria-selected="true" aria-controls="panel-email" data-i18n="settings.tab.email">Email (SMTP)</button>
-            <button class="settings-tab" data-tab="notifications" role="tab" aria-selected="false" aria-controls="panel-notifications" data-i18n="settings.tab.notifications">Notifications</button>
-            <button class="settings-tab" data-tab="providers" role="tab" aria-selected="false" aria-controls="panel-providers" data-i18n="settings.tab.providers">Providers</button>
-            <button class="settings-tab" data-tab="menubar" role="tab" aria-selected="false" aria-controls="panel-menubar" data-i18n="settings.tab.menubar" hidden>Menubar</button>
-            <button class="settings-tab" data-tab="general" role="tab" aria-selected="false" aria-controls="panel-general" data-i18n="settings.tab.general">General</button>
+<nav class="workspace-nav" id="workspace-nav" aria-label="Workspace" data-i18n-aria="workspace.label"><a class="workspace-brand" href="{{.BasePath}}/" aria-label="OrbitRun"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16C5 9 12 4 18 5c5 1 3 5 0 8-4 4-11 7-14 6-1-.4-1.6-1.5-1-3ZM10 12l4 2m-1-4-2 6"/></svg></b><span>OrbitRun</span></a><span class="workspace-nav-caption" data-i18n="workspace.label">{{uiText $.UILocale "workspace.label"}}</span><a href="{{.BasePath}}/#agents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v6H4zm10 0h6v6h-6zM4 15h6v5H4zm10 0h6v5h-6z"/></svg><span data-i18n="workspace.agents">{{uiText $.UILocale "workspace.agents"}}</span></a><a href="{{.BasePath}}/#quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M8 16v-3m4 3V9m5 7V6"/></svg><span data-i18n="workspace.quota">{{uiText $.UILocale "workspace.quota"}}</span></a><a href="{{.BasePath}}/#handoff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/></svg><span data-i18n="workspace.handoff">{{uiText $.UILocale "workspace.handoff"}}</span></a><a href="{{.BasePath}}/#queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v15H5zM8 3v4m8-4v4M5 10h14m-10 5h6"/></svg><span data-i18n="workspace.queue">{{uiText $.UILocale "workspace.queue"}}</span></a><a class="workspace-api-link" href="{{.BasePath}}/?provider=api-integrations#quota"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l-5 7 5 7m8-14 5 7-5 7m-3-15-2 16"/></svg><span data-i18n="workspace.api">{{uiText $.UILocale "workspace.api"}}</span></a><a class="workspace-settings-link" href="{{.BasePath}}/settings" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg><span data-i18n="nav.settings">{{uiText $.UILocale "nav.settings"}}</span></a></nav><button type="button" class="workspace-shade" tabindex="-1" aria-hidden="true" hidden></button>
+    <main class="settings-main workspace-content" id="main-content" tabindex="-1">
+        <div class="settings-tabs" role="tablist" aria-label="Settings sections" data-i18n-aria="copy.e26d51d36781ba">
+            <button class="settings-tab active" data-tab="email" role="tab" aria-selected="true" aria-controls="panel-email" data-i18n="settings.tab.email">{{uiText $.UILocale "settings.tab.email"}}</button>
+            <button class="settings-tab" data-tab="notifications" role="tab" aria-selected="false" aria-controls="panel-notifications" data-i18n="settings.tab.notifications">{{uiText $.UILocale "settings.tab.notifications"}}</button>
+            <button class="settings-tab" data-tab="providers" role="tab" aria-selected="false" aria-controls="panel-providers" data-i18n="settings.tab.providers">{{uiText $.UILocale "settings.tab.providers"}}</button>
+            <button class="settings-tab" data-tab="menubar" role="tab" aria-selected="false" aria-controls="panel-menubar" data-i18n="settings.tab.menubar" hidden>{{uiText $.UILocale "settings.tab.menubar"}}</button>
+            <button class="settings-tab" data-tab="general" role="tab" aria-selected="false" aria-controls="panel-general" data-i18n="settings.tab.general">{{uiText $.UILocale "settings.tab.general"}}</button>
         </div>
 
         <!-- Email (SMTP) Panel -->
         <div class="settings-panel active" id="panel-email" role="tabpanel">
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.smtp">SMTP Configuration</h3>
-                <p class="settings-section-desc">Configure your mail server to enable email notifications.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.smtp">{{uiText $.UILocale "settings.section.smtp"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.007c12d83c59d1">{{uiText $.UILocale "copy.007c12d83c59d1"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field">
-                        <label for="smtp-host">SMTP Host</label>
+                        <label for="smtp-host" data-i18n="copy.4e66fa8cee03b4">{{uiText $.UILocale "copy.4e66fa8cee03b4"}}</label>
                         <input type="text" id="smtp-host" class="settings-input" placeholder="smtp.gmail.com">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-port">Port</label>
+                        <label for="smtp-port" data-i18n="copy.72e9a59f5a1d62">{{uiText $.UILocale "copy.72e9a59f5a1d62"}}</label>
                         <input type="number" id="smtp-port" class="settings-input" placeholder="587" min="1" max="65535">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-protocol">Protocol</label>
+                        <label for="smtp-protocol" data-i18n="copy.cf0883343f4abe">{{uiText $.UILocale "copy.cf0883343f4abe"}}</label>
                         <select id="smtp-protocol" class="settings-input">
-                            <option value="auto" selected>Auto (Recommended)</option>
+                            <option value="auto" selected data-i18n="copy.7cc85ef53fd774">{{uiText $.UILocale "copy.7cc85ef53fd774"}}</option>
                             <option value="starttls">STARTTLS</option>
                             <option value="tls">SSL/TLS</option>
-                            <option value="none">None (Plaintext)</option>
+                            <option value="none" data-i18n="copy.b1dd5e994ad1e2">{{uiText $.UILocale "copy.b1dd5e994ad1e2"}}</option>
                         </select>
-                        <span class="settings-field-hint">Auto prefers STARTTLS when available and falls back to implicit TLS when the server expects encryption from the start. Use None only for plaintext SMTP.</span>
+                        <span class="settings-field-hint" data-i18n="copy.8e573772dca001">{{uiText $.UILocale "copy.8e573772dca001"}}</span>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-username">Username</label>
+                        <label for="smtp-username" data-i18n="copy.e3b89e9d33f88e">{{uiText $.UILocale "copy.e3b89e9d33f88e"}}</label>
                         <input type="text" id="smtp-username" class="settings-input" placeholder="user@example.com" autocomplete="off">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-password">Password</label>
+                        <label for="smtp-password" data-i18n="copy.e7cf3ef4f17c39">{{uiText $.UILocale "copy.e7cf3ef4f17c39"}}</label>
                         <input type="password" id="smtp-password" class="settings-input" placeholder="App password or SMTP password" autocomplete="new-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-from-address">From Address</label>
+                        <label for="smtp-from-address" data-i18n="copy.60643eae63764d">{{uiText $.UILocale "copy.60643eae63764d"}}</label>
                         <input type="email" id="smtp-from-address" class="settings-input" placeholder="alerts@example.com">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="smtp-from-name">From Name</label>
+                        <label for="smtp-from-name" data-i18n="copy.2f13b5899fc0c6">{{uiText $.UILocale "copy.2f13b5899fc0c6"}}</label>
                         <input type="text" id="smtp-from-name" class="settings-input" placeholder="onWatch Alerts">
                     </div>
                     <div class="settings-field">
-                        <label for="smtp-to">Recipients</label>
+                        <label for="smtp-to" data-i18n="copy.1e8568a82c2620">{{uiText $.UILocale "copy.1e8568a82c2620"}}</label>
                         <input type="text" id="smtp-to" class="settings-input" placeholder="admin@example.com, team@example.com">
-                        <span class="settings-field-hint">Comma-separated email addresses</span>
+                        <span class="settings-field-hint" data-i18n="copy.9969abbc0fc069">{{uiText $.UILocale "copy.9969abbc0fc069"}}</span>
                     </div>
                 </div>
                 <div class="settings-actions">
@@ -89,7 +97,7 @@
                     <span class="settings-test-result" id="smtp-test-result"></span>
                 </div>
                 <details class="smtp-diagnostics-details" hidden>
-                    <summary>Connection Diagnostics</summary>
+                    <summary data-i18n="copy.c373a83ef09f36">{{uiText $.UILocale "copy.c373a83ef09f36"}}</summary>
                     <pre class="smtp-diagnostics-output" id="smtp-diagnostics"></pre>
                 </details>
             </div>
@@ -98,13 +106,13 @@
         <!-- Notifications Panel -->
         <div class="settings-panel" id="panel-notifications" role="tabpanel" hidden>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.channels">Delivery Channels</h3>
-                <p class="settings-section-desc">Choose how to receive quota alerts.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.channels">{{uiText $.UILocale "settings.section.channels"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.0b65187558fbe5">{{uiText $.UILocale "copy.0b65187558fbe5"}}</p>
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
                             <div class="settings-toggle-label">Email (SMTP)</div>
-                            <div class="settings-toggle-sublabel">Send alerts via email - requires SMTP configuration</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.b0b0d6d2241769">{{uiText $.UILocale "copy.b0b0d6d2241769"}}</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="channel-email" checked>
@@ -113,8 +121,8 @@
                     </div>
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Push Notifications</div>
-                            <div class="settings-toggle-sublabel" id="push-status-label">Checking browser support...</div>
+                            <div class="settings-toggle-label" data-i18n="copy.3b1776f544c9f4">{{uiText $.UILocale "copy.3b1776f544c9f4"}}</div>
+                            <div class="settings-toggle-sublabel" id="push-status-label" data-i18n="copy.d027fbc4176f4d">{{uiText $.UILocale "copy.d027fbc4176f4d"}}</div>
                         </div>
                         <div class="settings-toggle-actions-wrap">
                             <label class="settings-toggle">
@@ -129,8 +137,8 @@
                     </div>
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Webhook (HTTP)</div>
-                            <div class="settings-toggle-sublabel">POST alerts to any HTTP endpoint - ntfy, Gotify, or your own service</div>
+                            <div class="settings-toggle-label" data-i18n="copy.71202b06ea16d1">{{uiText $.UILocale "copy.71202b06ea16d1"}}</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.9679423c7da7e7">{{uiText $.UILocale "copy.9679423c7da7e7"}}</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="channel-webhook">
@@ -146,70 +154,70 @@
                     <span class="settings-test-result" id="push-test-result"></span>
                 </div>
                 <details class="push-diagnostics-details" id="push-diagnostics-section" hidden>
-                    <summary>Push Diagnostics</summary>
+                    <summary data-i18n="copy.135be0107a56d6">{{uiText $.UILocale "copy.135be0107a56d6"}}</summary>
                     <pre class="push-diagnostics-output" id="push-diagnostics">Collecting...</pre>
                 </details>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section" id="webhook-config-section" hidden>
-                <h3 class="settings-section-title" data-i18n="settings.section.webhook">Webhook Configuration</h3>
-                <p class="settings-section-desc">onWatch POSTs a JSON payload to this URL. Credentials are never included in the payload.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.webhook">{{uiText $.UILocale "settings.section.webhook"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.3e91059a9bf8be">{{uiText $.UILocale "copy.3e91059a9bf8be"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field">
-                        <label for="webhook-url">Endpoint URL</label>
+                        <label for="webhook-url" data-i18n="copy.2578179d177903">{{uiText $.UILocale "copy.2578179d177903"}}</label>
                         <input type="url" id="webhook-url" class="settings-input" placeholder="http://localhost:8080/onwatch" autocomplete="off">
-                        <span class="settings-field-hint">http or https. Local and private addresses are allowed for self-hosted services.</span>
+                        <span class="settings-field-hint" data-i18n="copy.c0a43099b02a39">{{uiText $.UILocale "copy.c0a43099b02a39"}}</span>
                     </div>
                     <div class="settings-field">
-                        <label for="webhook-token">Bearer Token (optional)</label>
+                        <label for="webhook-token" data-i18n="copy.c3e9db8c3bdd91">{{uiText $.UILocale "copy.c3e9db8c3bdd91"}}</label>
                         <input type="password" id="webhook-token" class="settings-input" placeholder="Sent as Authorization: Bearer ..." autocomplete="new-password">
-                        <span class="settings-field-hint" id="webhook-token-hint">Stored encrypted. Leave blank to keep the saved token.</span>
+                        <span class="settings-field-hint" id="webhook-token-hint" data-i18n="copy.5476f4c6eadd63">{{uiText $.UILocale "copy.5476f4c6eadd63"}}</span>
                     </div>
                     <div class="settings-field">
-                        <label for="webhook-headers">Custom Headers (optional)</label>
+                        <label for="webhook-headers" data-i18n="copy.1a4c8ec6dbe329">{{uiText $.UILocale "copy.1a4c8ec6dbe329"}}</label>
                         <textarea id="webhook-headers" class="settings-input" rows="3" placeholder="X-Title: onWatch alert&#10;X-Priority: high" autocomplete="off"></textarea>
                         <span class="settings-field-hint">One <code>Name: value</code> pair per line. ntfy reads Title, Priority, and Tags from headers. Headers are stored unencrypted - keep credentials in the Bearer Token field.</span>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="webhook-timeout">Timeout (seconds)</label>
+                        <label for="webhook-timeout" data-i18n="copy.1f966032d11151">{{uiText $.UILocale "copy.1f966032d11151"}}</label>
                         <input type="number" id="webhook-timeout" class="settings-input" min="1" max="15" value="5" placeholder="5">
-                        <span class="settings-field-hint">Total budget across all retries.</span>
+                        <span class="settings-field-hint" data-i18n="copy.c4fc538606912b">{{uiText $.UILocale "copy.c4fc538606912b"}}</span>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="webhook-retries">Retries</label>
+                        <label for="webhook-retries" data-i18n="copy.ef21130cc848a5">{{uiText $.UILocale "copy.ef21130cc848a5"}}</label>
                         <input type="number" id="webhook-retries" class="settings-input" min="0" max="5" value="2" placeholder="2">
-                        <span class="settings-field-hint">Applied to timeouts, 429, and 5xx only.</span>
+                        <span class="settings-field-hint" data-i18n="copy.0e0316b7f57193">{{uiText $.UILocale "copy.0e0316b7f57193"}}</span>
                     </div>
                 </div>
-                <h4 class="settings-subsection-title">Webhook Events</h4>
+                <h4 class="settings-subsection-title" data-i18n="copy.a506921a9a61b5">{{uiText $.UILocale "copy.a506921a9a61b5"}}</h4>
                 <div class="settings-fields">
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-warning" checked>
-                        <span>Warning alerts</span>
+                        <span data-i18n="copy.e3053cc980506d">{{uiText $.UILocale "copy.e3053cc980506d"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-critical" checked>
-                        <span>Critical alerts</span>
+                        <span data-i18n="copy.baf562ce309d61">{{uiText $.UILocale "copy.baf562ce309d61"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-reset">
-                        <span>Reset notifications</span>
+                        <span data-i18n="copy.e13e580f414792">{{uiText $.UILocale "copy.e13e580f414792"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-auth-error">
-                        <span>Auth error alerts</span>
+                        <span data-i18n="copy.1341c18c6858ef">{{uiText $.UILocale "copy.1341c18c6858ef"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-reset-credit-expiry">
-                        <span>Reset credit expiry alerts (Codex)</span>
+                        <span data-i18n="copy.f19ac0ebfb66bf">{{uiText $.UILocale "copy.f19ac0ebfb66bf"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-starter-success">
-                        <span>Quota-starter success (Codex auto quota-starter)</span>
+                        <span data-i18n="copy.78c6281e7e4fc7">{{uiText $.UILocale "copy.78c6281e7e4fc7"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="webhook-event-starter-failure">
-                        <span>Quota-starter failure</span>
+                        <span data-i18n="copy.9b50f8e604a247">{{uiText $.UILocale "copy.9b50f8e604a247"}}</span>
                     </label>
                 </div>
                 <div class="settings-actions">
@@ -219,22 +227,22 @@
                     </button>
                     <span class="settings-test-result" id="webhook-test-result"></span>
                 </div>
-                <p class="settings-section-desc">Save your settings before testing - the test uses the saved configuration.</p>
+                <p class="settings-section-desc" data-i18n="copy.5e6b978a66eb01">{{uiText $.UILocale "copy.5e6b978a66eb01"}}</p>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.thresholds">Global Thresholds</h3>
-                <p class="settings-section-desc">Default thresholds that apply to all quotas unless overridden.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.thresholds">{{uiText $.UILocale "settings.section.thresholds"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.2c1218ee643b86">{{uiText $.UILocale "copy.2c1218ee643b86"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="threshold-warning">Warning Threshold (%)</label>
+                        <label for="threshold-warning" data-i18n="copy.8c034fdeeaf9f3">{{uiText $.UILocale "copy.8c034fdeeaf9f3"}}</label>
                         <div class="threshold-input-group">
                             <input type="range" id="threshold-warning-slider" class="threshold-slider" min="0" max="100" value="80">
                             <input type="number" id="threshold-warning" class="settings-input settings-input-sm" min="0" max="100" value="80">
                         </div>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="threshold-critical">Critical Threshold (%)</label>
+                        <label for="threshold-critical" data-i18n="copy.a8b2fce64e9d59">{{uiText $.UILocale "copy.a8b2fce64e9d59"}}</label>
                         <div class="threshold-input-group">
                             <input type="range" id="threshold-critical-slider" class="threshold-slider" min="0" max="100" value="95">
                             <input type="number" id="threshold-critical" class="settings-input settings-input-sm" min="0" max="100" value="95">
@@ -244,50 +252,50 @@
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.types">Notification Types</h3>
+                <h3 class="settings-section-title" data-i18n="settings.section.types">{{uiText $.UILocale "settings.section.types"}}</h3>
                 <div class="settings-fields">
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-warning" checked>
-                        <span>Warning alerts (quota crosses warning threshold)</span>
+                        <span data-i18n="copy.66084b47eab4d3">{{uiText $.UILocale "copy.66084b47eab4d3"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-critical" checked>
-                        <span>Critical alerts (quota crosses critical threshold)</span>
+                        <span data-i18n="copy.2f6052eaae5b09">{{uiText $.UILocale "copy.2f6052eaae5b09"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-reset" checked>
-                        <span>Reset notifications (quota cycle resets)</span>
+                        <span data-i18n="copy.a21265ccf21126">{{uiText $.UILocale "copy.a21265ccf21126"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-reset-credit-expiry" checked>
-                        <span>Reset credit expiry alerts (warns 24h before a banked Codex reset expires)</span>
+                        <span data-i18n="copy.993201e1a2bda3">{{uiText $.UILocale "copy.993201e1a2bda3"}}</span>
                     </label>
                     <label class="settings-checkbox-row settings-checkbox-row-compact">
                         <input type="checkbox" id="notify-auth-error">
-                        <span>Auth error alerts (token refresh failures)</span>
+                        <span data-i18n="copy.871eec0e18dd26">{{uiText $.UILocale "copy.871eec0e18dd26"}}</span>
                     </label>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.cooldown">Repeat &amp; Cooldown</h3>
-                <p class="settings-section-desc">By default each quota alerts once per cycle. Enable repeats to keep being alerted while a quota stays over its threshold.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.cooldown">{{uiText $.UILocale "settings.section.cooldown"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.fb4f4ce19c404e">{{uiText $.UILocale "copy.fb4f4ce19c404e"}}</p>
                 <div class="settings-fields">
                     <label class="settings-checkbox-row">
                         <input type="checkbox" id="notify-repeat">
-                        <span>Repeat alerts while a quota stays over its threshold</span>
+                        <span data-i18n="copy.86712554d62da6">{{uiText $.UILocale "copy.86712554d62da6"}}</span>
                     </label>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="notify-cooldown">Cooldown (minutes)</label>
+                        <label for="notify-cooldown" data-i18n="copy.486b99e4025a8b">{{uiText $.UILocale "copy.486b99e4025a8b"}}</label>
                         <input type="number" id="notify-cooldown" class="settings-input" min="1" value="30" placeholder="30">
-                        <span class="settings-field-hint">Minimum gap between repeats for the same quota and level.</span>
+                        <span class="settings-field-hint" data-i18n="copy.251a5b1f9e07a6">{{uiText $.UILocale "copy.251a5b1f9e07a6"}}</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.overrides">Per-Quota Overrides</h3>
-                <p class="settings-section-desc">Override global thresholds for specific quotas.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.overrides">{{uiText $.UILocale "settings.section.overrides"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.a8259443b3bffc">{{uiText $.UILocale "copy.a8259443b3bffc"}}</p>
                 <div id="override-list" class="override-list"></div>
                 <button class="settings-add-btn" id="add-override-btn" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
@@ -299,14 +307,14 @@
         <!-- Providers Panel -->
         <div class="settings-panel" id="panel-providers" role="tabpanel" hidden>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.tabs">Dashboard Tabs</h3>
-                <p class="settings-section-desc">Only providers with <strong>Dashboard</strong> enabled appear here. Drag the handle (or use ↑/↓) to reorder. Type in the name field to rename a tab (emoji allowed); leave it blank to keep the default.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.tabs">{{uiText $.UILocale "settings.section.tabs"}}</h3>
+                <p class="settings-section-desc" data-i18n="settings.provider.reorder">{{uiText $.UILocale "settings.provider.reorder"}}</p>
                 <ul class="dashboard-tab-order-list" id="dashboard-tab-order" aria-label="Dashboard provider tab order and names"></ul>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.controls">Provider Controls</h3>
-                <p class="settings-section-desc">Manage telemetry (background data collection) and dashboard visibility for each provider. Hidden providers remain accessible under the "All" tab.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.controls">{{uiText $.UILocale "settings.section.controls"}}</h3>
+                <p class="settings-section-desc" data-i18n="settings.provider.control">{{uiText $.UILocale "settings.provider.control"}}</p>
                 <div class="settings-fields" id="provider-toggles">
                     <!-- Populated dynamically by JS -->
                 </div>
@@ -317,7 +325,7 @@
         <div class="modal-overlay" id="provider-settings-modal" role="dialog" aria-modal="true" aria-labelledby="provider-settings-title" hidden>
             <div class="modal-content" style="max-width:540px">
                 <header class="modal-header">
-                    <h2 class="modal-title" id="provider-settings-title" data-i18n="settings.section.provider">Provider Settings</h2>
+                    <h2 class="modal-title" id="provider-settings-title" data-i18n="settings.section.provider">{{uiText $.UILocale "settings.section.provider"}}</h2>
                     <button class="modal-close" id="provider-settings-close" aria-label="Close modal">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M18 6L6 18M6 6l12 12"/>
@@ -329,7 +337,7 @@
                 </div>
                 <div id="provider-settings-feedback" class="settings-feedback" style="padding:0 24px 16px" hidden></div>
                 <div class="modal-footer">
-                    <button class="modal-footer-btn modal-footer-btn-secondary" id="provider-settings-cancel" type="button">Cancel</button>
+                    <button class="modal-footer-btn modal-footer-btn-secondary" id="provider-settings-cancel" type="button" data-i18n="copy.19766ed6ccb2f4">{{uiText $.UILocale "copy.19766ed6ccb2f4"}}</button>
                     <button class="modal-footer-btn modal-footer-btn-primary" id="provider-settings-save" type="button">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         Save
@@ -343,16 +351,16 @@
             <div class="settings-section menubar-section" id="menubar-settings-shell" hidden>
                 <div class="menubar-section-heading">
                     <div>
-                        <h3 class="settings-section-title" data-i18n="settings.section.menubar">Menubar Companion</h3>
-                        <p class="settings-section-desc">Control the macOS menubar companion, its default view, thresholds, and provider ordering.</p>
+                        <h3 class="settings-section-title" data-i18n="settings.section.menubar">{{uiText $.UILocale "settings.section.menubar"}}</h3>
+                        <p class="settings-section-desc" data-i18n="copy.59b0604140b330">{{uiText $.UILocale "copy.59b0604140b330"}}</p>
                     </div>
                 </div>
 
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Enable Menubar</div>
-                            <div class="settings-toggle-sublabel">Starts the macOS menubar companion after the local dashboard server is ready.</div>
+                            <div class="settings-toggle-label" data-i18n="copy.d04ae0e8e308b6">{{uiText $.UILocale "copy.d04ae0e8e308b6"}}</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.72957bf28631d2">{{uiText $.UILocale "copy.72957bf28631d2"}}</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="menubar-enabled" checked>
@@ -360,27 +368,27 @@
                         </label>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="menubar-default-view">Default View</label>
+                        <label for="menubar-default-view" data-i18n="copy.f8cf1b71c026a9">{{uiText $.UILocale "copy.f8cf1b71c026a9"}}</label>
                         <select id="menubar-default-view" class="settings-input">
-                            <option value="standard">Standard</option>
-                            <option value="detailed">Detailed</option>
+                            <option value="standard" data-i18n="copy.ef6691545d2c55">{{uiText $.UILocale "copy.ef6691545d2c55"}}</option>
+                            <option value="detailed" data-i18n="copy.6d46fcd50a63e4">{{uiText $.UILocale "copy.6d46fcd50a63e4"}}</option>
                         </select>
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="menubar-refresh">Refresh Interval</label>
+                        <label for="menubar-refresh" data-i18n="copy.dd31f560234943">{{uiText $.UILocale "copy.dd31f560234943"}}</label>
                         <select id="menubar-refresh" class="settings-input">
-                            <option value="30">30 seconds</option>
-                            <option value="60">1 minute</option>
-                            <option value="120">2 minutes</option>
-                            <option value="300">5 minutes</option>
+                            <option value="30" data-i18n="copy.f3d19541f3a5a8">{{uiText $.UILocale "copy.f3d19541f3a5a8"}}</option>
+                            <option value="60" data-i18n="copy.e67b6f61f57906">{{uiText $.UILocale "copy.e67b6f61f57906"}}</option>
+                            <option value="120" data-i18n="copy.ec15347fb434a2">{{uiText $.UILocale "copy.ec15347fb434a2"}}</option>
+                            <option value="300" data-i18n="copy.3170543ce47c2f">{{uiText $.UILocale "copy.3170543ce47c2f"}}</option>
                         </select>
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="menubar-warning">Warning Threshold (%)</label>
+                        <label for="menubar-warning" data-i18n="copy.8c034fdeeaf9f3">{{uiText $.UILocale "copy.8c034fdeeaf9f3"}}</label>
                         <input type="number" id="menubar-warning" class="settings-input" min="0" max="100" value="70">
                     </div>
                     <div class="settings-field settings-field-half settings-field-narrow">
-                        <label for="menubar-critical">Critical Threshold (%)</label>
+                        <label for="menubar-critical" data-i18n="copy.a8b2fce64e9d59">{{uiText $.UILocale "copy.a8b2fce64e9d59"}}</label>
                         <input type="number" id="menubar-critical" class="settings-input" min="0" max="100" value="90">
                     </div>
                 </div>
@@ -389,8 +397,8 @@
             <div class="settings-divider" id="menubar-order-divider" hidden></div>
 
             <div class="settings-section menubar-section" id="menubar-order-shell" hidden>
-                <h3 class="settings-section-title" data-i18n="settings.section.order">Provider Order</h3>
-                <p class="settings-section-desc">Drag providers to choose their order inside the menubar companion. Use Show/Hide to control menubar-only visibility, which is saved in preferences and persists after restart. Codex accounts appear as separate providers when multiple accounts exist.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.order">{{uiText $.UILocale "settings.section.order"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.d4b1e36671f052">{{uiText $.UILocale "copy.d4b1e36671f052"}}</p>
                 <ul class="menubar-order-list" id="menubar-provider-order" aria-label="Menubar provider order"></ul>
             </div>
 
@@ -399,13 +407,13 @@
         <!-- General Panel -->
         <div class="settings-panel" id="panel-general" role="tabpanel" hidden>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.credentials">Credentials</h3>
-                <p class="settings-section-desc">Control how onWatch interacts with coding-harness OAuth tokens on disk (Claude Code, Kimi Code, Codex, etc.).</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.credentials">{{uiText $.UILocale "settings.section.credentials"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.d9d35dbf027475">{{uiText $.UILocale "copy.d9d35dbf027475"}}</p>
                 <div class="settings-fields">
                     <div class="settings-toggle-row">
                         <div class="settings-toggle-info">
-                            <div class="settings-toggle-label">Auto refresh tokens</div>
-                            <div class="settings-toggle-sublabel">When enabled, onWatch may refresh OAuth tokens and write them back to harness credential files. Turn off if your CLI sessions keep expiring while onWatch is running.</div>
+                            <div class="settings-toggle-label" data-i18n="copy.0c90c417800aac">{{uiText $.UILocale "copy.0c90c417800aac"}}</div>
+                            <div class="settings-toggle-sublabel" data-i18n="copy.7fa21a1f3de19c">{{uiText $.UILocale "copy.7fa21a1f3de19c"}}</div>
                         </div>
                         <label class="settings-toggle">
                             <input type="checkbox" id="settings-auto-refresh-tokens" checked>
@@ -416,66 +424,66 @@
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.timezone">Timezone</h3>
+                <h3 class="settings-section-title" data-i18n="settings.section.timezone">{{uiText $.UILocale "settings.section.timezone"}}</h3>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-timezone">Display Timezone</label>
+                        <label for="settings-timezone" data-i18n="copy.a20bedec412db6">{{uiText $.UILocale "copy.a20bedec412db6"}}</label>
                         <select id="settings-timezone" class="settings-input">
-                            <option value="">Browser Default</option>
+                            <option value="" data-i18n="copy.3ecc7f7f8c6c6c">{{uiText $.UILocale "copy.3ecc7f7f8c6c6c"}}</option>
                         </select>
-                        <span class="settings-field-hint" id="settings-timezone-hint">Affects how times are displayed on the dashboard</span>
+                        <span class="settings-field-hint" id="settings-timezone-hint" data-i18n="copy.3aa999c0105a41">{{uiText $.UILocale "copy.3aa999c0105a41"}}</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.display">Quota Display</h3>
-                <p class="settings-section-desc">Choose whether quota cards show how much you've used or how much is left. Per-provider settings (e.g. Codex) override this global default.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.display">{{uiText $.UILocale "settings.section.display"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.fbb3f9cf03f6fc">{{uiText $.UILocale "copy.fbb3f9cf03f6fc"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-display-mode">Display Mode</label>
+                        <label for="settings-display-mode" data-i18n="copy.8ce318babb98d4">{{uiText $.UILocale "copy.8ce318babb98d4"}}</label>
                         <select id="settings-display-mode" class="settings-input">
-                            <option value="usage">Usage (% used)</option>
-                            <option value="available">Available (% remaining)</option>
+                            <option value="usage" data-i18n="copy.805eaab2a2420f">{{uiText $.UILocale "copy.805eaab2a2420f"}}</option>
+                            <option value="available" data-i18n="copy.38638a8b36b5ac">{{uiText $.UILocale "copy.38638a8b36b5ac"}}</option>
                         </select>
-                        <span class="settings-field-hint">Applies to all providers unless overridden in the per-provider settings.</span>
+                        <span class="settings-field-hint" data-i18n="copy.f5ba619309b12a">{{uiText $.UILocale "copy.f5ba619309b12a"}}</span>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.density">Layout Density</h3>
-                <p class="settings-section-desc">Choose how compact the dashboard cards appear.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.density">{{uiText $.UILocale "settings.section.density"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.5d11e3c34785a0">{{uiText $.UILocale "copy.5d11e3c34785a0"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-layout-density">Density</label>
+                        <label for="settings-layout-density" data-i18n="copy.77a283d69258c2">{{uiText $.UILocale "copy.77a283d69258c2"}}</label>
                         <select id="settings-layout-density" class="settings-input">
-                            <option value="compact">Compact</option>
-                            <option value="normal" selected>Default</option>
-                            <option value="wide">Wide</option>
+                            <option value="compact" data-i18n="copy.99452646e34b69">{{uiText $.UILocale "copy.99452646e34b69"}}</option>
+                            <option value="normal" selected data-i18n="copy.21b111cbfe6e8f">{{uiText $.UILocale "copy.21b111cbfe6e8f"}}</option>
+                            <option value="wide" data-i18n="copy.147170e793c6e5">{{uiText $.UILocale "copy.147170e793c6e5"}}</option>
                         </select>
                     </div>
                 </div>
             </div>
             <div class="settings-divider"></div>
             <div class="settings-section">
-                <h3 class="settings-section-title" data-i18n="settings.section.password">Password</h3>
-                <p class="settings-section-desc">Change the dashboard login password.</p>
+                <h3 class="settings-section-title" data-i18n="settings.section.password">{{uiText $.UILocale "settings.section.password"}}</h3>
+                <p class="settings-section-desc" data-i18n="copy.729369a8574235">{{uiText $.UILocale "copy.729369a8574235"}}</p>
                 <div class="settings-fields">
                     <div class="settings-field settings-field-half">
-                        <label for="settings-current-password">Current Password</label>
+                        <label for="settings-current-password" data-i18n="copy.8ac76099cc6666">{{uiText $.UILocale "copy.8ac76099cc6666"}}</label>
                         <input type="password" id="settings-current-password" class="settings-input" autocomplete="current-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="settings-new-password">New Password</label>
+                        <label for="settings-new-password" data-i18n="copy.7c451e0f436d04">{{uiText $.UILocale "copy.7c451e0f436d04"}}</label>
                         <input type="password" id="settings-new-password" class="settings-input" minlength="6" autocomplete="new-password">
                     </div>
                     <div class="settings-field settings-field-half">
-                        <label for="settings-confirm-password">Confirm Password</label>
+                        <label for="settings-confirm-password" data-i18n="copy.c292210c441679">{{uiText $.UILocale "copy.c292210c441679"}}</label>
                         <input type="password" id="settings-confirm-password" class="settings-input" minlength="6" autocomplete="new-password">
                     </div>
                 </div>
-                <button class="settings-save-btn settings-save-btn-secondary" id="password-save-btn" type="button" data-i18n="settings.passwordUpdate">Update Password</button>
+                <button class="settings-save-btn settings-save-btn-secondary" id="password-save-btn" type="button" data-i18n="settings.passwordUpdate">{{uiText $.UILocale "settings.passwordUpdate"}}</button>
                 <div id="settings-password-feedback" class="settings-feedback" hidden></div>
             </div>
         </div>
@@ -485,19 +493,144 @@
             <div id="settings-feedback" class="settings-feedback" hidden></div>
             <button class="settings-save-btn" id="settings-save-btn" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                <span data-i18n="settings.save">Save Settings</span>
+                <span data-i18n="settings.save">{{uiText $.UILocale "settings.save"}}</span>
             </button>
         </div>
+        <details class="pet-studio" id="pet-studio">
+            <summary data-i18n="petStudio.title">{{uiText $.UILocale "petStudio.title"}}</summary>
+            <p data-i18n="petStudio.note">{{uiText $.UILocale "petStudio.note"}}</p>
+            <label><span data-i18n="petStudio.open">{{uiText $.UILocale "petStudio.open"}}</span> <input type="file" accept=".opet"></label>
+            <button type="button" data-pet-toggle disabled data-i18n="petStudio.play">{{uiText $.UILocale "petStudio.play"}}</button>
+            <button type="button" data-pet-reset disabled data-i18n="petStudio.reset">{{uiText $.UILocale "petStudio.reset"}}</button>
+            <p data-pet-status role="status"></p>
+            <canvas width="1" height="1" hidden data-i18n-aria="petStudio.title"></canvas>
+        </details>
+{{if .DesktopUI}}<details class="pet-actors" id="wallet-settings">
+  <summary data-i18n="wallet.title">{{uiText $.UILocale "wallet.title"}}</summary>
+  <section class="settings-section">
+    <h3>DeepSeek Harness</h3>
+    <p id="wallet-dsh-detection" role="status"></p>
+    <label><input id="wallet-dsh-read" type="checkbox"><span data-i18n="wallet.dshRead">{{uiText $.UILocale "wallet.dshRead"}}</span></label>
+    <label for="wallet-dsh-home" data-i18n="wallet.dshHome">{{uiText $.UILocale "wallet.dshHome"}}</label>
+    <input id="wallet-dsh-home" class="settings-input" type="text" maxlength="4096" autocomplete="off">
+    <button type="button" id="wallet-dsh-save" data-i18n="wallet.save">{{uiText $.UILocale "wallet.save"}}</button>
+    <p data-i18n="wallet.dshNote">{{uiText $.UILocale "wallet.dshNote"}}</p>
+  </section>
+  <section class="settings-section">
+    <h3 data-i18n="wallet.minimaxTitle">{{uiText $.UILocale "wallet.minimaxTitle"}}</h3>
+    <p data-i18n="wallet.minimaxNote">{{uiText $.UILocale "wallet.minimaxNote"}}</p>
+    <label for="wallet-minimax-cash" data-i18n="wallet.cash">{{uiText $.UILocale "wallet.cash"}}</label>
+    <input id="wallet-minimax-cash" type="text" inputmode="decimal" maxlength="24" autocomplete="off">
+    <label for="wallet-minimax-currency" data-i18n="wallet.currency">{{uiText $.UILocale "wallet.currency"}}</label>
+    <select id="wallet-minimax-currency"><option value="CNY">CNY</option><option value="USD">USD</option></select>
+    <button type="button" id="wallet-minimax-save" data-i18n="wallet.save">{{uiText $.UILocale "wallet.save"}}</button>
+    <button type="button" id="wallet-minimax-clear" data-i18n="wallet.clear">{{uiText $.UILocale "wallet.clear"}}</button>
+  </section>
+  <p id="wallet-feedback" role="status"></p>
+</details>{{end}}
+<details class="pet-actors" id="pet-actors">
+  <summary data-i18n="petActors.title">{{uiText $.UILocale "petActors.title"}}</summary>
+
+  <button type="button" data-native-desktop-pet hidden data-i18n="wallet.nativePet">{{uiText $.UILocale "wallet.nativePet"}}</button>
+  <a href="https://github.com/YuanYcc/OrbitRun/releases/download/pet-pack-v1.0.0/OrbitRun-Desktop-Pets-HD.zip" data-pet-download data-i18n="wallet.petDownload" rel="noreferrer">{{uiText $.UILocale "wallet.petDownload"}}</a>
+  <p data-i18n="wallet.nativeHelp">{{uiText $.UILocale "wallet.nativeHelp"}}</p>
+  <h3 data-i18n="wallet.inApp">{{uiText $.UILocale "wallet.inApp"}}</h3>
+  <dialog class="pet-original-dialog" data-pet-original-dialog aria-label="{{uiText $.UILocale "petActors.originalPixels"}}"><canvas></canvas><p><button type="button" data-pet-original-play data-i18n="petActors.signature">{{uiText $.UILocale "petActors.signature"}}</button> <button type="button" data-pet-original-close data-i18n="petActors.closeView">{{uiText $.UILocale "petActors.closeView"}}</button></p></dialog>
+  <div class="pet-actor-controls">
+    <label><input type="checkbox" data-pet-sample-rig> <span data-i18n="petActors.sampleOpt">{{uiText $.UILocale "petActors.sampleOpt"}}</span></label>
+    <label><input type="checkbox" data-pet-roam> <span data-i18n="petActors.roam">{{uiText $.UILocale "petActors.roam"}}</span></label>
+    <label><input type="checkbox" data-pet-official-tariff> <span data-i18n="petActors.tariff">{{uiText $.UILocale "petActors.tariff"}}</span></label>
+    <button type="button" data-pet-try-encounter data-i18n="petActors.encounter">{{uiText $.UILocale "petActors.encounter"}}</button>
+    <button type="button" data-pet-exclusive hidden disabled data-i18n="petActors.exclusive">{{uiText $.UILocale "petActors.exclusive"}}</button>
+    <button type="button" data-pet-stop data-i18n="petActors.stop">{{uiText $.UILocale "petActors.stop"}}</button>
+    <span data-pet-progress role="status"></span>
+  </div>
+  <div class="pet-actor-stage" data-pet-track>
+    <svg class="pet-bubble-tails" aria-hidden="true"><path></path><path></path></svg>
+    <button type="button" class="pet-speech" data-pet-speech="0" hidden></button>
+    <button type="button" class="pet-speech" data-pet-speech="1" hidden></button>
+    <div class="pet-actor-slot" data-pet-slot="1">
+      <label><span data-i18n="petActors.first">{{uiText $.UILocale "petActors.first"}}</span> <select></select></label>
+      <label><span data-i18n="petActors.art">{{uiText $.UILocale "petActors.art"}}</span> <input type="file" accept=".opet"></label>
+      <p data-pet-empty data-i18n="petActors.emptyPack">{{uiText $.UILocale "petActors.emptyPack"}}</p><button type="button" data-pet-actual hidden disabled data-i18n="petActors.originalPixels">{{uiText $.UILocale "petActors.originalPixels"}}</button> <button type="button" data-pet-show-signature data-i18n="petActors.signature">{{uiText $.UILocale "petActors.signature"}}</button> <span data-pet-motion-label role="status"></span>
+      <div class="pet-character" data-pet-avatar>
+        <canvas hidden aria-hidden="true"></canvas>
+        <svg class="pet-figure" viewBox="0 0 108 144" aria-hidden="true">
+          <ellipse cx="54" cy="136" rx="36" ry="5" fill="#53638e" opacity=".18"/>
+          <g data-pet-rig>
+            <g data-pet-legs fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M43 93 44 114 35 132"/><path d="M65 93 64 114 73 132"/>
+            </g>
+            <g data-pet-body>
+              <rect x="35" y="62" width="38" height="38" rx="13" fill="currentColor"/>
+              <rect x="44" y="72" width="20" height="16" rx="5" fill="#fff" opacity=".24"/>
+              <path d="M35 70 25 86 29 96" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <g data-pet-arm><path d="M73 71 83 86" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <path data-pet-elbow d="M83 86 86 99" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g>
+              <path d="M54 29 54 17" stroke="currentColor" stroke-width="4"/>
+              <circle cx="54" cy="16" r="5" fill="currentColor"/>
+              <rect x="25" y="28" width="58" height="38" rx="15" fill="currentColor"/>
+              <rect x="32" y="35" width="44" height="24" rx="9" fill="#10243d"/>
+              <path d="M44 45v4m20-4v4" stroke="#e9f8ff" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <button type="button" data-pet-head></button>
+        <span data-pet-identity></span>
+      </div>
+    </div>
+    <div class="pet-actor-slot" data-pet-slot="2">
+      <label><span data-i18n="petActors.second">{{uiText $.UILocale "petActors.second"}}</span> <select></select></label>
+      <label><span data-i18n="petActors.art">{{uiText $.UILocale "petActors.art"}}</span> <input type="file" accept=".opet"></label>
+      <p data-pet-empty data-i18n="petActors.emptyPack">{{uiText $.UILocale "petActors.emptyPack"}}</p><button type="button" data-pet-actual hidden disabled data-i18n="petActors.originalPixels">{{uiText $.UILocale "petActors.originalPixels"}}</button> <button type="button" data-pet-show-signature data-i18n="petActors.signature">{{uiText $.UILocale "petActors.signature"}}</button> <span data-pet-motion-label role="status"></span>
+      <div class="pet-character" data-pet-avatar>
+        <canvas hidden aria-hidden="true"></canvas>
+        <svg class="pet-figure" viewBox="0 0 108 144" aria-hidden="true">
+          <ellipse cx="54" cy="136" rx="36" ry="5" fill="#53638e" opacity=".18"/>
+          <g data-pet-rig>
+            <g data-pet-legs fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M43 93 44 114 35 132"/><path d="M65 93 64 114 73 132"/>
+            </g>
+            <g data-pet-body>
+              <rect x="35" y="62" width="38" height="38" rx="13" fill="currentColor"/>
+              <rect x="44" y="72" width="20" height="16" rx="5" fill="#fff" opacity=".24"/>
+              <path d="M35 70 25 86 29 96" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <g data-pet-arm><path d="M73 71 83 86" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+              <path data-pet-elbow d="M83 86 86 99" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g>
+              <path d="M54 29 54 17" stroke="currentColor" stroke-width="4"/>
+              <circle cx="54" cy="16" r="5" fill="currentColor"/>
+              <rect x="25" y="28" width="58" height="38" rx="15" fill="currentColor"/>
+              <rect x="32" y="35" width="44" height="24" rx="9" fill="#10243d"/>
+              <path d="M44 45v4m20-4v4" stroke="#e9f8ff" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <button type="button" data-pet-head></button>
+        <span data-pet-identity></span>
+      </div>
+    </div>
+  </div>
+  <details>
+    <summary data-i18n="petActors.custom">{{uiText $.UILocale "petActors.custom"}}</summary>
+    <label><span data-i18n="petActors.character">{{uiText $.UILocale "petActors.character"}}</span> <select data-pet-custom-role></select></label>
+    <label><span data-i18n="petActors.lines">{{uiText $.UILocale "petActors.lines"}}</span><textarea rows="4" maxlength="2800" data-pet-custom-lines></textarea></label>
+    <button type="button" data-pet-save-lines data-i18n="petActors.save">{{uiText $.UILocale "petActors.save"}}</button>
+    <span data-pet-custom-saved role="status" hidden data-i18n="petActors.saved">{{uiText $.UILocale "petActors.saved"}}</span>
+  </details>
+  <details class="pet-achievements">
+    <summary data-i18n="petActors.badges">{{uiText $.UILocale "petActors.badges"}}</summary>
+    <ul data-pet-badges aria-live="polite"></ul>
+  </details>
+</details>
+
     </main>
 
     <footer class="app-footer">
         <div class="footer-content">
-            <span class="footer-brand"><a href="https://onwatch.onllm.dev" class="footer-link" target="_blank" rel="noopener">onWatch v{{.Version}}</a></span>
-            <span class="footer-heart">Built with &#10084;&#65039; by <a href="https://onllm.dev" class="footer-link" target="_blank" rel="noopener">onllm.dev</a></span>
+            <span class="footer-brand">OrbitRun v{{.Version}}</span>
+            <span class="footer-heart"><a href="https://github.com/onllm-dev/onwatch" class="footer-link" target="_blank" rel="noopener" data-i18n="orbitrun.footer.thanks">{{uiText $.UILocale "orbitrun.footer.thanks"}}</a></span>
             <div class="footer-links">
-                <a href="https://github.com/onllm-dev/onwatch" class="footer-link" target="_blank" rel="noopener">GitHub</a>
-                <span class="footer-sep">&#183;</span>
-                <a href="https://buymeacoffee.com/prakersh" class="footer-link footer-support" target="_blank" rel="noopener" title="Support onWatch">Support onWatch</a>
+                <a href="https://github.com/YuanYcc/OrbitRun" class="footer-link" target="_blank" rel="noopener" data-i18n="orbitrun.footer.repository">{{uiText $.UILocale "orbitrun.footer.repository"}}</a>
             </div>
         </div>
     </footer>

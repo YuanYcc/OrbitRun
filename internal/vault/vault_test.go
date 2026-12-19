@@ -70,6 +70,7 @@ exit 1
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir)
+	t.Setenv("SOUNDINGLINE_VAULT_BACKEND", "")
 	t.Setenv("SOUNDINGLINE_TEST_KEYRING", filepath.Join(dir, "keyring.txt"))
 	secretToolPath = "secret-tool"
 
@@ -77,6 +78,16 @@ exit 1
 	s, err := Open(vaultDir)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if runtime.GOOS != "linux" {
+		// A Linux utility on PATH must not override the platform backend.
+		if s.Name() != "file-aes-gcm" {
+			t.Fatalf("unexpected platform backend %s", s.Name())
+		}
+		if _, err := os.Stat(filepath.Join(dir, "keyring.txt")); !os.IsNotExist(err) {
+			t.Fatal("unexpected Linux keyring access")
+		}
+		return
 	}
 	if s.Name() != "linux-secret-service" {
 		t.Fatalf("backend %s", s.Name())

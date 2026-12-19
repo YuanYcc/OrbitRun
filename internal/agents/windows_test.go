@@ -28,7 +28,7 @@ func TestWindowFreshnessAndPercentScale(t *testing.T) {
 	} {
 		t.Run(tc.desc, func(t *testing.T) {
 			reading, valid := tc.point.reading(now)
-			if valid != tc.valid || reading.Fresh != tc.fresh || valid && reading.Percent != 100-tc.point.Utilization {
+			if valid != tc.valid || reading.Fresh != tc.fresh || valid && (reading.Percent == nil || *reading.Percent != 100-tc.point.Utilization) {
 				t.Errorf("reading %+v, valid %v", reading, valid)
 			}
 		})

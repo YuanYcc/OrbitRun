@@ -33,7 +33,11 @@ ${CYAN}USAGE:${NC}
 
 ${CYAN}FLAGS:${NC}
     --build,   -b                  Build production binary (macOS includes menubar support)
+    --build-desktop                Package OrbitRun desktop previews (Linux x64 host)
     --test,    -t                  Run Go tests with race detection and coverage
+    --test-local-checkpoint        Run local Git checkpoint and CLI regression tests
+    --test-personal-ai             Run offline Personal AI planning and desktop integration checks
+    --test-quota-predict           Run quota prediction and CLI tests
     --test-frontend                Run the dashboard JS tests (vitest; needs node >= 22.12)
     --smoke,   -s                  Quick validation: vet + build check + short tests
     --generate, -g                 Rebuild internal/web/static/app.js from internal/web/frontend/
@@ -78,6 +82,7 @@ DO_GENERATE=false
 # the bundle. Build, run and smoke fall back to the committed one.
 GENERATE_REQUIRED=false
 DO_BUILD=false
+DO_DESKTOP=false
 DO_TEST=false
 DO_TEST_FRONTEND=false
 DO_SMOKE=false
@@ -98,11 +103,30 @@ for arg in "$@"; do
         --generate|-g)
             DO_GENERATE=true
             GENERATE_REQUIRED=true ;;
+        --build-desktop)
+            DO_DESKTOP=true
+            DO_GENERATE=true
+            GENERATE_REQUIRED=true ;;
         --build|-b)
             DO_BUILD=true
             DO_GENERATE=true ;;
         --test|-t)
             DO_TEST=true ;;
+        --test-local-checkpoint)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/continuation
+            go test -race -count=1 -timeout=4m -run "^TestRelayLocalCheckpoint" ./cmd/onwatch
+            exit 0 ;;
+        --test-personal-ai)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/personalai ./internal/dispatchplan ./internal/dispatchqueue ./internal/dispatchapp
+            go test -race -count=1 -timeout=4m -run "^(TestPersonalAI|TestPersonalAway|TestNativeDispatchDesktopEntry)" ./internal/web
+            exit 0 ;;
+        --test-quota-predict)
+            cd "$SCRIPT_DIR"
+            go test -race -count=1 -timeout=4m ./internal/quotapredict
+            go test -race -count=1 -timeout=4m -run "^TestSoundingPredict" ./cmd/onwatch
+            exit 0 ;;
         --test-frontend)
             DO_TEST_FRONTEND=true ;;
         --smoke|-s)
@@ -493,6 +517,9 @@ else
     $DO_CLEAN   && do_clean
     $DO_GENERATE && do_generate
     $DO_BUILD   && do_build
+    if $DO_DESKTOP; then
+        ORBITRUN_TEST_VERSION="${ORBITRUN_TEST_VERSION:-1.5.0-dev}" bash "$SCRIPT_DIR/scripts/release/build-desktop-preview.sh" "${ORBITRUN_OUTPUT:-$SCRIPT_DIR/dist}"
+    fi
     $DO_TEST    && do_test
     $DO_TEST_FRONTEND && do_js_test
     $DO_SMOKE   && do_smoke

@@ -4,6 +4,12 @@
 
 ## English
 
+### Unreleased
+
+- Select favorite tools and manage platforms across the Agent list and usage tabs. Restore previous visibility and polling preferences from the recycle bin.
+- Pair a local EMIMAP desktop client by mutual consent. Share quota summaries and optionally register manual reservations.
+- Preserve separate five-hour and weekly observation times in the summary API and serialize concurrent reservations.
+
 ### v1.4.2 Preview 2 — Public preview
 
 [Release and checksums](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2) · [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz)
@@ -58,6 +64,12 @@
 ---
 
 ## 简体中文
+
+### 尚未发布
+
+- 在智能体页选择常用工具，管理置顶、最小化、隐藏和采集状态。回收站保留设置与历史。
+- 桌面端可与 EMIMAP 免注册配对。双方同意后共享额度摘要，可选手动预约。
+- 摘要接口分别返回五小时和每周额度的读取时间，并处理并发预约。
 
 ### v1.4.2 Preview 2 公开预览版
 

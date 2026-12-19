@@ -1,0 +1,19 @@
+{{define "emimap-link"}}
+<link rel="stylesheet" href="{{.BasePath}}/static/emimap-link.css?v={{assetVersion "emimap-link.css"}}">
+<div id="emimap-link" data-url="{{.BasePath}}/api/v1/ui-emimap" data-available="{{.EMIMAP.Available}}" data-queue="{{.Experimental}}">
+    <div id="emimap-label">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.8M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.8"/></svg>
+        <strong>EMIMAP</strong>
+        <span id="emimap-title">{{.EMIMAP.Text.Title}}</span>
+    </div>
+    <p id="emimap-scope">{{if .Experimental}}{{.EMIMAP.Text.Summary}}{{else}}{{.EMIMAP.Text.ReadOnly}}{{end}}</p>
+    <button type="button" id="emimap-toggle" role="switch" aria-labelledby="emimap-label" aria-describedby="emimap-scope emimap-feedback" aria-checked="{{.EMIMAP.Enabled}}" disabled>
+        <span>{{if .EMIMAP.Enabled}}{{.EMIMAP.Text.On}}{{else}}{{.EMIMAP.Text.Off}}{{end}}</span>
+        <i aria-hidden="true"></i>
+    </button>
+    <p role="status" id="emimap-feedback">{{if not .EMIMAP.Available}}{{.EMIMAP.Text.Unavailable}}{{end}}</p>
+    <button type="button" id="emimap-retry" hidden>{{.EMIMAP.Text.Retry}}</button>
+</div>
+<script type="application/json" id="emimap-labels">{{.EMIMAP.Catalog}}</script>
+<script src="{{.BasePath}}/static/emimap-link.js?v={{assetVersion "emimap-link.js"}}" defer></script>
+{{end}}

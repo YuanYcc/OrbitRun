@@ -65,8 +65,9 @@ class TestAuth:
         login.login(USERNAME, PASSWORD)
         page.wait_for_url(f"{BASE_URL}/", timeout=10000)
 
-        # Now logout
-        page.goto(f"{BASE_URL}/logout")
+        # Exercise the real control only once the dashboard is ready.
+        # A second goto can race the final post-login navigation on Windows.
+        page.locator("#logout-btn").click()
         page.wait_for_url(re.compile(r"/login"), timeout=10000)
         expect(page.locator(".login-card")).to_be_visible()
 

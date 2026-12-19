@@ -140,6 +140,17 @@ func (c *MoonshotClient) FetchBalance(ctx context.Context) (*MoonshotBalanceResp
 		return nil, fmt.Errorf("%w: %v", ErrMoonshotInvalidResponse, err)
 	}
 
+	// Only assign currency for an official endpoint, never for an arbitrary
+	// proxy or a redirect. Regional credentials and balances are independent.
+	if resp.Request != nil && resp.Request.URL.String() == url {
+		switch c.baseURL {
+		case "https://api.moonshot.cn":
+			balanceResp.WalletCurrency = "CNY"
+		case "https://api.moonshot.ai":
+			balanceResp.WalletCurrency = "USD"
+		}
+	}
+
 	// Log usage info
 	c.logger.Debug("Moonshot balance fetched successfully",
 		"available_balance", balanceResp.Data.AvailableBalance,

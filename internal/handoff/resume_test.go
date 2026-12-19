@@ -1,6 +1,7 @@
 package handoff
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +20,9 @@ func git(t *testing.T, repo string, args ...string) {
 
 func cleanRepo(t *testing.T) string {
 	t.Helper()
+	if _, err := exec.LookPath("git"); errors.Is(err, exec.ErrNotFound) {
+		t.Skip("worktree integration requires Git")
+	}
 	repo := t.TempDir()
 	git(t, repo, "init")
 	git(t, repo, "config", "user.email", "test@example.com")
@@ -80,5 +84,24 @@ func TestImportUsesAWorktreeAndReportsConflicts(t *testing.T) {
 	loaded, err := Resume(filepath.Join(cp.Worktree, ".soundingline-checkpoint.json"))
 	if err != nil || loaded.Worktree != cp.Worktree {
 		t.Fatalf("%+v err %v", loaded, err)
+	}
+}
+
+func TestImportWithoutGitLeavesDestinationUntouched(t *testing.T) {
+	repo := t.TempDir()
+	pkg := filepath.Join(t.TempDir(), "pkg")
+	note := filepath.Join(t.TempDir(), "note.txt")
+	if err := os.WriteFile(note, []byte("context"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Export(Request{Task: "continue", OutputDir: pkg, Files: []string{note}}); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if _, err := Import(pkg, repo); !errors.Is(err, exec.ErrNotFound) {
+		t.Fatalf("expected a missing Git executable, got %v", err)
+	}
+	if contents, err := os.ReadDir(repo); err != nil || len(contents) != 0 {
+		t.Fatalf("destination changed without Git: %v (%v)", contents, err)
 	}
 }

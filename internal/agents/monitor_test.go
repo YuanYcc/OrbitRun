@@ -5,6 +5,7 @@ package agents
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -17,13 +18,10 @@ func TestSupportedAgentsUseRealProviders(t *testing.T) {
 		}
 		ids[spec.ID] = true
 	}
-	for _, id := range []string{"claude-code", "codex", "antigravity", "gemini", "kimi", "copilot", "grok", "minimax", "cursor"} {
+	for _, id := range []string{"claude-code", "codex", "antigravity", "gemini", "kimi", "copilot", "grok", "minimax", "cursor", deepSeekHarnessID} {
 		if !ids[id] {
 			t.Fatalf("missing %s", id)
 		}
-	}
-	if ids["deepseek-harness"] {
-		t.Fatal("planned harness must stay off the monitor")
 	}
 }
 
@@ -95,3 +93,41 @@ func (emptyReader) Window(string) (Window, error) { return Window{}, nil }
 type mapReader map[string]Window
 
 func (m mapReader) Window(provider string) (Window, error) { return m[provider], nil }
+
+func TestRemainingPercentDoesNotGuessFromMagnitude(t *testing.T) {
+	for _, tc := range []struct{ used, remaining float64 }{{0, 100}, {0.8, 99.2}, {1, 99}, {1.5, 98.5}, {100, 0}, {103, 0}} {
+		got, ok := remainingPercent(tc.used)
+		if !ok || got != tc.remaining {
+			t.Fatalf("used %g: got %g (%t), want %g", tc.used, got, ok, tc.remaining)
+		}
+	}
+}
+
+func TestMonitorDoesNotPredictFromStaleOrMixedWindows(t *testing.T) {
+	now := time.Now().UTC()
+	reset := now.Add(time.Hour)
+	cost := 5.0
+	for _, tc := range []struct {
+		name     string
+		age      time.Duration
+		oldReset time.Time
+		want     string
+	}{
+		{"stale", 16 * time.Minute, reset, "not within"},
+		{"mixed reset", time.Minute, now.Add(-time.Hour), "fewer than 4"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			latest := Point{At: now.Add(-tc.age), Utilization: 1, ResetKnown: true, ResetsAt: reset}
+			points := []Point{
+				{At: now.Add(-4 * time.Hour), Utilization: 0.25, ResetKnown: true, ResetsAt: tc.oldReset},
+				{At: now.Add(-3 * time.Hour), Utilization: 0.5, ResetKnown: true, ResetsAt: tc.oldReset},
+				{At: now.Add(-2 * time.Hour), Utilization: 0.75, ResetKnown: true, ResetsAt: tc.oldReset},
+				latest,
+			}
+			got, reason := verdict(points, &cost, now, latest)
+			if got != "unknown" || !strings.Contains(reason, tc.want) {
+				t.Fatalf("got %s: %s", got, reason)
+			}
+		})
+	}
+}

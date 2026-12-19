@@ -1,5 +1,6 @@
 # OrbitRun documentation
 
+- [Platform management, recovery and EMIMAP desktop pairing / 平台管理](platforms.md)
 - [Supported agents and quota data](agents.md) · [Local quota and reservation API](emimap.md)
 - [Build and development](DEVELOPMENT.md) · [Android companion build](../android/BUILD.md)
 - [Experimental features](EXPERIMENTAL.md) · [Languages](i18n.md)

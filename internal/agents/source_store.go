@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/store"
 )
@@ -113,7 +114,7 @@ func (r StoreReader) antigravity() (Window, error) {
 		p.ResetsAt = *m.ResetTime
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: m.ModelID, Points: []Point{p}}, nil
 }
 
 func (r StoreReader) cursor() (Window, error) {
@@ -131,5 +132,17 @@ func (r StoreReader) cursor() (Window, error) {
 		p.ResetsAt = *q.ResetsAt
 		p.ResetKnown = true
 	}
-	return Window{Points: []Point{p}}, nil
+	return Window{Name: q.Name, Points: []Point{p}}, nil
+}
+
+// Windows are independently sampled on the *same* account. Never return
+// another account's weekly allowance or invent a window from the chosen one.
+func (r StoreReader) NamedWindows(provider string, primary Window, now time.Time) map[string]Reading {
+	out := map[string]Reading{}
+	for name, p := range primary.Named {
+		if reading, ok := p.reading(now); ok {
+			out[name] = reading
+		}
+	}
+	return out
 }

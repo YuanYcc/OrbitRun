@@ -1,0 +1,5 @@
+{"type":"session","version":4,"id":"test-session-do-not-export"}
+{"type":"user/message","surfaceOp":"append","data":{"source":{"kind":"user"},"content":[{"type":"text","text":"This is an unselected model's turn."}]}}
+{"type":"assistant/message","surfaceOp":"append","data":{"message":{"source":{"provider":"Other","model":"skip-1"},"content":[{"type":"text","text":"OTHER-FIXTURE-TURN"}]}}}
+{"type":"user/message","surfaceOp":"append","data":{"source":{"kind":"user"},"content":[{"type":"text","text":"Prepare the offline desktop acceptance fixture."}]}}
+{"type":"assistant/message","surfaceOp":"append","data":{"message":{"source":{"provider":"Codex","model":"codex-fixture-1"},"content":[{"type":"text","text":"Ready for manual review. Remove LOCAL-ONLY-MARKER before sharing."}]}}}

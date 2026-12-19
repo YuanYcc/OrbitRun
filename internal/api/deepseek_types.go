@@ -16,8 +16,9 @@ type DeepSeekBalanceInfo struct {
 
 // DeepSeekBalanceResponse is the top-level response from GET /user/balance.
 type DeepSeekBalanceResponse struct {
-	IsAvailable  bool                  `json:"is_available"`
-	BalanceInfos []DeepSeekBalanceInfo `json:"balance_infos"`
+	OfficialWallet bool                  `json:"-"`
+	IsAvailable    bool                  `json:"is_available"`
+	BalanceInfos   []DeepSeekBalanceInfo `json:"balance_infos"`
 }
 
 // DeepSeekSnapshot is the storage representation (flat, for SQLite).

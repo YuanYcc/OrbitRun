@@ -6,13 +6,15 @@
 
 OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https://github.com/onllm-dev/onwatch) 提供项目基础。
 
-## main 最新改动
+## [v1.5.0 预览版](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
 
-在智能体页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复后原设置与历史仍在。桌面版还可与 [EMIMAP 本机配对](docs/emimap.md)，免注册查看额度。下列已发布的安装包早于这次更新。
+在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复后原设置与历史仍在。在同一台电脑上安装 [EMIMAP 0.5.1](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1)，双方授权后即可[免注册查看额度](docs/emimap.md)。
 
 ## 下载与启动
 
-在 [GitHub Releases](https://github.com/YuanYcc/OrbitRun/releases) 区分正式版和桌面测试版。**v1.0.0** 是 OrbitRun 开始独立编号后的首个发行版，在 GitHub 上标为预发行版，不替换正式分支。同一个 Release 按 **Windows** 和 **Linux** 分开列下载。请选择符合系统和架构的应用压缩包，GitHub 自动生成的 “Source code” 是源码，不是安装包。
+**[Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Linux-x64.tar.gz)** · [源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [稳定版 v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
+
+文件名和应用内版本显示 `v1.5.0-dev`。先完整解压，再按系统启动。
 
 | 平台 | 启动方式 |
 | --- | --- |

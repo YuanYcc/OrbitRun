@@ -4,7 +4,7 @@
 
 ## English
 
-### Unreleased
+### [v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
 
 - Select favorite tools and manage platforms across the Agent list and usage tabs. Restore previous visibility and polling preferences from the recycle bin.
 - Pair a local EMIMAP desktop client by mutual consent. Share quota summaries and optionally register manual reservations.
@@ -65,7 +65,7 @@
 
 ## 简体中文
 
-### 尚未发布
+### [v1.5.0 公开预览版 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
 
 - 在智能体页选择常用工具，管理置顶、最小化、隐藏和采集状态。回收站保留设置与历史。
 - 桌面端可与 EMIMAP 免注册配对。双方同意后共享额度摘要，可选手动预约。

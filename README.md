@@ -4,34 +4,38 @@
 
 <p align="center"><strong>An open-source multi-agent management and orchestration platform for developers.</strong><br>面向开发者的开源多 Agent 综合管理与调度平台。</p>
 
-**On main** · [Choose just the agents you use](docs/platforms.md), pin or minimize them, pause polling and restore removed platforms. Desktop builds also offer [optional local EMIMAP pairing](docs/emimap.md).
+**[v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)** · [Choose your agents](docs/platforms.md), minimize rows, pause polling or restore a tool from the recycle bin. [Pair with EMIMAP](docs/emimap.md) to see quotas on the same computer without an account.
 
-**开发版** · [选择常用平台](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复时保留配置与历史。桌面版支持 [EMIMAP 免注册配对](docs/emimap.md)。下列已发布的安装包早于这次更新。
+在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏或暂停采集。移入回收站后仍保留设置与历史。安装 [EMIMAP 0.5.1](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1) 后可免注册[本机配对](docs/emimap.md)。
 
 | Release / 版本 | Windows x64 | Linux x64 |
 | :-- | :-- | :-- |
-| **[v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)** · latest preview / 最新预览 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.4.2-preview.2/OrbitRun-v1.4.2-preview.2-Linux-x64.tar.gz) |
+| **[v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)** · 最新预览 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Linux-x64.tar.gz) |
 | **[v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)** · stable / 稳定版 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) |
+
+[Preview source / 预览版源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)
+
+This preview reports `v1.5.0-dev`. 预览版文件名和应用内版本显示 `v1.5.0-dev`。
 
 [Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
-<p align="center"><a href="docs/media/orbitrun-preview2-linux.webp"><img src="docs/media/orbitrun-preview2-linux.webp" alt="OrbitRun Preview 2 Agents workspace showing separate five-hour and weekly quota windows" width="1000"></a><br><sub>Actual Preview 2 dashboard from the published Linux package, without provider accounts connected. / 最新预览版 Linux 发行包实拍，未接入第三方账号。</sub></p>
+[![Choose the agents that appear on your dashboard / 选择常用的编程工具](docs/media/platform-center.webp)](docs/platforms.md)
 
 ## What OrbitRun does
 
 OrbitRun brings quota management, task scheduling, and context handoff together for coding agents such as Codex, Claude Code, and Antigravity. **It does not provide AI models or subscriptions.** Connect the third-party tools and accounts you already use.
 
-- **Monitor usage and quotas.** Compare reported limits, usage and reset times. In Preview 2, each available quota window shows its own observation time; missing data stays unknown.
-- **Plan and hand off work.** Organize local task drafts, review a brief and pass it to another agent manually. Preview 2 also offers read-only receipt checks.
-- **Experiment with planning and forecasting in Preview 2.** Get routing suggestions and task-usage estimates from available history. Estimates are not official balances. Away Mode exposes bounded authorization and an audit view; the published client does **not** dispatch real agents unattended.
+- **Monitor usage and quotas.** Compare reported limits, usage and reset times. Each available quota window shows its own observation time; missing data stays unknown.
+- **Plan and hand off work.** Organize local task drafts, review a brief and pass it to another agent manually. OrbitRun also offers read-only receipt checks.
+- **Experiment with planning and forecasting in the preview.** Get routing suggestions and task-usage estimates from available history. Estimates are not official balances. Away Mode exposes bounded authorization and an audit view; the published client does **not** dispatch real agents unattended.
 
 ## 简体中文
 
 OrbitRun 把 Codex、Claude Code、Antigravity 等编程 Agent 的额度管理、任务调度和上下文交接集中在一个工作台。**OrbitRun 不提供模型服务或订阅**，请自行接入已有的第三方工具和账户。
 
-- **统一额度管理**：对比用量、可用额度和重置时间。Preview 2 分别标注各额度周期的读数时间，拿不到数据就显示未知。
-- **任务调度与上下文交接**：整理本地任务草稿、确认交接内容后手动交给另一 Agent。Preview 2 支持只读核对回执。
-- **个人 AI 规划、额度预测与实验性暂离模式（Preview 2）**：给出调度建议，并从可用历史数据估计任务用量；预测不等于官方余额。暂离模式提供有界授权与审计界面，当前公开包**不支持无人值守派发真实 Agent**。
+- **统一额度管理**：对比用量、可用额度和重置时间。分别标注各额度周期的读数时间，拿不到数据就显示未知。
+- **任务调度与上下文交接**：整理本地任务草稿、确认交接内容后手动交给另一 Agent。支持只读核对回执。
+- **个人 AI 规划、额度预测与实验性暂离模式（预览版）**：给出调度建议，并从可用历史数据估计任务用量；预测不等于官方余额。暂离模式提供有界授权与审计界面，当前公开包**不支持无人值守派发真实 Agent**。
 
 ## Getting started / 开始使用
 
@@ -52,11 +56,10 @@ Share bugs, feature requests and your experience on [Discord](https://discord.gg
 Use the Go version in [go.mod](go.mod). 使用 `go.mod` 指定的 Go 版本；兼容命令和配置名称不变。
 
 ```sh
-go build -o orbitrun ./cmd/onwatch
-./orbitrun --help
+./app.sh --build-desktop
 ```
 
-For desktop builds, use the matching release source and its [release packaging script](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.4.2-preview.2/scripts/release/build-desktop-preview.sh) where available. The inherited installer may still fetch upstream onWatch; use the GitHub downloads above for OrbitRun. 桌面版请使用发行页的同版本源码；上游安装脚本可能下载 onWatch，请优先使用上面的 OrbitRun 安装包。
+Run on x86-64 Linux with a C compiler, zip and unzip. The [desktop packaging script](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.5.0-preview.1/scripts/release/build-desktop-preview.sh) writes both archives to `dist/`. 在 Linux x64 上构建，Windows 和 Linux 压缩包都在 `dist/` 目录。
 
 ## License and credits / 许可证与致谢
 

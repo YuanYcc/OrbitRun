@@ -32,7 +32,7 @@
 
 In **Agents**, choose your tools or use each row’s menu to pin, minimize, hide, pause polling or move a platform to the recycle bin. Restoring it preserves previous settings and history. Preferences apply to the current database. Desktop users can separately enable [local EMIMAP access](emimap.md).
 
-From a clean checkout on x86-64 Linux with Go 1.26.11, a C compiler, zip and unzip, run `./app.sh --build-desktop`. The two desktop archives and checksums are under `dist/`. The published Preview 2 packages predate these features.
+From a clean checkout on x86-64 Linux with Go 1.26.11, a C compiler, zip and unzip, run `./app.sh --build-desktop`. The two desktop archives and checksums are under `dist/`. Get [v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1) for these features.
 
 For isolated browser verification, start a **disposable** empty instance with the login name `runner`, install Playwright with Chromium outside the app, and pass the password via standard input. The following test changes platform settings and checks reloads and narrow screens.
 

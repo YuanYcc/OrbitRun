@@ -105,11 +105,6 @@ class TestPassword:
         dash = DashboardPage(dashboard_page)
         dash.open_password_modal()
         dash.change_password(PASSWORD, "newpass123", "differentpass456")
-        dashboard_page.wait_for_timeout(2000)
-
-        # Either client-side validation or server-side error should appear
-        error = dash.get_password_error()
-        has_error = error != ""
-        # Also check if the browser's built-in validation is preventing submission
-        # (HTML5 validation may block the submit)
-        assert has_error or dashboard_page.is_visible("#settings-password-feedback") or True
+        feedback = dashboard_page.locator("#settings-password-feedback")
+        expect(feedback).to_be_visible()
+        expect(feedback).to_contain_text("do not match")

@@ -1,4 +1,4 @@
-"""Page object for the onWatch dashboard page."""
+"""Page object for the OrbitRun dashboard page."""
 from playwright.sync_api import Page
 
 
@@ -15,6 +15,15 @@ class DashboardPage:
         """Navigate to the dashboard."""
         self.page.goto(f"{BASE_URL}/")
         self.page.wait_for_selector(".app-header", timeout=10000)
+
+    def open_quota(self) -> None:
+        """Follow the workspace navigation from the default Agents view."""
+        self.page.locator('#agent-monitor').wait_for(state="visible")
+        toggle = self.page.locator(".workspace-toggle")
+        if toggle.is_visible():
+            toggle.click()
+        self.page.locator('[data-orbit-page="quota"]').click()
+        self.page.locator('[data-orbit-panel="quota"]').wait_for(state="visible")
 
     def select_provider(self, name: str) -> None:
         """Open a provider by name: the All link, or an option in the switcher."""
@@ -148,11 +157,11 @@ class DashboardPage:
 
     def has_settings_link(self) -> bool:
         """Check if the settings link/button is present."""
-        return self.page.is_visible("#settings-btn")
+        return self.page.is_visible(".workspace-settings-link")
 
     def navigate_to_settings_password(self) -> None:
         """Navigate to the settings page and open the General tab for password."""
-        self.page.click("#settings-btn")
+        self.page.click(".workspace-settings-link")
         self.page.wait_for_selector(".settings-page[data-ready]", timeout=15000)
         self.page.click('.settings-tab[data-tab="general"]')
         self.page.wait_for_selector("#panel-general:not([hidden])", timeout=5000)
@@ -163,7 +172,8 @@ class DashboardPage:
 
     def close_password_modal(self) -> None:
         """Navigate back to dashboard (replaces old modal close)."""
-        self.page.click(".settings-back")
+        self.page.click('.workspace-nav a[href$="/#agents"]')
+        self.page.locator("#agent-monitor").wait_for(state="visible")
         self.page.wait_for_selector(".app-header", timeout=5000)
 
     def change_password(self, current: str, new: str, confirm: str) -> None:

@@ -88,3 +88,19 @@ func setHomeEnv(setenv func(k, v string) error, home string) error {
 	}
 	return nil
 }
+
+// CanonicalTempDir creates a disposable directory with a real, absolute path.
+// Fixtures for verified tools and state roots must not use a symlinked temp
+// prefix such as /var on macOS, or a Windows short name.
+func CanonicalTempDir(t testing.TB) string {
+	t.Helper()
+	dir, err := filepath.Abs(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir, err = filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}

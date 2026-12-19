@@ -12,6 +12,7 @@ import (
 	dp "github.com/onllm-dev/onwatch/v2/internal/dispatchplan"
 	q "github.com/onllm-dev/onwatch/v2/internal/dispatchqueue"
 	st "github.com/onllm-dev/onwatch/v2/internal/dispatchstate"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,7 +65,7 @@ func TestP1AuthorToIndependentReviewUsesRealTaskReceiptSameAccountLedger(t *test
 	if e != nil {
 		t.Fatal(e)
 	}
-	prog := filepath.Join(t.TempDir(), "claude")
+	prog := filepath.Join(testhome.CanonicalTempDir(t), "claude")
 	script := "#!" + py + `
 import sys,json,os
 m=json.loads(sys.stdin.read());s='f572a901-caf0-4321-8333-62ab6ea911b2';model=os.environ['MODEL']

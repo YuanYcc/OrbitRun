@@ -15,6 +15,7 @@ import (
 
 	"github.com/onllm-dev/onwatch/v2/internal/continuation"
 	"github.com/onllm-dev/onwatch/v2/internal/handoff"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 )
 
 func TestRelayCLIShortcutsDoNotTouchState(t *testing.T) {
@@ -236,7 +237,7 @@ func TestRelayCLIEnforcesStoredModeBeforeOpeningAnyBroker(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("separate target ACL acceptance is required")
 	}
-	dir := t.TempDir()
+	dir := testhome.CanonicalTempDir(t)
 	if e := os.Chmod(dir, 0700); e != nil {
 		t.Fatal(e)
 	}

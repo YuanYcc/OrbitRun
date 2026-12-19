@@ -99,7 +99,9 @@ jobs:
 
       - name: Test
         shell: bash
-        run: go test ${{ matrix.race }} -timeout 15m -coverprofile=coverage.out -covermode=atomic -count=1 ./...
+        # The web suite exceeded 15m on a cold Linux runner with both race
+        # detection and atomic coverage. Keep both checks and the 30m job cap.
+        run: go test ${{ matrix.race }} -timeout 22m -coverprofile=coverage.out -covermode=atomic -count=1 ./...
 
       - name: Upload coverage to Codecov
         if: runner.os == 'Linux'
@@ -192,6 +194,9 @@ jobs:
       - name: Test
         working-directory: internal/web/frontend
         run: npm test
+
+      - name: Test OrbitRun desktop and workspace scripts
+        run: node --test tests/js/*.test.cjs
 
   # Build every release artifact exactly as release.yml does, so a PR cannot
   # break the release pipeline.
@@ -376,6 +381,15 @@ jobs:
 
       - name: Build
         run: nix build .#onwatch --print-build-logs
+
+      - name: Run Nix-built relay tests with host directory ownership
+        run: |
+          nix build .#relay-tests --out-link result-relay --print-build-logs
+          tests="$PWD/result-relay/bin/onwatch.test"
+          cd cmd/onwatch
+          export TMPDIR="$(mktemp -d /tmp/orbitrun-relay.XXXXXXXX)"
+          trap 'rmdir "$TMPDIR"' EXIT
+          "$tests" -test.v -test.timeout=4m -test.run='^TestRelay'
 
   ci-ok:
     name: CI OK

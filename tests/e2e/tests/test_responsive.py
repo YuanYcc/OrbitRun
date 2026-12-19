@@ -5,6 +5,8 @@
 import pytest
 from playwright.sync_api import Page, expect
 
+from page_objects.dashboard_page import DashboardPage
+
 BASE_URL = "http://localhost:19211"
 USERNAME = "admin"
 PASSWORD = "testpass123"
@@ -17,6 +19,7 @@ def _login(page: Page) -> None:
     page.fill("#password", PASSWORD)
     page.click("button.login-button")
     page.wait_for_url(f"{BASE_URL}/", timeout=10000)
+    DashboardPage(page).open_quota()
 
 
 class TestResponsive:

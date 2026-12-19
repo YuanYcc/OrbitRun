@@ -19,6 +19,7 @@ import (
 	plan "github.com/onllm-dev/onwatch/v2/internal/dispatchplan"
 	q "github.com/onllm-dev/onwatch/v2/internal/dispatchqueue"
 	st "github.com/onllm-dev/onwatch/v2/internal/dispatchstate"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 	_ "modernc.org/sqlite"
 )
 
@@ -64,7 +65,7 @@ func appFixture(t *testing.T) appFx {
 	if runtime.GOOS == "windows" {
 		t.Skip("Linux shell fixture, not a Windows runtime test")
 	}
-	dir := t.TempDir()
+	dir := testhome.CanonicalTempDir(t)
 	root := filepath.Join(dir, "checkout")
 	git, e := exec.LookPath("git")
 	if e != nil {

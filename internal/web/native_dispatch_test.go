@@ -11,6 +11,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchapp"
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchplan"
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchstate"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 	"io"
 	"log/slog"
 	"net"
@@ -76,7 +77,7 @@ func TestNativeDispatchDesktopEntry(t *testing.T) {
 		t.Fatal(e)
 	}
 	// Test-only native substitutes use stdlib and isolated locations. No real CLI, account or network.
-	fx := &workbenchFixtures{path: t.TempDir(), workspace: t.TempDir(), home: t.TempDir()}
+	fx := &workbenchFixtures{path: testhome.CanonicalTempDir(t), workspace: testhome.CanonicalTempDir(t), home: testhome.CanonicalTempDir(t)}
 	child := "#!" + py + `
 import sys,os,json
 f=open(os.environ['COUNT'],'a');f.write(os.path.basename(sys.argv[0])+'\n');f.close()

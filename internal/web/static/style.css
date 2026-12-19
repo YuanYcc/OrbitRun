@@ -2323,7 +2323,8 @@ html[data-perf="low"] .app-header {
   background: var(--surface-overlay);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  z-index: 100;
+  /* Block the workspace rail (110) and mobile drawer (302) while open. */
+  z-index: 400;
   display: flex;
   align-items: center;
   justify-content: center;

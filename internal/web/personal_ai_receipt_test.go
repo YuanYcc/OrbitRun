@@ -10,6 +10,7 @@ import (
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchqueue"
 	"github.com/onllm-dev/onwatch/v2/internal/dispatchstate"
 	"github.com/onllm-dev/onwatch/v2/internal/personalai"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,7 +34,7 @@ func TestPersonalAIRegisteredNativeVerification(t *testing.T) {
 		t.Skip("POSIX-only local adapter fixture")
 	}
 	ctx := context.Background()
-	dir := t.TempDir()
+	dir := testhome.CanonicalTempDir(t)
 	repo := filepath.Join(dir, "project")
 	git, e := exec.LookPath("git")
 	if e != nil {

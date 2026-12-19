@@ -262,9 +262,10 @@ def authenticated_page(page):
 
 @pytest.fixture
 def dashboard_page(authenticated_page):
-    """Return an authenticated page on the dashboard."""
-    # Already on dashboard after login
-    authenticated_page.wait_for_selector(".app-header", timeout=10000)
+    """Open the quota dashboard through the same navigation users see."""
+    from page_objects.dashboard_page import DashboardPage
+
+    DashboardPage(authenticated_page).open_quota()
     return authenticated_page
 
 

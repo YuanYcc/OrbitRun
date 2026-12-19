@@ -320,7 +320,6 @@ do_test() {
     info "Running Go tests with race detection and coverage..."
     cd "$SCRIPT_DIR"
     # Default Go timeout (10m) is too short for ./internal/web under -race.
-    # CI uses 15m; local/full-module runs need a little more headroom.
     go test -race -cover -count=1 -timeout 20m ./...
     success "All Go tests passed."
     info "Dashboard JS tests are opt-in: run ./app.sh --test-frontend (needs node >= 22.12)."

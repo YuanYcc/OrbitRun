@@ -14,6 +14,7 @@ import (
 	n "github.com/onllm-dev/onwatch/v2/internal/dispatchnotify"
 	dp "github.com/onllm-dev/onwatch/v2/internal/dispatchplan"
 	q "github.com/onllm-dev/onwatch/v2/internal/dispatchqueue"
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 	"io"
 	"log/slog"
 	"net"
@@ -166,7 +167,7 @@ func testReviewWorkbench(t *testing.T, notice, allAgree bool) {
 	post(map[string]any{"Action": "preview"}, "https://foreign.invalid", 400)
 	post(map[string]any{"Action": "confirm", "Host": "malicious-bin", "Reviewed": true}, urlBase, 400)
 	post(map[string]any{"Action": "confirm", "Report": map[string]bool{"approve": true}}, urlBase, 400)
-	fx := &workbenchFixtures{path: t.TempDir(), workspace: t.TempDir(), home: t.TempDir()}
+	fx := &workbenchFixtures{path: testhome.CanonicalTempDir(t), workspace: testhome.CanonicalTempDir(t), home: testhome.CanonicalTempDir(t)}
 	git, e := exec.LookPath("git")
 	if e != nil {
 		t.Fatal(e)

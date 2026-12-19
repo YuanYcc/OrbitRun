@@ -16,6 +16,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/onllm-dev/onwatch/v2/internal/testutil/testhome"
 )
 
 const sess = "0199a213-81c0-7800-8aa1-bbab2a035a53"
@@ -65,14 +67,8 @@ func TestMain(m *testing.M) {
 }
 func fixture(t *testing.T, p Platform) (Binding, Request, Grant, time.Time) {
 	t.Helper()
-	bin, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	wd, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
+	bin := testhome.CanonicalTempDir(t)
+	wd := testhome.CanonicalTempDir(t)
 	name, model := "codex", "gpt-fixture-1"
 	if p == Claude {
 		name, model = "claude", "claude-fixture-1"

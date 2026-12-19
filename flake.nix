@@ -23,22 +23,12 @@
             };
           });
         buildGo = pkgs.buildGoModule.override { go = goToolchain; };
-        onwatch = buildGo {
+        onwatchArgs = {
           pname = "onwatch";
           inherit version;
           src = ./.;
           subPackages = [ "cmd/onwatch" ];
           nativeCheckInputs = [ pkgs.gitMinimal pkgs.python3 ] ++ lib.optionals pkgs.stdenv.isLinux [ pkgs.procps ];
-          # Nix can use a group-writable /build. Local relay tests require
-          # trusted parents of the private state directory, including TMPDIR.
-          preCheck = ''
-            tmpCheck=$(mktemp -d /tmp/orbitrun-check.XXXXXXXX)
-            export TMPDIR=$(cd "$tmpCheck" && pwd -P)
-          '';
-          postCheck = ''
-            rm -rf -- "$tmpCheck"
-          '';
-
           vendorHash = "sha256-np9gEEtCtNqLZWQdIOnSBKlpVom1MazHHy/a5DZJPWs=";
           ldflags = [
             "-s"
@@ -51,10 +41,23 @@
           tags = lib.optionals pkgs.stdenv.isLinux [ "menubar" ];
           env.CGO_ENABLED = 0;
         };
+        # Nix sandboxes can have parent directories owned by an unmapped
+        # uid. Keep path ownership checks intact. Build these tests with the
+        # same Nix toolchain and run them on the host in the Nix CI job.
+        relayHostTests = [
+          "TestRelayLocalCheckpointCLI"
+          "TestRelayCLIRefusesUnprivateStateAndSidecars"
+          "TestRelayCLIExportsExactReimportableEnvelope"
+          "TestRelayCLIEnforcesStoredModeBeforeOpeningAnyBroker"
+        ];
+        onwatch = buildGo (onwatchArgs // {
+          checkFlags = [ "-skip=^(${lib.concatStringsSep "|" relayHostTests})$" ];
+        });
       in
       {
         packages = {
           inherit onwatch;
+          relay-tests = buildGo (onwatchArgs // { buildTestBinaries = true; });
           default = onwatch;
         };
 

@@ -156,6 +156,9 @@ jobs:
       # and root bypasses the permission checks some tests rely on.
       - name: Prepare non-root host
         run: |
+          # Worktree and local checkpoint tests need Git. The offline
+          # dispatch fixtures start a local Python interpreter.
+          apk add --no-cache git python3
           rm -f /.dockerenv
           adduser -D tester
           chown -R tester "$GITHUB_WORKSPACE"
@@ -265,6 +268,8 @@ jobs:
       - name: Show onWatch logs
         if: failure()
         shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
         run: |
           python - <<'EOF'
           import glob, os, tempfile

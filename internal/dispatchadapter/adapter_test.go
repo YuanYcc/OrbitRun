@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 	if os.Getenv("ORBITRUN_ADAPTER_FIXTURE") != "1" {
 		os.Exit(m.Run())
 	}
-	// Only a hardlinked/copied copy of this test binary is launched. No real CLI/profile.
+	// Only a private copy of this test binary is launched. No real CLI/profile.
 	var args []string
 	if e := json.Unmarshal([]byte(os.Getenv("ORBITRUN_EXPECT_ARGS")), &args); e != nil || !slices.Equal(args, os.Args[1:]) {
 		os.Exit(18)
@@ -65,10 +65,14 @@ func TestMain(m *testing.M) {
 }
 func fixture(t *testing.T, p Platform) (Binding, Request, Grant, time.Time) {
 	t.Helper()
-	bin := t.TempDir()
-	wd := t.TempDir()
-	bin, _ = filepath.EvalSymlinks(bin)
-	wd, _ = filepath.EvalSymlinks(wd)
+	bin, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	wd, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	name, model := "codex", "gpt-fixture-1"
 	if p == Claude {
 		name, model = "claude", "claude-fixture-1"
@@ -81,14 +85,19 @@ func fixture(t *testing.T, p Platform) (Binding, Request, Grant, time.Time) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if e := os.Link(exe, prog); e != nil {
-		raw, e := os.ReadFile(exe)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if e = os.WriteFile(prog, raw, 0755); e != nil {
-			t.Fatal(e)
-		}
+	// On Windows a hard link to the running test image cannot be removed
+	// by TempDir cleanup, even when the child has exited or never started.
+	src, err := os.Open(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst, err := os.OpenFile(prog, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0700)
+	if err != nil {
+		t.Fatal(errors.Join(err, src.Close()))
+	}
+	_, copyErr := io.Copy(dst, src)
+	if err := errors.Join(copyErr, dst.Close(), src.Close()); err != nil {
+		t.Fatal(err)
 	}
 	target := Target{p, "account-a", model, wd}
 	binding := Binding{ID: "known-native", Platform: p, Account: target.Account, Workspace: wd, Executable: prog, ExactModels: []string{model}, ClosedSessions: []Session{{target, sess}}}
@@ -97,6 +106,26 @@ func fixture(t *testing.T, p Platform) (Binding, Request, Grant, time.Time) {
 	g := Grant{r.GrantID, r.RunID, Commitment(r), now.Add(time.Hour), nil}
 	return binding, r, g, now
 }
+
+func TestFixtureOwnsExecutableWhileTestRunnerIsActive(t *testing.T) {
+	b, _, _, _ := fixture(t, Codex)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner, err := os.Stat(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	program, err := os.Stat(b.Executable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.SameFile(runner, program) {
+		t.Fatal("fixture must not share a file with the running test executable")
+	}
+}
+
 func TestMockProcessesRunNewResumeAndHandoff(t *testing.T) {
 	for _, platform := range []Platform{Codex, Claude} {
 		t.Run(string(platform), func(t *testing.T) {

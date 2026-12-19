@@ -12,13 +12,24 @@ import (
 	"time"
 )
 
+// captureGit requires the canonical checkout path, including every parent.
+// Windows TEMP can contain an 8.3 alias, and some systems symlink their temp root.
+func checkpointTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
 func checkpointRepo(t *testing.T) (string, string, func(...string) string) {
 	t.Helper()
 	git, e := exec.LookPath("git")
 	if e != nil {
 		t.Fatal(e)
 	}
-	dir := t.TempDir()
+	dir := checkpointTempDir(t)
 	g := func(args ...string) string {
 		t.Helper()
 		c := exec.Command(git, append([]string{"-C", dir}, args...)...)
@@ -109,7 +120,7 @@ func TestLocalCheckpointIsolationAndAuthority(t *testing.T) {
 	if _, e = s.CheckWorkCheckpoint(testCtx, other.ID, got.Digest, git, dir); e == nil {
 		t.Fatal("different task read private evidence")
 	}
-	clone := filepath.Join(t.TempDir(), "clone")
+	clone := filepath.Join(checkpointTempDir(t), "clone")
 	if b, e := exec.Command(git, "clone", "--local", "--no-hardlinks", dir, clone).CombinedOutput(); e != nil {
 		t.Fatal(string(b), e)
 	}
@@ -146,6 +157,9 @@ func TestLocalCheckpointIsolationAndAuthority(t *testing.T) {
 }
 func TestLocalCheckpointSafeBoundedGit(t *testing.T) {
 	dir, git, g := checkpointRepo(t)
+	if _, err := captureGit(testCtx, git, dir+string(os.PathSeparator)+"."); !errors.Is(err, ErrWorkScope) {
+		t.Fatal("accepted noncanonical checkout path", err)
+	}
 	path := filepath.Join(dir, "work.txt")
 	marker := filepath.Join(t.TempDir(), "hook-ran")
 	// Git clean filters and fsmonitor should never run; the snapshot reads raw

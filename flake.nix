@@ -28,6 +28,17 @@
           inherit version;
           src = ./.;
           subPackages = [ "cmd/onwatch" ];
+          nativeCheckInputs = [ pkgs.gitMinimal pkgs.python3 ] ++ lib.optionals pkgs.stdenv.isLinux [ pkgs.procps ];
+          # Nix can use a group-writable /build. Local relay tests require
+          # trusted parents of the private state directory, including TMPDIR.
+          preCheck = ''
+            tmpCheck=$(mktemp -d /tmp/orbitrun-check.XXXXXXXX)
+            export TMPDIR=$(cd "$tmpCheck" && pwd -P)
+          '';
+          postCheck = ''
+            rm -rf -- "$tmpCheck"
+          '';
+
           vendorHash = "sha256-np9gEEtCtNqLZWQdIOnSBKlpVom1MazHHy/a5DZJPWs=";
           ldflags = [
             "-s"

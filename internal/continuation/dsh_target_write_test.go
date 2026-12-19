@@ -82,12 +82,15 @@ func TestOwnedDSHPipeWritesOneOriginalPrompt(t *testing.T) {
 		put("INSERT INTO dispatchq_entries(task,priority,rootkey,gitkey) VALUES(?,0,'rootkey','gitkey')", task)
 		put("INSERT INTO dispatchq_scopes VALUES(?,'scopekey')", task)
 	}
-	r, w, e := os.Pipe()
+	r, w, e := ownedDSHTestPipe()
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer r.Close()
 	defer w.Close()
+	if err := w.SetWriteDeadline(time.Time{}); err != nil {
+		t.Fatalf("owned DSH test pipe must support bounded writes: %v", err)
+	}
 	holder := func(ev b3AutoEvidence) b3DSHHeldPipe {
 		return func(_ context.Context, _ *sql.Tx, _ b3Intent, _ dshingress.Scope, emit func(*os.File, b3AutoEvidence) error) error {
 			return emit(w, ev)

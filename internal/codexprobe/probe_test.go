@@ -204,7 +204,22 @@ func fixtureStdio() int {
 }
 func setupProbeFixture(t *testing.T) (*Registry, string) {
 	t.Helper()
-	home, dir := t.TempDir(), t.TempDir()
+	// Temp folders can be named via a Windows 8.3 alias or /var on macOS.
+	// Provision real paths just as an operator must, including the subprocess
+	// work directory. The production pin check still rejects all aliases.
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"TMP", "TEMP", "TMPDIR"} {
+		t.Setenv(name, root)
+	}
+	home, dir := filepath.Join(root, "home"), filepath.Join(root, "program")
+	for _, path := range []string{home, dir} {
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := os.Chmod(home, 0700); err != nil {
 		t.Fatal(err)
 	}

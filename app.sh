@@ -36,6 +36,7 @@ ${CYAN}FLAGS:${NC}
     --build-desktop                Package OrbitRun desktop previews (Linux x64 host)
     --test,    -t                  Run Go tests with race detection and coverage
     --test-local-checkpoint        Run local Git checkpoint and CLI regression tests
+    --test-portability             Run isolated CLI, checkpoint and adapter tests on the target OS
     --test-personal-ai             Run offline Personal AI planning and desktop integration checks
     --test-quota-predict           Run quota prediction and CLI tests
     --test-frontend                Run the dashboard JS tests (vitest; needs node >= 22.12)
@@ -112,6 +113,10 @@ for arg in "$@"; do
             DO_GENERATE=true ;;
         --test|-t)
             DO_TEST=true ;;
+        --test-portability)
+            cd "$SCRIPT_DIR"
+            go test -count=1 -timeout=5m ./internal/codexprobe ./internal/continuation ./internal/dispatchadapter
+            exit 0 ;;
         --test-local-checkpoint)
             cd "$SCRIPT_DIR"
             go test -race -count=1 -timeout=4m ./internal/continuation

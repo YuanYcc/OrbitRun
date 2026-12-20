@@ -81,6 +81,10 @@ func (h *browserReviewHost) Lookup(_ context.Context, target cr.Target, id strin
 }
 func TestCrossReviewAuthenticatedDesktopEntry(t *testing.T) { testReviewWorkbench(t, false, false) }
 func TestCrossReviewNotificationDesktopEntry(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Run("no-notice-without-dispatch", func(t *testing.T) { testReviewWorkbench(t, true, false) })
+		return
+	}
 	t.Run("disagreement", func(t *testing.T) { testReviewWorkbench(t, true, false) })
 	t.Run("consensus-still-needs-human", func(t *testing.T) { testReviewWorkbench(t, true, true) })
 }
@@ -248,7 +252,9 @@ for d in [{"type":"system","subtype":"init","session_id":s,"model":m},{"type":"a
 	if e = json.Unmarshal(out, &packet); e != nil {
 		t.Fatal(e)
 	}
-	if (!notice && os.Getenv("ORBITRUN_CROSSREVIEW_BROWSER") == "1") || (notice && os.Getenv("ORBITRUN_REVIEW_NOTICE_BROWSER") == "1") {
+	// Both browser scenarios require a working review transport.
+	browser := (!notice && os.Getenv("ORBITRUN_CROSSREVIEW_BROWSER") == "1") || (notice && os.Getenv("ORBITRUN_REVIEW_NOTICE_BROWSER") == "1")
+	if runtime.GOOS == "linux" && browser {
 		u, _ := url.Parse(urlBase)
 		cookie := ""
 		for _, x := range jar.Cookies(u) {
@@ -276,15 +282,44 @@ for d in [{"type":"system","subtype":"init","session_id":s,"model":m},{"type":"a
 		targets := []cr.Target{{Platform: "codex", Account: "ra", Model: "fixture-2"}, {Platform: "gemini", Account: "rb", Model: "fixture-3"}}
 		create := map[string]any{"Action": "create", "Task": source.ID, "Base": base, "Head": head, "Files": []string{"math.txt"}, "Reviewers": targets, "MaxRounds": 2, "Reviewed": true, "Digest": packet.Packet.Digest}
 		var o struct {
-			Case    cr.Case
-			Summary cr.Summary
+			Case                cr.Case
+			Summary             cr.Summary
+			TransportConfigured bool
 		}
 		if e = json.Unmarshal(post(create, urlBase, 200), &o); e != nil {
 			t.Fatal(e)
 		}
+		if o.TransportConfigured != (runtime.GOOS == "linux") {
+			t.Fatalf("unexpected transportConfigured=%t on %s", o.TransportConfigured, runtime.GOOS)
+		}
+		confirm := func(to cr.Target) map[string]any {
+			return map[string]any{"Action": "confirm", "ID": o.Case.ID, "Round": 1, "Digest": packet.Packet.Digest, "Reviewer": to, "Reviewed": true}
+		}
+		if !o.TransportConfigured {
+			var denied struct{ Error string }
+			out := post(confirm(targets[0]), urlBase, http.StatusConflict)
+			if err := json.Unmarshal(out, &denied); err != nil || denied.Error != "review_scope_or_reviewer_unavailable" {
+				t.Fatal("expected unavailable reviewer", err, denied)
+			}
+			if notice {
+				var ans struct{ Inbox n.Page }
+				if err := json.Unmarshal(get("/api/v1/dispatch-notices", 200), &ans); err != nil {
+					t.Fatal(err)
+				}
+				for _, item := range ans.Inbox.Items {
+					if item.Source == n.ReviewSource {
+						t.Fatal("refused dispatch produced a review notification", item)
+					}
+				}
+			}
+			if fake.calls.Load() != 0 || fake.lookups.Load() != 0 {
+				t.Fatal("refused dispatch contacted a reviewer")
+			}
+			return
+		}
 		for i, to := range targets {
 			var checkIndependentCommit func()
-			body := map[string]any{"Action": "confirm", "ID": o.Case.ID, "Round": 1, "Digest": packet.Packet.Digest, "Reviewer": to, "Reviewed": true}
+			body := confirm(to)
 			if notice && i == 1 {
 				post(body, urlBase, 409)
 				var answer struct{ Inbox n.Page }

@@ -57,7 +57,7 @@ func (h *workbenchReviewer) Lookup(context.Context, cr.Target, string) (cr.Recei
 }
 func TestP1AuthorToIndependentReviewUsesRealTaskReceiptSameAccountLedger(t *testing.T) {
 	if runtime.GOOS == "windows" {
-		t.Skip("Linux test double, not a native Windows result")
+		t.Skip("author fixture requires a POSIX executable")
 	}
 	ctx := context.Background()
 	f := appFixture(t)
@@ -141,6 +141,21 @@ for v in [{'type':'system','subtype':'init','session_id':s,'model':model},{'type
 		t.Fatal(e)
 	}
 	gr := cr.Grant{Case: c.ID, Round: 1, Digest: p.Digest, Reviewer: reviewer, Expires: time.Now().Add(time.Minute), Approved: true}
+	// A trusted Git reader permits local drafts on macOS, but only Linux
+	// supports dispatch to a registered reviewer.
+	if runtime.GOOS != "linux" {
+		if wb.TransportConfigured() {
+			t.Fatal("review transport enabled on an unsupported platform")
+		}
+		if _, err := wb.Confirm(ctx, gr); !errors.Is(err, cr.ErrUnavailable) || host.calls != 0 {
+			t.Fatal("expected dispatch to be refused", err, host.calls)
+		}
+		saved, err := wb.Read(ctx, c.ID)
+		if err != nil || saved.Revision != c.Revision || saved.Summary().State != cr.Waiting {
+			t.Fatal("refused dispatch changed the draft", err, saved)
+		}
+		return
+	}
 	if _, e = f.db.Exec("INSERT INTO dispatch_capacity VALUES(?,?,?,NULL)", reviewer.Platform, reviewer.Account, "ordinary-active"); e != nil {
 		t.Fatal(e)
 	}

@@ -10054,7 +10054,44 @@
       reportDashboardError("loadModalChart", err);
     }
   }
+  function showCycleMessage(tbody, message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 5;
+    cell.className = "empty-state";
+    cell.textContent = message;
+    row.append(cell);
+    tbody.replaceChildren(row);
+  }
+  function modalCycleRow(cycle, now) {
+    const row = document.createElement("tr");
+    const cell = (value) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.append(td);
+      return td;
+    };
+    const id = cell(`#${cycle.id}`);
+    const active = !cycle.cycleEnd;
+    if (active) {
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = "Active";
+      id.append(" ", badge);
+    }
+    const end = active ? now : Date.parse(cycle.cycleEnd);
+    const seconds = (end - Date.parse(cycle.cycleStart)) / 1e3;
+    const delta = Number(cycle.totalDelta);
+    const peak = Number(cycle.peakRequests);
+    cell(seconds >= 0 ? formatDuration(seconds) : "-");
+    cell(Number.isFinite(peak) ? formatNumber(peak) : "-");
+    cell(Number.isFinite(delta) ? formatNumber(delta) : "-");
+    cell(seconds > 0 && Number.isFinite(delta) ? formatNumber(delta * 3600 / seconds) + "/hr" : "-");
+    return row;
+  }
   async function loadModalCycles(quotaType, effectiveProvider) {
+    const tbody = document.getElementById("modal-cycles-tbody");
+    if (!tbody) return;
     const provider = effectiveProvider || getCurrentProvider();
     let apiType;
     if (provider === "zai") {
@@ -10065,26 +10102,17 @@
     try {
       const accountParam = provider === "codex" ? codexAccountParam() : provider === "minimax" ? minimaxAccountParam() : provider === "alibaba" ? alibabaAccountParam() : "";
       const res = await authFetch(`${API_BASE}/api/cycles?type=${apiType}&provider=${provider}${accountParam}`);
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("Cycle request failed");
       const cycles = await res.json();
-      const tbody = document.getElementById("modal-cycles-tbody");
-      if (!tbody) return;
-      const recent = cycles.slice(0, 5);
-      if (recent.length === 0) {
-        renderMarkup(tbody, '<tr><td colspan="5" class="empty-state">No cycles yet.</td></tr>');
+      if (!Array.isArray(cycles)) throw new TypeError("Expected cycle list");
+      if (!cycles.length) {
+        showCycleMessage(tbody, "No cycles yet.");
         return;
       }
-      renderMarkup(tbody, recent.map((cycle) => {
-        const c = getCycleComputedFields(cycle);
-        return `<tr>
-        <td>#${escapeHTML(cycle.id)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
-        <td>${escapeHTML(c.durationStr)}</td>
-        <td>${formatNumber(cycle.peakRequests)}</td>
-        <td>${formatNumber(cycle.totalDelta)}</td>
-        <td>${c.durationMins > 0 ? formatNumber(c.rate) + "/hr" : "-"}</td>
-      </tr>`;
-      }).join(""));
+      const now = Date.now();
+      tbody.replaceChildren(...cycles.slice(0, 5).map((cycle) => modalCycleRow(cycle, now)));
     } catch (err) {
+      showCycleMessage(tbody, "Could not load cycles.");
       reportDashboardError("loadModalCycles", err);
     }
   }

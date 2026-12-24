@@ -302,14 +302,13 @@ func TestAnthropicAgent_Run_401Retry_Success(t *testing.T) {
 	client := api.NewAnthropicClient("old-token", logger, api.WithAnthropicBaseURL(server.URL+"/api/oauth/usage"))
 	tr := tracker.NewAnthropicTracker(str, logger)
 
-	agent := NewAnthropicAgent(client, str, tr, 5*time.Second, logger, nil)
+	agent := NewAnthropicAgent(client, str, tr, time.Minute, logger, nil)
 
 	// TokenRefreshFunc returns a new token on re-read
 	agent.SetTokenRefresh(func() string {
 		return "fresh-token"
 	})
 
-	// Run just long enough for 1 immediate poll (which triggers 401 + retry)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -318,9 +317,19 @@ func TestAnthropicAgent_Run_401Retry_Success(t *testing.T) {
 		errCh <- agent.Run(ctx)
 	}()
 
-	// Wait for the retry rather than sleeping a fixed window; the 5s interval
-	// means only the immediate poll (with its retry) can run in this window.
-	waitUntil(t, 10*time.Second, func() bool { return requestCount.Load() >= 2 }, "the 401 retry")
+	// The handler counts a request before it writes the response. Cancelling
+	// on that count can abort the response before the agent saves it. Keep
+	// the next scheduled poll outside this window so it cannot mask a lost retry.
+	waitUntil(t, 10*time.Second, func() bool {
+		if requestCount.Load() < 2 {
+			return false
+		}
+		latest, err := str.QueryLatestAnthropic()
+		if err != nil {
+			t.Fatalf("read snapshot after 401 retry: %v", err)
+		}
+		return latest != nil
+	}, "the snapshot from the 401 retry")
 	cancel()
 
 	select {
@@ -332,10 +341,8 @@ func TestAnthropicAgent_Run_401Retry_Success(t *testing.T) {
 		t.Error("Agent.Run() did not return within 2s")
 	}
 
-	// Snapshot should have been stored from the retry
-	latest, _ := str.QueryLatestAnthropic()
-	if latest == nil {
-		t.Error("Expected a snapshot to be stored after successful retry")
+	if got := requestCount.Load(); got != 2 {
+		t.Errorf("expected one initial request and one retry, got %d requests", got)
 	}
 }
 

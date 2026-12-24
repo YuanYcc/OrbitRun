@@ -1,6 +1,6 @@
 """E2E tests for the dashboard page.
 
-7 tests covering provider tabs, refresh, footer, and navigation.
+Covers the bundled script, theme, provider tabs, refresh, footer and navigation.
 """
 import re
 
@@ -14,6 +14,39 @@ BASE_URL = "http://localhost:19211"
 
 class TestDashboard:
     """Dashboard layout and navigation tests."""
+
+    def test_packaged_dashboard(self, authenticated_page: Page) -> None:
+        """Load the embedded bundle with no fixture hook or exported dashboard state."""
+        page = authenticated_page
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        with page.expect_response(re.compile(r"/static/app\.js(?:\?|$)")) as bundle:
+            page.reload()
+        assert bundle.value.ok
+        expect(page).to_have_title(re.compile("OrbitRun"))
+        DashboardPage(page).open_quota()
+        expect(page.locator("article.quota-card:visible").first).to_be_visible()
+        expect(page.locator("#refresh-btn")).to_have_accessible_name(re.compile(r"\S"))
+        response = page.request.get(f"{BASE_URL}/api/current?provider=anthropic")
+        assert response.status == 200
+        assert isinstance(response.json()["quotas"], list)
+        assert page.evaluate("""() => ['State', 'renderAllProvidersView', 'onOrbitRunTestReady']
+            .every(name => !(name in window))""")
+        assert not errors
+
+    def test_theme_toggle(self, dashboard_page: Page) -> None:
+        """Switch the theme and check that the selection survives navigation."""
+        page = dashboard_page
+        root = page.locator("html")
+        initial = root.get_attribute("data-theme")
+        assert initial in ("light", "dark")
+        target = "light" if initial == "dark" else "dark"
+        toggle = page.locator("#theme-toggle")
+        expect(toggle).to_have_accessible_name(re.compile(r"\S"))
+        toggle.click()
+        expect(root).to_have_attribute("data-theme", target)
+        page.reload()
+        expect(root).to_have_attribute("data-theme", target)
 
     def test_provider_tabs_visible(self, dashboard_page: Page) -> None:
         """Dashboard should show provider tabs when multiple providers are configured."""

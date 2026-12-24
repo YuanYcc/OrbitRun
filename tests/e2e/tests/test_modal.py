@@ -2,6 +2,8 @@
 
 6 tests covering modal open, close, chart canvas, cycle table, and dismiss methods.
 """
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -65,13 +67,11 @@ class TestModal:
         card_name = _get_first_clickable_card(dash, dashboard_page)
 
         dash.open_card_modal(card_name)
-        dashboard_page.wait_for_timeout(1000)
-
-        modal_body = dashboard_page.query_selector("#modal-body")
-        assert modal_body is not None
-        content = modal_body.inner_text().strip()
-        # Modal should have some content (cycle table or "no data" message)
-        assert len(content) > 0
+        rows = dashboard_page.locator("#modal-cycles-tbody")
+        expect(rows).to_be_visible()
+        expect(rows).not_to_contain_text("Loading...")
+        expect(rows).not_to_contain_text("Could not load cycles.")
+        expect(rows.locator("td").first).to_have_text(re.compile(r"^(#.+|No cycles yet[.])$"))
 
         dash.close_modal()
 

@@ -1,13 +1,10 @@
+import { watchCardEntrance } from '../card-entrance.js';
 // Quota cards fade in when the page first shows them, and only then: the
 // dashboard rebuilds card markup on every refresh and account switch, and
 // replaying the entrance each time is the flicker this guards against.
 // card-entrance.js marks <html> .cards-settled once the first cards are in, and
 // style.css turns the entrance off under that class.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-await import('../card-entrance.js');
-
-const { watchCardEntrance } = globalThis;
 
 function animationEvent(type, animationName, target = document.body) {
   const event = new Event(type, { bubbles: true });

@@ -1,0 +1,26 @@
+// ── "Both" Mode: Provider Cards ──
+
+export const bothProviderNames = {
+  synthetic: 'Synthetic',
+  zai: 'Z.ai',
+  anthropic: 'Anthropic',
+  copilot: 'Copilot',
+  codex: 'Codex',
+  antigravity: 'Antigravity',
+  minimax: 'MiniMax',
+  gemini: 'Gemini',
+  cursor: 'Cursor',
+  grok: 'Grok',
+  kimi: 'Kimi Code',
+  mistral: 'Mistral',
+  opencode: 'OpenCode Go',
+  ollama: 'Ollama',
+  muse: 'Muse',
+  commandcode: 'Command Code',
+  zenmux: 'Zenmux',
+  alibaba: 'Alibaba Token Plan',
+  'api-integrations': 'API Integrations',
+  openrouter: 'OpenRouter',
+  moonshot: 'Moonshot',
+  deepseek: 'DeepSeek',
+};

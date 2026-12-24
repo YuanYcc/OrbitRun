@@ -39,39 +39,25 @@ class TestPassword:
         dash = DashboardPage(dashboard_page)
         new_password = "newpass456789"
 
-        # Change to new password
-        dash.open_password_modal()
-        dash.change_password(PASSWORD, new_password, new_password)
-        dashboard_page.wait_for_timeout(2000)
-
-        # Should see success message or be redirected to login
-        success = dash.get_password_success()
-        if success:
-            assert "success" in success.lower() or "changed" in success.lower()
-
-        # Navigate away to check if session was invalidated
-        dashboard_page.goto(f"{BASE_URL}/")
-        dashboard_page.wait_for_timeout(1000)
-
-        # Should be on login page since session was invalidated
-        current_url = dashboard_page.url
-        if "/login" in current_url:
-            # Re-login with new password
-            dashboard_page.fill("#username", USERNAME)
-            dashboard_page.fill("#password", new_password)
-            dashboard_page.click("button.login-button")
-            dashboard_page.wait_for_url(f"{BASE_URL}/", timeout=10000)
-
-            # Restore original password
-            dash2 = DashboardPage(dashboard_page)
-            dash2.open_password_modal()
-            dash2.change_password(new_password, PASSWORD, PASSWORD)
-            dashboard_page.wait_for_timeout(2000)
-        else:
-            # If still on dashboard, try to restore password via modal
+        def change_and_wait(current: str, replacement: str) -> None:
             dash.open_password_modal()
-            dash.change_password(new_password, PASSWORD, PASSWORD)
-            dashboard_page.wait_for_timeout(2000)
+            with dashboard_page.expect_response("**/api/password") as changed:
+                dash.change_password(current, replacement, replacement)
+            assert changed.value.status == 200
+            # The feedback element belongs to the page being navigated away
+            # from. Wait for the redirect itself before inspecting the DOM.
+            dashboard_page.wait_for_url(f"{BASE_URL}/login", timeout=10000)
+            expect(dashboard_page.locator("#username")).to_be_visible()
+
+        change_and_wait(PASSWORD, new_password)
+        # Visiting a protected page again must still require a fresh login.
+        dashboard_page.goto(f"{BASE_URL}/")
+        dashboard_page.wait_for_url(f"{BASE_URL}/login", timeout=10000)
+        dashboard_page.fill("#username", USERNAME)
+        dashboard_page.fill("#password", new_password)
+        dashboard_page.click("button.login-button")
+        dashboard_page.wait_for_url(f"{BASE_URL}/", timeout=10000)
+        change_and_wait(new_password, PASSWORD)
 
     def test_wrong_current_password(self, dashboard_page: Page) -> None:
         """Using a wrong current password should be rejected by the server.

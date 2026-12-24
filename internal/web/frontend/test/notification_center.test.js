@@ -1,11 +1,8 @@
+import { initNotificationCenter } from '../notifications.js';
 // The notification menu is shown with the .visible class (style.css fades it in
 // and keeps a closed menu at visibility: hidden). Its trigger must report the
 // state through aria-expanded, and Escape must close it and return focus.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-
-await import('../legacy.js');
-
-const { initNotificationCenter } = globalThis;
 
 let bell;
 let dropdown;

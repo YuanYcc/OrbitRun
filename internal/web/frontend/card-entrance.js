@@ -7,13 +7,11 @@
 // last of their animations ends, with a cap in case a card is replaced before it
 // finishes (a removed element never reports its animationend).
 //
-// No exports: the Go tests run frontend/*.js as one plain script, so this module
-// publishes its function on globalThis for the vitest tests, as legacy.js does.
 
 const CARD_ENTRANCE_SETTLE_AFTER_LAST_END_MS = 120;
 const CARD_ENTRANCE_SETTLE_CAP_MS = 2000;
 
-function watchCardEntrance(doc) {
+export function watchCardEntrance(doc) {
   let settleTimer = null;
   let capTimer = null;
 
@@ -40,8 +38,6 @@ function watchCardEntrance(doc) {
   doc.addEventListener('animationstart', onStart, true);
   doc.addEventListener('animationend', onEnd, true);
 }
-
-Object.assign(globalThis, { watchCardEntrance });
 
 // Listen from the start (app.js is deferred, so this runs before
 // DOMContentLoaded): server-rendered cards can begin their entrance early.

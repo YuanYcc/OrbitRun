@@ -52,3 +52,36 @@
 在隔离 HOME 中直接运行新建的 Linux 二进制，检查版本、帮助和菜单栏帮助。使用临时数据库、回环地址和系统分配的空闲端口以 `--test --debugstdout` 启动，`GET /login` 返回 200 并附带 CSP。SIGTERM 后退出码为 0，出现停机完成记录，测试 PID 文件消失。
 
 另在第三阶段通过 `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet -tags=orbitdesktop ./cmd/onwatch` 和 `GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go vet ./cmd/onwatch`，仅作跨平台编译及静态检查。
+
+## 第四阶段
+
+删除 `legacy.js`。从 `frontend/main.js` 可达的生产代码共 115 个模块、16,596 行，含原有的卡片入场和平台中心。最长文件为 697 行的 `charts/history.js`。使用静态导入，构建目标为浏览器 ES2022，仍然输出一个可读的 IIFE，由 Go 嵌入分发。无需新增运行时依赖或动态加载额外脚本。
+
+| 目录或文件 | 责任 |
+| --- | --- |
+| `api/`、`state.js`、`events.js` | 请求头、401 处理、设置缓存、页面状态和跨模块事件 |
+| `dom.js`、`errors.js`、`ui/` | 转义、模板写入、错误去重、模态框、状态图标和通用控件 |
+| `accounts/`、`providers/`、`quotas/` | 账户切换、平台卡片和用量含义 |
+| `current.js`、`combined/`、`charts/` | 当前用量、合并视图、图表数据和请求时序 |
+| `tables/`、`insights/`、`integrations/` | 周期、会话、概览、洞察和 API 集成 |
+| `settings/`、`notifications.js` | 设置表单、供应商弹窗、消息和通知 |
+
+- 账户切换与洞察筛选通过页面事件通知刷新，表头排序接收本表的渲染回调。静态依赖图没有循环，Vitest 检查入口可达性和写入点。已移除旧双图表回退、未调用的视图函数及对应状态。
+- 测试按模块导入，删除两个全局发布块和卡片入场的全局导出。仅在浏览器测试预装回调时向夹具传递六个对象或函数。保留平台中心已有的 `window.OrbitPlatforms` 接口。依赖旧全局函数的非仓库脚本需改接模块。
+- 直接 `innerHTML` 赋值只剩 `dom.js` 的一个模板写入点，`insertAdjacentHTML` 为零。16 个状态图标路径改用 SVG DOM API，通知内容和标识符由文本和属性 API 写入。保留复合模板，`renderMarkup` 接收已处理的 HTML，本身不负责消毒。
+- 将 17 个依靠拼接整个脚本的 Go/Node 测试和两个依靠函数顺序截取源码的测试迁至 Vitest，保留用例名和场景。针对清空内容与 SVG，阿里云、Ollama 的简化元素桩改为 happy-dom。两项浏览器测试通过夹具获取真实打包函数。新增模块、状态图标、请求头、缓存失效与失败重试测试。
+
+| `static/app.js` | 字节 | `gzip -n -9 -c` 字节 |
+| --- | ---: | ---: |
+| 初始 | 678,489 | 123,787 |
+| 第一至第三阶段 | 683,847 | 124,543 |
+| 拆分后 | 687,005 | 129,919 |
+| 与初始相比 | +8,516（1.26%） | +6,132（4.95%） |
+
+这里比较的是提交的可读文件和相同参数的离线 gzip 结果，实际传输量取决于服务端压缩设置。为保持可审查性，未开启压缩混淆。
+
+独立的菜单栏 HTML 和 v1 脚本有各自作用域内的同名函数，未引入对仪表板包的依赖。对外部模板和脚本的检查没有发现依赖被撤下的 47 个仪表板全局名称的调用。原有 Go 源码断言按目录读取生产模块，不再执行拼接的 JavaScript。保留另行运行的 menubar、共享峰值工具等 Node 测试。
+
+浏览器首轮发现账户概览夹具遗漏一个函数，并发现旧密码测试在页面跳转中读取上一页的元素，导致后续测试使用的密码没有恢复。补齐测试接口后，密码用例改为等待更新返回 200、跳转到登录页、访问受保护页面仍需登录、使用新密码登录以及恢复原密码的二次跳转。测试服务和数据库使用临时目录。另用 Chromium 加载最终产物和模拟接口，验证了 `/orbit/` 部署前缀下的通知文本、关闭请求路径、请求头、空状态与全局变量隔离。
+
+在 `tests/e2e` 中用 pytest、Playwright 和系统 Chromium 156 跑完 13 个文件。先跑密码文件，其余按名称排序（`python3 -m pytest -q --tb=short --maxfail=1 tests/test_password.py ...`），共 80 通过、2 跳过，378.29 秒。用 `ONWATCH_E2E_GO_BUILD_TAGS=menubar python3 -m pytest -q --tb=short -rs tests/test_settings.py` 复跑，9 通过、2 跳过，46.89 秒。两次跳过的均为 macOS 专属菜单栏设置，见 `test_settings.py` 第 28、102 行。两条 pytest 插件弃用提示不影响断言。服务使用独立临时目录和回环地址，浏览器使用系统可执行文件。

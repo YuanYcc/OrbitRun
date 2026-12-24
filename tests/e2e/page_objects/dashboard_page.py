@@ -183,20 +183,6 @@ class DashboardPage:
         self.page.fill("#settings-confirm-password", confirm)
         self.page.click("#password-save-btn")
 
-    def get_password_error(self) -> str:
-        """Return the password error message text."""
-        el = self.page.query_selector("#settings-password-feedback")
-        if el and not el.is_hidden():
-            return el.inner_text().strip()
-        return ""
-
-    def get_password_success(self) -> str:
-        """Return the password success message text."""
-        el = self.page.query_selector("#settings-password-feedback")
-        if el and not el.is_hidden():
-            return el.inner_text().strip()
-        return ""
-
     def get_chart_canvas(self) -> bool:
         """Check if the chart canvas element exists."""
         return self.page.is_visible("#usage-chart")

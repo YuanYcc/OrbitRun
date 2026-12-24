@@ -1,33 +1,37 @@
 package web
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 )
 
-// frontendSource returns the dashboard's JavaScript source, not the generated
-// static/app.js: the tests assert on the source's exact text, and esbuild
-// reprints it (quotes, numbers, no comments). The entry module main.js only
-// holds imports, so it is left out; the rest is concatenated, which is what the
-// tests that run the script in Node need as well.
+// frontendSource reads the real dashboard modules for source-level assertions.
+// Runtime tests import the modules directly in Vitest. The embedded bundle has
+// separate HTTP and browser checks.
 func frontendSource() ([]byte, error) {
-	files, err := filepath.Glob(filepath.Join("frontend", "*.js"))
-	if err != nil {
-		return nil, err
-	}
-	sort.Strings(files)
 	var out []byte
-	for _, f := range files {
-		if filepath.Base(f) == "main.js" {
-			continue
-		}
-		data, err := os.ReadFile(f)
+	err := filepath.WalkDir("frontend", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return nil, err
+			return err
+		}
+		if entry.IsDir() {
+			switch entry.Name() {
+			case "node_modules", "test":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if filepath.Ext(path) != ".js" {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
 		}
 		out = append(out, data...)
 		out = append(out, '\n')
-	}
-	return out, nil
+		return nil
+	})
+	return out, err
 }

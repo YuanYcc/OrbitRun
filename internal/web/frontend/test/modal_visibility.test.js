@@ -1,21 +1,14 @@
+import { openAntigravityModal } from '../providers/antigravity.js';
+import { openCopilotModal } from '../providers/copilot.js';
+import { closeProviderSettingsModal, openProviderSettingsModal } from '../settings/provider-dialog.js';
+import { State } from '../state.js';
+import { closeModal } from '../ui/detail.js';
+import { hideDetailModal, showDetailModal } from '../ui/modal.js';
 // Every .modal-overlay is shown by clearing [hidden]; style.css keys its
 // visibility off .modal-overlay:not([hidden]). A regressed opener that only adds
 // a class (the Copilot and Antigravity modals used to) leaves the overlay at
 // opacity 0. These tests drive the openers and the shared open/close path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-await import('../legacy.js');
-
-const {
-  State,
-  closeModal,
-  closeProviderSettingsModal,
-  hideDetailModal,
-  openAntigravityModal,
-  openCopilotModal,
-  openProviderSettingsModal,
-  showDetailModal,
-} = globalThis;
 
 function modalDom() {
   document.body.innerHTML = `

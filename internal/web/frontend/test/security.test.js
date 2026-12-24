@@ -1,5 +1,10 @@
+import { escapeHTML, renderStatus } from '../dom.js';
+import { renderNotificationItem } from '../notifications.js';
+import { createAlibabaProviderSection, createMiniMaxProviderSection } from '../settings/accounts.js';
+import { createProviderToggleRow } from '../settings/toggles.js';
+import { State } from '../state.js';
+import { renderSessionsTable } from '../tables/sessions.js';
 import { afterEach, expect, it, vi } from 'vitest';
-await import('../legacy.js');
 
 const input = '" data-injected="true"><i data-injected="true">A&B</i>';
 afterEach(() => {
@@ -9,9 +14,9 @@ afterEach(() => {
 
 it('treats alert identifiers, severity and content as data', () => {
   const root = document.createElement('div');
-  root.innerHTML = renderNotificationItem({
+  root.append(renderNotificationItem({
     id: input, severity: input, message: input, title: input, provider: input, createdAt: new Date(),
-  });
+  }));
   expect(root.querySelector('[data-injected]')).toBeNull();
   expect(root.querySelector('.notification-item').dataset.alertId).toBe(input);
   expect(root.querySelector('.notification-item-message').textContent).toBe(input);
@@ -48,4 +53,12 @@ it.each([
   const root = create([{ id: input, name: input, region: input }, { id: 2, name: 'Work' }], null, {});
   expect(root.querySelector('[data-injected]')).toBeNull();
   expect(root.textContent).toContain(provider + ' account: ' + input + ' (' + input + ')');
+});
+
+it('keeps the path and translated status in separate DOM nodes', () => {
+  const target = document.createElement('div');
+  renderStatus(target, input, input);
+  expect(target.querySelector('path').getAttribute('d')).toBe(input);
+  expect(target.querySelector('[data-injected]')).toBeNull();
+  expect(target.textContent).toBe(input);
 });

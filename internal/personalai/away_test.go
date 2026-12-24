@@ -82,13 +82,27 @@ func TestAwayVerificationStopsLaterSteps(t *testing.T) {
 		if e := p(); e != nil {
 			return AwayReceipt{}, e
 		}
+		if e := a(s.Target); e != nil {
+			return AwayReceipt{}, e
+		}
 		starts.Add(1)
+		f.src.phase, f.src.verificationKnown = "failed", true
 		zero := int64(0)
 		return AwayReceipt{Target: s.Target, VerifierDigest: s.VerifyHash, CostMicros: &zero, Terminal: true}, nil
 	}}
 	a, e := f.s.AwayRun(f.ctx, p.ID, h)
-	if e != nil || starts.Load() != 1 || a.Status != "stopped" || a.Reason != "verification_failed" || a.Steps[1].Status != "not_started" {
+	if e != nil || starts.Load() != 1 || a.Status != "stopped" || a.Reason != "verification_failed" || !a.Steps[0].VerificationKnown || a.Steps[0].Verified || a.Steps[1].Status != "not_started" {
 		t.Fatal(a, e)
+	}
+	// Reopening the persistent ledger must retain negative evidence, not
+	// reconstruct a success or treat it as missing.
+	reopened, err := New(f.ctx, f.db, f.src, f.q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	persisted, err := reopened.AwayStatus(f.ctx, p.ID)
+	if err != nil || persisted.Status != "stopped" || !persisted.Steps[0].VerificationKnown || persisted.Steps[0].Verified || persisted.Steps[1].Status != "not_started" {
+		t.Fatal(persisted, err)
 	}
 }
 func TestAwayRevokeActiveStopsLaterSteps(t *testing.T) {
@@ -162,6 +176,9 @@ func TestAwayRunsVerifiedDAGInOrder(t *testing.T) {
 		if e := p(); !errors.Is(e, ErrState) {
 			return AwayReceipt{}, errors.New("second send permitted")
 		}
+		if e := a(s.Target); e != nil {
+			return AwayReceipt{}, e
+		}
 		ran = append(ran, s.Step)
 		f.src.phase = "completed"
 		f.src.verified = true
@@ -229,6 +246,47 @@ func TestAwayRejectedBeforePermitClearsUnusedHold(t *testing.T) {
 	}}
 	v, e := f.s.AwayRun(f.ctx, p.ID, host)
 	if e != nil || v.Status != "stopped" || v.Reason != "start_rejected" || v.Steps[0].ActualModel != "" || v.UnsettledMicros != 0 {
+		t.Fatal(v, e)
+	}
+}
+
+// Even a matching terminal/cost/pass receipt cannot replace the durable
+// start ACK required for a later DAG step. Cost is still settled accurately.
+func TestAwayStopsWithoutDurableStartAcknowledgement(t *testing.T) {
+	f, p, l := awayFixture(t)
+	authorizeAway(t, f, p, l)
+	var starts int
+	h := awayFixtureHost{start: func(ctx context.Context, permit func() error, ack func(dispatchplan.Target) error, s AwayStep) (AwayReceipt, error) {
+		if e := permit(); e != nil {
+			return AwayReceipt{}, e
+		}
+		starts++
+		f.src.phase, f.src.verified = "completed", true
+		zero := int64(0)
+		return AwayReceipt{Target: s.Target, VerifierDigest: s.VerifyHash, CostMicros: &zero, Terminal: true}, nil
+	}}
+	v, e := f.s.AwayRun(f.ctx, p.ID, h)
+	if e != nil || starts != 1 || v.Status != "stopped" || v.Reason != "start_unconfirmed" || v.Steps[0].CostMicros == nil || v.Steps[1].Status != "not_started" {
+		t.Fatal(v, e)
+	}
+}
+
+func TestAwayUnknownVerifierIsNotFailure(t *testing.T) {
+	f, p, l := awayFixture(t)
+	authorizeAway(t, f, p, l)
+	h := awayFixtureHost{start: func(ctx context.Context, permit func() error, ack func(dispatchplan.Target) error, s AwayStep) (AwayReceipt, error) {
+		if e := permit(); e != nil {
+			return AwayReceipt{}, e
+		}
+		if e := ack(s.Target); e != nil {
+			return AwayReceipt{}, e
+		}
+		f.src.phase = "verifying"
+		zero := int64(0)
+		return AwayReceipt{Target: s.Target, VerifierDigest: s.VerifyHash, CostMicros: &zero, Terminal: true}, nil
+	}}
+	v, e := f.s.AwayRun(f.ctx, p.ID, h)
+	if e != nil || v.Status != "stopped" || v.Reason != "verification_unconfirmed" || v.Steps[0].VerificationKnown || v.Steps[1].Status != "not_started" {
 		t.Fatal(v, e)
 	}
 }

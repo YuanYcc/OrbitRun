@@ -18,10 +18,21 @@ All paths below use the existing dashboard authentication, except the public hea
 | --- | --- |
 | `GET /api/v1/health` | Checks liveness only. Does not authenticate a user or confirm quota availability. |
 | `GET /api/v1/agents?view=summary` | Reports tools without the detection evidence path. Stored Codex and Anthropic windows may include `five_hour` and `seven_day` under `windows`, each with its own `observed_at`, `remaining_percent`, `fresh` and optional `resets_at`. A missing window stays unknown. |
-| `GET /api/v1/quota?provider=codex&quota=five_hour` | Supplies the 5-hour reset reference and latest observation time. A usable reference has `reset: "known"`, `fresh: true` and a future reset. The optional `task_cost` on quota and agent reads is in percentage points, from 0 to 100. |
+| `GET /api/v1/quota?provider=codex&quota=five_hour` | Supplies the 5-hour reset reference and latest observation time. A usable reference has `reset: "known"`, `fresh: true` and a future reset. The optional `task_cost_bps` on quota and agent reads is an integer from 0 to 10000. Legacy `task_cost` remains in percentage points (0 to 100). /quota also accepts `weekly_cost_bps` or legacy `weekly_cost`. Do not supply both forms for the same window. |
 | `GET /api/v1/queue?view=summary` | Returns up to 40 latest jobs, oldest first, with `total` and `idempotency_key: true`. Command lines, output, authorization flags and CLI identifiers are omitted. Invalid project labels are masked. Check `reason_code` for blocked jobs. |
 
 A current sample must be at most 15 minutes old, at or before now, within 0 to 100 percent used and have a known future reset. All named windows use the account of the newest primary reading. Forecasts use observations for the same account and reset cycle and need at least four usable samples. The queue uses the Codex five-hour window and allocates fractions of the remaining capacity by priority. A 1% usage reading leaves 99%. The API reads stored samples without asking providers to poll.
+
+### Units are part of the API contract
+
+For new read integrations prefer integer basis points (bps): 1 bps = 0.01 percentage points. Legacy read clients are unchanged. Queue writes still use fractions; convert deliberately at that boundary.
+
+| Intended fraction of a window | Read `task_cost_bps` | Legacy read `task_cost` | Legacy queue cost/reservation fraction |
+| --- | ---: | ---: | ---: |
+| 0.5% | 50 | 0.5 | 0.005 |
+| 50% | 5000 | 50 | 0.5 |
+
+For example, `GET /api/v1/quota?provider=codex&quota=five_hour&task_cost_bps=50&weekly_cost_bps=5000`. Do **not** copy `task_cost=0.5` from a GET URL into a POST expecting the same amount. Bps aliases are read/estimate inputs only, not a new queue-write API.
 
 ## Manual writes
 

@@ -9,7 +9,7 @@
     return translated === 'handoff.' + key ? fallback : translated;
   }
   var secret = /(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-[\w-]{16,}|gh[pousr]_[\w]{16,}|github_pat_[\w]{16,})|(?:authorization|bearer|api[_ -]?key|(?:access|refresh)[_ -]?token|password|cookie)\s*(?:[:=]\s*|\s+)[\w+/=-]{12,})/i;
-  var nativePacket=Boolean(el('package')), source=null, sealed=null, sequence=0, busy=false;
+  var nativePacket=Boolean(el('package')), source=null, sealed=null, sequence=0, busy=false, guidedExact=false;
   function section(title,value) {
     if(!value) return '';
     return '## '+title+'\n'+value.split(/\r?\n/).map(function(s){return '> '+s;}).join('\n');
@@ -19,15 +19,18 @@
     var provider=target==='any' ? (el('target-other')?.value.trim() || '') : target;
     var model=el('target-model')?.value.trim() || '';
     var goal=el('goal').value.trim(),done=el('done').value.trim(),next=el('next').value.trim(),context=el('context')?.value.trim()||'';
+    var decisions=el('decisions')?.value.trim()||'', rejected=el('rejected')?.value.trim()||'';
     var body=[section(t('documentGoal','Goal'),goal),section(t('documentDone','Reported changes and checks'),done),
+      section(t('decisions','Decisions and reasons'),decisions),section(t('rejected','Discarded approaches and corrections'),rejected),
       section(t('documentNext','Next step'),next),section(t('contextTitle','Reviewed source context'),context)].filter(Boolean).join('\n\n');
-    var unsafe=secret.test([goal,done,next,context,provider,model,source?.provider,source?.model].join('\n'));
+    var unsafe=secret.test([goal,done,next,context,decisions,rejected,provider,model,source?.provider,source?.model].join('\n'));
     var isClaude=/^(?:claude(?:[ -]?code)?|anthropic)$/i.test(provider.replace(/\s+/g,' '))||/^claude-/i.test(model);
     var denied=isClaude&&window.orbitClaudeManualAllowed?.()!==true;
-    var exact=/^[A-Za-z0-9][A-Za-z0-9_.:/@-]{0,127}$/.test(model)&&/[0-9]/.test(model)&&!/(^|[-_.:/@])(auto|latest|default|inherit)([-_.:/@]|$)/i.test(model);
+    var exact=/^[A-Za-z0-9][A-Za-z0-9_.:/+@-]{0,127}$/.test(model)&&/[0-9]/.test(model)&&!/(^|[-_.:/+@])(auto|automatic|any|latest|default|inherit)([-_.:/+@]|$)/i.test(model)&&!/^(auto|automatic|any|latest|default|inherit)$/i.test(provider);
     return {target:provider || t('any','Another agent'), destination:{provider:provider,model:model},
       source:source||{provider:'Manual',model:'user-authored'}, body:body, unsafe:unsafe, denied:denied,
-      packet:nativePacket&&(Boolean(source)||Boolean(model)||isClaude),
+      packet:nativePacket&&(guidedExact||Boolean(source)||Boolean(model)||isClaude),
+      needsExact:guidedExact&&(!provider||!exact),
       ready:Boolean(body&&provider&&exact&&(!source||context)), generic:Boolean(goal)};
   }
   function render() {
@@ -42,7 +45,8 @@
     el('copy').disabled=!valid;
     if(el('download'))el('download').disabled=!valid;
     el('status').textContent=d.unsafe ? t('secret','Possible credential detected. Remove it before copying.') :
-      d.denied ? (window.slT?.('claudeManual.required',null,'Enable manual Claude Code handoff first.') || 'Enable manual Claude Code handoff first.') : '';
+      d.denied ? (window.slT?.('claudeManual.required',null,'Enable manual Claude Code handoff first.') || 'Enable manual Claude Code handoff first.') :
+      d.needsExact ? t('exactRequired','Enter the exact model ID for this selected Agent. Choose no platform to return to generic notes.') : '';
     if(d.unsafe||!d.body){el('preview').value='';return;}
     if(d.packet&&sealed){el('preview').value=sealed.document;return;}
     if(d.packet){el('preview').value=d.body;return;}
@@ -54,8 +58,29 @@
     if(nativePacket)el('package-status').textContent='';
     render();
   }
-  ['goal','done','next','context','target-other','target-model'].forEach(function(key){el(key)?.addEventListener('input',invalidate);});
-  el('target').addEventListener('change',invalidate);
+  ['goal','done','next','context','decisions','rejected','target-other','target-model'].forEach(function(key){el(key)?.addEventListener('input',invalidate);});
+  el('target').addEventListener('change',function(){
+    // A guided exact-model flow cannot silently turn into a generic copy
+    // after clearing the previous model. An explicit blank target returns to notes.
+    if(!el('target').value&&nativePacket){guidedExact=false;el('target-model').value='';}
+    invalidate();
+  });
+  window.addEventListener?.('orbitrun:manual-handoff-target',function(e){
+    var provider=e.detail?.provider;
+    if(typeof provider!=='string'||!provider||provider.length>64)return;
+    var known=Array.from(el('target').options||[]).some(o=>o.value===provider&&o.value!=='any');
+    if(!known&&!nativePacket)return;
+    el('target').value=known?provider:'any';
+    if(nativePacket){
+      guidedExact=true;
+      el('target-other').value=known?'':provider;
+      el('target-model').value='';
+    }
+    invalidate();
+    var field=nativePacket?el('target-model'):el('goal');
+    field.focus();
+    field.scrollIntoView?.({block:'nearest'});
+  });
   if(nativePacket)el('target-model').addEventListener('change',function(){if(inputs().denied)window.orbitClaudeManualShowTip?.();});
   if(nativePacket)el('target-other').addEventListener('change',function(){if(inputs().denied)window.orbitClaudeManualShowTip?.();});
   window.addEventListener?.('orbitrun:claude-manual-consent',invalidate);

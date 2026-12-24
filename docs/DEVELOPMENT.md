@@ -1,12 +1,12 @@
 # Development Guide
 
-Build and run onWatch from source on any platform.
+Build and run OrbitRun from source. The inherited `onwatch` executable, Go module, service names and configuration keys stay compatible.
 
 ---
 
 ## Prerequisites
 
-- Go 1.25 or later
+- Go 1.26.11 (or a compatible newer toolchain; use the version in [go.mod](../go.mod))
 - Git
 - Make (optional, for convenience targets)
 
@@ -15,12 +15,12 @@ Build and run onWatch from source on any platform.
 ## Quick Build
 
 ```bash
-git clone https://github.com/onllm-dev/onwatch.git
-cd onwatch
+git clone https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
 ./app.sh --build    # or: make build
 ```
 
-This reads the version from the `VERSION` file and injects it via ldflags.
+This reads the version from the `VERSION` file and injects it via ldflags. The basic command builds the CLI/local dashboard. For the Windows and Linux desktop preview bundles use `./app.sh --build-desktop` on x64 Linux with a C compiler, zip and unzip.
 
 ---
 
@@ -130,8 +130,8 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$
 ### 1. Clone and Setup
 
 ```bash
-git clone https://github.com/onllm-dev/onwatch.git
-cd onwatch
+git clone https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
 cp .env.example .env
 ```
 
@@ -240,23 +240,9 @@ ls -lh dist/
 
 The workflow at `.github/workflows/release.yml` triggers on:
 
-- **Tag push** (`v*`): Builds all platforms and creates a GitHub Release
-- **Manual dispatch**: Optionally creates a release with the `publish` input
+- **Manual dispatch** with an existing tag. This inherited full release workflow is not the OrbitRun desktop preview release path.
 
-To release:
-
-```bash
-# Update VERSION file
-echo "2.10.4" > VERSION
-
-# Commit, tag, push
-git add VERSION
-git commit -m "chore: bump version to 2.10.4"
-git tag v2.10.4
-git push && git push --tags
-```
-
-The workflow builds, tests, and publishes binaries automatically.
+For OrbitRun desktop previews follow [the release checklist](RELEASE-PROCESS.md). Set `VERSION` to the complete candidate identity (for example `1.6.0-preview.1`), build both desktop packages locally from one clean commit, and examine build metadata and tests before any separately approved publication. Do not invoke CI, change existing tags, or use the inherited full release workflow for a local preview.
 
 ---
 
@@ -444,11 +430,11 @@ Measured with the built-in `tools/perf-monitor` while provider agents ran in par
 
 ## Self-Update Mechanism
 
-onWatch includes a self-update system that downloads new releases from GitHub and replaces the running binary. The update can be triggered from the dashboard (update badge in footer) or via `onwatch update`.
+OrbitRun retains onWatch's self-update system that downloads new releases from GitHub and replaces the running binary. The update can be triggered from the dashboard (update badge in footer) or via `onwatch update`.
 
 ### Update Flow
 
-1. **Check**: Queries `https://api.github.com/repos/onllm-dev/onwatch/releases/latest` (cached for 1 hour)
+1. **Check**: Queries `https://api.github.com/repos/YuanYcc/OrbitRun/releases/latest` (cached for 1 hour)
 2. **Apply**: Reads the release's `SHA256SUMS`, downloads the platform-specific binary (capped at 200 MiB), validates magic bytes (ELF/Mach-O/PE) and the SHA-256, then replaces the current binary with an atomic rename (Unix) or backup-rename (Windows). A release with no checksum for the platform is refused
 3. **Migrate**: Fixes the systemd unit file if running under systemd (`Restart=always`, `RestartSec=5`)
 4. **Restart**: `systemctl restart` under systemd, `launchctl kickstart -k` under launchd, or a fresh spawn in standalone mode

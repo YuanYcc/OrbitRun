@@ -36,3 +36,10 @@ test('explicit desktop language wins across loopback origins and switching saves
   assert.equal(element.textContent,'設定');
   assert.equal(put.language,'zh-TW');
 });
+
+test('server first-paint and browser catalogs are identical for each shipped locale',()=>{
+  for(const lang of ['en','ja','zh-CN','zh-TW']){
+    const server=JSON.parse(readFileSync('internal/i18n/locales/'+lang+'.json','utf8'));
+    assert.deepEqual(server,catalogue(lang),lang);
+  }
+});

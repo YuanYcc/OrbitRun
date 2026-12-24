@@ -19,7 +19,8 @@ type Progress struct {
 type Source interface {
 	Snapshot(context.Context, string) (Draft, error)
 	// Outcome must come from the durable, precommitted-verifier state machine.
-	Outcome(context.Context, string) (phase string, verified bool, err error)
+	// A nil result means no conclusive verifier evidence (including native failure).
+	Outcome(context.Context, string) (phase string, verified *bool, err error)
 }
 type Queue interface {
 	PlanIn(context.Context, *sql.Tx, []dispatchqueue.Entry) error
@@ -55,7 +56,11 @@ func New(ctx context.Context, db *sql.DB, src Source, q Queue) (*Store, error) {
 	_, e := db.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS personal_ai_settings(id INTEGER PRIMARY KEY CHECK(id=1),enabled INTEGER NOT NULL);
  INSERT OR IGNORE INTO personal_ai_settings VALUES(1,0);
  CREATE TABLE IF NOT EXISTS personal_ai_plans(seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,rev INTEGER NOT NULL,replans INTEGER NOT NULL,adopted INTEGER NOT NULL,offline INTEGER NOT NULL DEFAULT 0,digest TEXT NOT NULL,blue BLOB NOT NULL,policy BLOB NOT NULL,report BLOB NOT NULL);`)
-	return &Store{db: db, src: src, q: q, now: time.Now}, e
+	s := &Store{db: db, src: src, q: q, now: time.Now}
+	if e == nil {
+		e = s.awayInit(ctx)
+	}
+	return s, e
 }
 func (s *Store) Enabled(ctx context.Context) (on bool, e error) {
 	e = s.db.QueryRowContext(ctx, "SELECT enabled FROM personal_ai_settings WHERE id=1").Scan(&on)
@@ -189,7 +194,7 @@ func (s *Store) Read(ctx context.Context, id string) (Saved, error) {
 		case "handoff":
 			state = "handoff_pending"
 		case "completed":
-			if verified {
+			if verified != nil && *verified {
 				state = "verified"
 			} else {
 				state = "evidence_required"

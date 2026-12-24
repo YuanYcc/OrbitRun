@@ -36,14 +36,36 @@ func (h *Handler) SetCodexRefresher(r CodexRefresher) {
 }
 
 func readTaskCost(w http.ResponseWriter, r *http.Request) (*float64, bool) {
-	raw := r.URL.Query().Get("task_cost")
-	if raw == "" {
+	return readQuotaCost(w, r, "task_cost")
+}
+
+// Preserve the original percentage-point query fields. New callers can use
+// integer basis points (1 basis point = 0.01 percentage point) explicitly.
+// Never silently reinterpret fractions or choose between ambiguous values.
+func readQuotaCost(w http.ResponseWriter, r *http.Request, name string) (*float64, bool) {
+	q := r.URL.Query()
+	old, basis := q[name], q[name+"_bps"]
+	invalid := func() (*float64, bool) {
+		respondError(w, http.StatusBadRequest, name+" must be 0-100 percentage points or "+name+"_bps must be an integer 0-10000; provide only one")
+		return nil, false
+	}
+	if len(old) > 1 || len(basis) > 1 || len(old) != 0 && len(basis) != 0 {
+		return invalid()
+	}
+	if len(basis) == 1 {
+		bps, err := strconv.Atoi(basis[0])
+		if err != nil || bps < 0 || bps > 10000 {
+			return invalid()
+		}
+		v := float64(bps) / 100
+		return &v, true
+	}
+	if len(old) == 0 || old[0] == "" {
 		return nil, true
 	}
-	v, err := strconv.ParseFloat(raw, 64)
-	if err != nil || math.IsNaN(v) || v < 0 || v > 100 {
-		respondError(w, http.StatusBadRequest, "task_cost must be 0-100 percentage points")
-		return nil, false
+	v, err := strconv.ParseFloat(old[0], 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > 100 {
+		return invalid()
 	}
 	return &v, true
 }
@@ -72,24 +94,22 @@ func (h *Handler) QuotaNow(w http.ResponseWriter, r *http.Request) {
 		provider = "codex"
 	}
 	quota := r.URL.Query().Get("quota")
-	var weeklyCost *float64
-	if raw := r.URL.Query().Get("weekly_cost"); raw != "" {
-		v, e := strconv.ParseFloat(raw, 64)
-		if e != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 || v > 100 {
-			respondError(w, 400, "weekly_cost must be 0–100 percentage points")
-			return
-		}
-		weeklyCost = &v
+	weeklyCost, ok := readQuotaCost(w, r, "weekly_cost")
+	if !ok {
+		return
 	}
 	now := time.Now().UTC()
-	body := h.quotaNow(r.Context(), provider, quota, taskCost, now)
+	// The selected-window forecast and two-window manual fit share the same
+	// primary observations, not two independent global account selections.
+	forecastCost := taskCost
+	if quota == "seven_day" && weeklyCost != nil {
+		forecastCost = weeklyCost
+	}
+	body, window := h.quotaNowWindow(r.Context(), provider, quota, forecastCost, now)
 	body["task_estimate"] = "unknown"
 	if provider == "codex" || provider == "anthropic" {
 		reader := agents.StoreReader{DB: h.store, Context: r.Context()}
-		primary, err := reader.Window(provider)
-		if err == nil {
-			body["task_estimate"] = taskBudget(reader.NamedWindows(provider, primary, now), taskCost, weeklyCost)
-		}
+		body["task_estimate"] = taskBudget(reader.NamedWindows(provider, window, now), taskCost, weeklyCost)
 	}
 	respondJSON(w, http.StatusOK, body)
 }
@@ -173,6 +193,11 @@ func taskBudget(w map[string]agents.Reading, shortCost, weekCost *float64) strin
 }
 
 func (h *Handler) quotaNow(ctx context.Context, provider, quota string, taskCost *float64, now time.Time) map[string]any {
+	out, _ := h.quotaNowWindow(ctx, provider, quota, taskCost, now)
+	return out
+}
+
+func (h *Handler) quotaNowWindow(ctx context.Context, provider, quota string, taskCost *float64, now time.Time) (map[string]any, agents.Window) {
 	out := map[string]any{
 		"provider": provider,
 		"verdict":  sounding.VerdictInsufficient,
@@ -182,7 +207,7 @@ func (h *Handler) quotaNow(ctx context.Context, provider, quota string, taskCost
 		names, err := h.store.QuotaNamesContext(ctx, provider)
 		if err != nil || len(names) == 0 {
 			out["reason"] = "no stored quota names for this provider"
-			return out
+			return out, agents.Window{}
 		}
 		quota = names[0]
 		if slices.Contains(names, "five_hour") {
@@ -194,13 +219,19 @@ func (h *Handler) quotaNow(ctx context.Context, provider, quota string, taskCost
 	if err != nil {
 		out["verdict"] = sounding.VerdictInsufficient
 		out["reason"] = "quota history is not available for this provider"
-		return out
+		return out, agents.Window{}
 	}
 	if len(points) == 0 {
-		return out
+		return out, agents.Window{}
 	}
 	last := points[len(points)-1]
-	window := agents.HistoryWindow(quota, points)
+	reader := agents.StoreReader{DB: h.store, Context: ctx}
+	window, err := reader.HistoryWithNamedWindows(provider, quota, points)
+	if err != nil {
+		// The primary observation remains valid but a failed sibling read
+		// must not produce a definitive paired-window verdict.
+		window.Named = nil
+	}
 	out["fresh"] = window.Current(now)
 	out["last_updated"] = last.At.UTC().Format(time.RFC3339)
 	out["age_seconds"] = int(now.Sub(last.At).Seconds())
@@ -208,7 +239,7 @@ func (h *Handler) quotaNow(ctx context.Context, provider, quota string, taskCost
 		out["reset"] = "unknown"
 		out["verdict"] = sounding.VerdictUnknownReset
 		out["reason"] = "the provider sample has no reset time"
-		return out
+		return out, window
 	}
 	out["resets_at"] = last.ResetsAt.UTC().Format(time.RFC3339)
 	seconds := int(last.ResetsAt.Sub(now).Seconds())
@@ -217,25 +248,25 @@ func (h *Handler) quotaNow(ctx context.Context, provider, quota string, taskCost
 		out["seconds_remaining"] = 0
 		out["verdict"] = sounding.VerdictUnknownReset
 		out["reason"] = "the stored reset time is already past"
-		return out
+		return out, window
 	}
 	out["reset"] = "known"
 	out["seconds_remaining"] = seconds
 	if taskCost == nil {
 		out["verdict"] = "unknown"
 		out["reason"] = "no task cost was given, so remaining quota cannot be compared with a task"
-		return out
+		return out, window
 	}
 	fit := window.Forecast(*taskCost, now)
 	if fit.Verdict == sounding.VerdictInsufficient && fit.Reason == agents.StaleSampleReason {
 		out["verdict"] = "unknown"
 		out["reason"] = fit.Reason
-		return out
+		return out, window
 	}
 	fit, _ = sounding.Annotate(fit, "")
 	out["verdict"] = fit.Verdict
 	out["reason"] = fit.Reason
 	out["confidence"] = fit.Confidence
 	out["samples"] = fit.UsedSamples
-	return out
+	return out, window
 }

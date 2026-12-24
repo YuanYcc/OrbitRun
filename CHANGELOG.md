@@ -4,6 +4,15 @@
 
 ## English
 
+### v1.6.0 Preview 1 — Local candidate (not published)
+
+- Keep selected quota, paired-window estimates and reset evidence on one account; missing or stale readings remain unknown. Explicit basis-point query parameters are additive to the existing HTTP API.
+- Separate a recent quota observation from a verified live account. Show status and service failures instead of false online/refresh claims; prepare a local, reviewed handoff from an Agent row.
+- Invalidate an old handoff when a new source is rejected or still loading. Require reviewed source and destination before sending; retain decisions and discarded approaches in the manual template.
+- Away Mode records actual verifier pass/fail/unknown; missing durable start acknowledgement, uncertain settlement or failed verification cannot advance the DAG. Real unattended execution remains unavailable without a trusted hard-cap host.
+- Report the extent of chronological quota-model validation separately from whether the historical estimate exists.
+
+
 ### [v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
 
 - Select favorite tools and manage platforms across the Agent list and usage tabs. Restore previous visibility and polling preferences from the recycle bin.
@@ -64,6 +73,15 @@
 ---
 
 ## 简体中文
+
+### v1.6.0 Preview 1 — 本地候选版（未公开发布）
+
+- 本次所选额度、配对窗口任务估计及重置依据绑定同一账号；缺失/过期仍为未知。新增明确基点查询参数，兼容旧 HTTP API。
+- 区分近期额度采样与已验证在线账号，真实展示服务失败及刷新结果；可从 Agent 行直接准备本地人工审阅交接。
+- 新来源非法或还未读取时作废旧交接内容；发送前确认来源和目标，手动模板保留决策及排除方案。
+- 暂离模式区分验收通过、失败与未知；缺少持久启动回执、费用未结算或验收失败不能进入后续 DAG 步骤。真实无人值守执行仍需可信硬封顶宿主。
+- 历史预测结果是否存在，与时间留出回测表现分开报告。
+
 
 ### [v1.5.0 公开预览版 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
 

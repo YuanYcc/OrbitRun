@@ -59,23 +59,38 @@ func (r StoreReader) history(provider string) (Window, error) {
 		}
 		return Window{}, err
 	}
+	return r.HistoryWithNamedWindows(provider, name, points)
+}
+
+// HistoryWithNamedWindows anchors both named windows to the account selected
+// by the already-read primary observations. It never performs a second global
+// account selection. A missing sibling is unknown, even if another account
+// has a newer reading for that window. Account identifiers remain internal.
+func (r StoreReader) HistoryWithNamedWindows(provider, name string, points []store.HistoryPoint) (Window, error) {
 	out := HistoryWindow(name, points)
 	if len(points) == 0 || (provider != "codex" && provider != "anthropic") {
 		return out, nil
 	}
+	ctx := r.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	account := points[len(points)-1].AccountID
+	if account < 0 || r.DB == nil {
+		return out, nil
+	}
 	out.Named = map[string]Point{}
 	for _, window := range []string{"five_hour", "seven_day"} {
 		if name == window {
 			out.Named[window] = out.Points[len(out.Points)-1]
-		} else if slices.Contains(names, window) {
-			other, err := r.DB.QuotaHistoryContext(ctx, provider, window, account, 1)
-			if err != nil {
-				return Window{}, err
-			}
-			if len(other) > 0 && other[0].AccountID == account {
-				out.Named[window] = fromHistory(other[0])
-			}
+			continue
+		}
+		other, err := r.DB.QuotaHistoryContext(ctx, provider, window, account, 1)
+		if err != nil {
+			return out, err
+		}
+		if len(other) > 0 && other[0].AccountID == account {
+			out.Named[window] = fromHistory(other[0])
 		}
 	}
 	return out, nil

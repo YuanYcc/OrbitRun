@@ -75,7 +75,7 @@ func (s *Store) AwayRun(ctx context.Context, id string, executor AwayExecutor) (
 			return s.AwayStatus(ctx, id)
 		}
 		expected := v.seq + 1
-		var attempted, permitted, acked atomic.Bool
+		var attempted, permitted, ackAttempted, acked atomic.Bool
 		permit := func() error {
 			if !attempted.CompareAndSwap(false, true) {
 				return ErrState
@@ -100,7 +100,7 @@ func (s *Store) AwayRun(ctx context.Context, id string, executor AwayExecutor) (
 			return nil
 		}
 		started := func(actual dispatchplan.Target) error {
-			if !permitted.Load() || actual != st.Target || !acked.CompareAndSwap(false, true) {
+			if !permitted.Load() || actual != st.Target || !ackAttempted.CompareAndSwap(false, true) {
 				return ErrBlocked
 			}
 			current, e := s.awayLoad(run, id)
@@ -113,6 +113,7 @@ func (s *Store) AwayRun(ctx context.Context, id string, executor AwayExecutor) (
 			if e != nil || !ok {
 				return ErrBlocked
 			}
+			acked.Store(true) // only after the durable, revision-bound write
 			return nil
 		}
 
@@ -122,7 +123,7 @@ func (s *Store) AwayRun(ctx context.Context, id string, executor AwayExecutor) (
 			if !permitted.Load() {
 				lease.Release()
 			}
-			completed <- awayCompleted{receipt, err, permitted.Load(), true}
+			completed <- awayCompleted{receipt: receipt, err: err, permitted: permitted.Load(), acked: acked.Load(), returned: true}
 		}()
 		ticker := time.NewTicker(25 * time.Millisecond)
 		var reply awayCompleted
@@ -174,6 +175,7 @@ type awayCompleted struct {
 	receipt   AwayReceipt
 	err       error
 	permitted bool
+	acked     bool
 	returned  bool
 }
 
@@ -219,6 +221,11 @@ func (s *Store) awayFinish(ctx context.Context, id string, i int, cap int64, c a
 		known := terminal && r.CostMicros != nil && *r.CostMicros >= 0
 		if terminal {
 			st.ActualModel = r.Target.Model
+			phase, result, e := s.src.Outcome(ctx, st.Draft)
+			if e == nil && result != nil && ((phase == "completed" && *result) || (phase == "failed" && !*result)) {
+				st.VerificationKnown = true
+				st.Verified = *result
+			}
 		}
 		if unsent {
 			v.UnsettledMicros = 0
@@ -231,13 +238,11 @@ func (s *Store) awayFinish(ctx context.Context, id string, i int, cap int64, c a
 				v.SpentMicros += *r.CostMicros
 			}
 			v.UnsettledMicros = 0
-			phase, verified, e := s.src.Outcome(ctx, st.Draft)
-			st.Verified = e == nil && phase == "completed" && verified
 		}
 		if v.Reason != "" {
 			reason = v.Reason
 		}
-		if reason == "" && (!known || c.err != nil || !st.Verified || *r.CostMicros > cap) {
+		if reason == "" && (!known || !c.acked || c.err != nil || !st.Verified || *r.CostMicros > cap) {
 			switch {
 			case known && *r.CostMicros > cap:
 				reason = "budget_breach"
@@ -247,8 +252,14 @@ func (s *Store) awayFinish(ctx context.Context, id string, i int, cap int64, c a
 				reason = "start_rejected"
 			case !known:
 				reason = "outcome_unconfirmed"
-			default:
+			case !c.acked:
+				reason = "start_unconfirmed"
+			case !st.VerificationKnown:
+				reason = "verification_unconfirmed"
+			case !st.Verified:
 				reason = "verification_failed"
+			default:
+				reason = "executor_error"
 			}
 		}
 		st.Status = "verified"

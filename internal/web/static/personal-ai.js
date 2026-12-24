@@ -141,7 +141,7 @@ function renderAwayStatus(){
  $('awayAuthorize').disabled=busy||!current||!awayAvailable||awayUnknown||!picked||!$('awayStop').checked;
  const limits=$('awayLimits');limits.replaceChildren();limits.hidden=!v||p==='off';
  $('awayReason').hidden=!v?.reason;
- const why={zh:{budget_limit:'预算不够，未启动下一步',budget_breach:'实际消耗超出受保护的额度',hard_budget_unavailable:'执行端无法硬封顶',step_limit:'已达到最大启动步数',verification_failed:'本步未通过验收',revoked:'你已撤销本次授权',authorization_invalid:'计划已变更或权限关闭，旧授权失效',timeout:'已到授权截止时间',runner_cancelled:'执行进程已停止连接',runner_not_observed:'没有收到执行进程的最新状态',state_unavailable:'执行状态暂时无法核实',outcome_unconfirmed:'未能确认原任务已结束',charge_unsettled:'原任务已结束，费用尚未结算'}}[l];
+ const why={zh:{budget_limit:'预算不够，未启动下一步',budget_breach:'实际消耗超出受保护的额度',hard_budget_unavailable:'执行端无法硬封顶',step_limit:'已达到最大启动步数',verification_failed:'本步未通过验收',start_unconfirmed:'未收到持久的原任务启动回执，已停止后续步骤',verification_unconfirmed:'未能确认已完成预设验收，已停止后续步骤',executor_error:'执行器发生错误，已停止后续步骤',revoked:'你已撤销本次授权',authorization_invalid:'计划已变更或权限关闭，旧授权失效',timeout:'已到授权截止时间',runner_cancelled:'执行进程已停止连接',runner_not_observed:'没有收到执行进程的最新状态',state_unavailable:'执行状态暂时无法核实',outcome_unconfirmed:'未能确认原任务已结束',charge_unsettled:'原任务已结束，费用尚未结算'}}[l];
  $('awayReason').textContent=why?.[v?.reason]||v?.reason||'';
  if(v&&p!=='off'){
   const put=(label,value)=>{const box=add(limits,'div');add(box,'dt',aw[label]);add(box,'dd',String(value));};

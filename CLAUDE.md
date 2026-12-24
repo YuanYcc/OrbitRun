@@ -1,4 +1,4 @@
-# onWatch
+# OrbitRun
 
 Go CLI for AI quota tracking. Polls 21 providers → SQLite → Material Design 3 dashboard.
 
@@ -9,7 +9,14 @@ Background daemon (<50MB RAM) tracking: Anthropic, Synthetic, Z.ai, Copilot, Cod
 ## Code Map
 
 ```
-cmd/onwatch/                # CLI entry, daemon lifecycle (main.go, setup.go, service_cmd.go, menubar_*.go)
+cmd/onwatch/
+├── main.go, cli.go         # Startup sequence and CLI dispatch
+├── runtime_config.go       # Configuration and provider detection
+├── database.go             # Database location and startup migrations
+├── provider_*.go           # Clients, trackers, polling, notifications and agent factories
+├── dashboard_server.go     # Handler dependencies and trusted proxy configuration
+├── service_lifecycle.go    # Start, readiness, maintenance and graceful shutdown
+└── daemon.go, process.go   # Subprocesses and PID ownership
 internal/
 ├── api/                    # HTTP clients + types per provider
 │   └── {provider}_client.go, {provider}_types.go

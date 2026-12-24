@@ -6,14 +6,14 @@
   "publisher": "onllm-dev",
   "license": "GPL-3.0-only",
   "icon": "media/icon.png",
-  "homepage": "https://github.com/onllm-dev/onWatch/blob/main/docs/VSCODE_EXTENSION.md",
+  "homepage": "https://github.com/YuanYcc/OrbitRun/blob/main/docs/VSCODE_EXTENSION.md",
   "repository": {
     "type": "git",
-    "url": "https://github.com/onllm-dev/onWatch.git",
+    "url": "https://github.com/YuanYcc/OrbitRun.git",
     "directory": "extensions/vscode"
   },
   "bugs": {
-    "url": "https://github.com/onllm-dev/onWatch/issues"
+    "url": "https://github.com/YuanYcc/OrbitRun/issues"
   },
   "engines": {
     "vscode": "^1.90.0",

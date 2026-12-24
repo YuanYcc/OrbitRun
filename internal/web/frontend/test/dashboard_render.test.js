@@ -20,7 +20,7 @@ const {
   State,
   buildInsightCardsHTML,
   computeYMax,
-  escapeHtml,
+  escapeHTML,
   fetchCycles,
   getQuotaDisplayName,
   legendLabelOptions,
@@ -163,7 +163,7 @@ describe('dashboard output escaping', () => {
 
   it('escapes quotes in the settings helper, which feeds attribute values', () => {
     const el = container('attr');
-    el.innerHTML = `<button data-name="${escapeHtml(ATTR_PAYLOAD)}">x</button>`;
+    el.innerHTML = `<button data-name="${escapeHTML(ATTR_PAYLOAD)}">x</button>`;
     const button = el.querySelector('button');
     expect(button.hasAttribute('onmouseover')).toBe(false);
     expect(button.dataset.name).toBe(ATTR_PAYLOAD);

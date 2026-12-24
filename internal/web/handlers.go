@@ -2691,13 +2691,7 @@ func (h *Handler) Dashboard(w http.ResponseWriter, r *http.Request) {
 	hasAntigravity := hasVisibleProvider("antigravity")
 	hasMiniMax := hasVisibleProvider("minimax")
 	hasAlibaba := hasVisibleProvider("alibaba")
-	hasOpenRouter := hasVisibleProvider("openrouter")
-	hasMoonshot := hasVisibleProvider("moonshot")
-	hasDeepSeek := hasVisibleProvider("deepseek")
 	hasToolsVisible := hasVisibleProvider("api-integrations")
-	_ = hasOpenRouter // used by template if needed
-	_ = hasMoonshot
-	_ = hasDeepSeek
 	data := map[string]interface{}{
 		"Title":           "Dashboard",
 		"PlatformView":    h.platformView(h.providerVisibilityMap()),
@@ -4737,12 +4731,10 @@ func (h *Handler) buildOpenRouterInsights(hidden map[string]bool) insightsRespon
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to collect OpenRouter usage data. Insights appear after a few snapshots.",
+			Desc:  "Keep OrbitRun running to collect OpenRouter usage data. Insights appear after a few snapshots.",
 		})
 		return resp
 	}
-
-	now := time.Now().UTC()
 
 	// Stats cards
 	if !hidden["usage"] {
@@ -4809,8 +4801,6 @@ func (h *Handler) buildOpenRouterInsights(hidden map[string]bool) insightsRespon
 			})
 		}
 	}
-
-	_ = now // for potential future time-based insights
 
 	return resp
 }
@@ -5386,7 +5376,10 @@ func (h *Handler) summaryBoth(w http.ResponseWriter, r *http.Request) {
 		response["minimax"] = h.buildMiniMaxSummaryMap(h.defaultMiniMaxAccountID())
 	}
 	if h.config.HasProvider("gemini") && h.geminiTracker != nil {
-		modelIDs, _ := h.store.QueryAllGeminiModelIDs()
+		modelIDs, modelIDsErr := h.store.QueryAllGeminiModelIDs()
+		if modelIDsErr != nil {
+			h.logger.Warn("Failed to load quota names", "error", modelIDsErr)
+		}
 		var geminiSummaries []map[string]interface{}
 		for _, modelID := range modelIDs {
 			if summary, err := h.geminiTracker.UsageSummary(modelID); err == nil && summary != nil {
@@ -6352,12 +6345,17 @@ func (h *Handler) buildSyntheticInsights(hidden map[string]bool, rangeDur time.D
 	d7 := now.Add(-7 * 24 * time.Hour)
 
 	// Fetch cycle data for all quota types (last 30 days for insights, rangeDur for stats)
-	subCycles, _ := h.store.QueryCyclesSince("subscription", d30)
-	searchCycles, _ := h.store.QueryCyclesSince("search", d30)
-	toolCycles, _ := h.store.QueryCyclesSince("toolcall", d30)
+	subCycles, subCyclesErr := h.store.QueryCyclesSince("subscription", d30)
+	markPartial(&resp.partial, subCyclesErr)
+	searchCycles, searchCyclesErr := h.store.QueryCyclesSince("search", d30)
+	markPartial(&resp.partial, searchCyclesErr)
+	toolCycles, toolCyclesErr := h.store.QueryCyclesSince("toolcall", d30)
+	markPartial(&resp.partial, toolCyclesErr)
 
-	sessions, _ := h.store.QuerySessionHistory()
-	latest, _ := h.store.QueryLatest()
+	sessions, sessionsErr := h.store.QuerySessionHistory()
+	markPartial(&resp.partial, sessionsErr)
+	latest, latestErr := h.store.QueryLatest()
+	markPartial(&resp.partial, latestErr)
 
 	var subLimit float64
 	if latest != nil {
@@ -6532,7 +6530,7 @@ func (h *Handler) buildSyntheticInsights(hidden map[string]bool, rangeDur time.D
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to build up usage data. Deep insights will appear after a few cycles.",
+			Desc:  "Keep OrbitRun running to build up usage data. Deep insights will appear after a few cycles.",
 		})
 	}
 
@@ -6564,7 +6562,7 @@ func (h *Handler) buildZaiInsights(hidden map[string]bool) insightsResponse {
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to collect Z.ai usage data. Insights appear after a few snapshots.",
+			Desc:  "Keep OrbitRun running to collect Z.ai usage data. Insights appear after a few snapshots.",
 		})
 		return resp
 	}
@@ -6595,8 +6593,10 @@ func (h *Handler) buildZaiInsights(hidden map[string]bool) insightsResponse {
 	// Historical snapshots for rate/trend computation
 	d24h := now.Add(-24 * time.Hour)
 	d7d := now.Add(-7 * 24 * time.Hour)
-	snapshots24h, _ := h.store.QueryZaiRange(d24h, now)
-	snapshots7d, _ := h.store.QueryZaiRange(d7d, now)
+	snapshots24h, snapshots24hErr := h.store.QueryZaiRange(d24h, now)
+	markPartial(&resp.partial, snapshots24hErr)
+	snapshots7d, snapshots7dErr := h.store.QueryZaiRange(d7d, now)
+	markPartial(&resp.partial, snapshots7dErr)
 
 	// Plan capacity: "usage" field IS the daily budget (resets daily)
 	dailyTokenBudget := tokensBudget // e.g., 200,000,000 tokens/day
@@ -7043,8 +7043,11 @@ func (h *Handler) buildAnthropicCurrentForAccountOK(account int64) (response map
 // buildAnthropicCurrentFallback uses the single latest snapshot when per-quota
 // merge fails. This preserves the original behavior as a safety net.
 func (h *Handler) buildAnthropicCurrentFallback(response map[string]interface{}) map[string]interface{} {
-	response, _, _ = h.buildAnthropicCurrentFallbackOK(response, 0)
-	return response
+	result, readOK, _ := h.buildAnthropicCurrentFallbackOK(response, 0)
+	if !readOK {
+		h.logger.Warn("Failed to read Anthropic fallback data")
+	}
+	return result
 }
 
 // buildAnthropicCurrentFallbackOK is buildAnthropicCurrentFallback with an
@@ -7391,7 +7394,7 @@ func (h *Handler) buildAnthropicInsightsForAccount(hidden map[string]bool, range
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to collect Anthropic usage data. Insights will appear after a few snapshots.",
+			Desc:  "Keep OrbitRun running to collect Anthropic usage data. Insights will appear after a few snapshots.",
 		})
 		return resp
 	}
@@ -7489,7 +7492,7 @@ func (h *Handler) buildAnthropicInsightsForAccount(hidden map[string]bool, range
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to build up usage data. Deep insights will appear after a few cycles.",
+			Desc:  "Keep OrbitRun running to build up usage data. Deep insights will appear after a few cycles.",
 		})
 	}
 
@@ -7914,7 +7917,10 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			h.logger.Error("failed to get hidden_insights setting", "error", err)
 		} else if hiVal != "" {
-			_ = json.Unmarshal([]byte(hiVal), &hiddenInsights)
+			if err := json.Unmarshal([]byte(hiVal), &hiddenInsights); err != nil {
+				h.logger.Warn("Invalid hidden insights, using defaults")
+				hiddenInsights = nil
+			}
 		}
 		if settings, err := h.store.GetMenubarSettings(); err != nil {
 			h.logger.Error("failed to get menubar settings", "error", err)
@@ -7941,7 +7947,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 
 	// SMTP settings (never return the actual password)
 	if h.store != nil {
-		smtpJSON, _ := h.store.GetSetting("smtp")
+		smtpJSON := h.optionalSetting("smtp")
 		if smtpJSON != "" {
 			var smtp map[string]interface{}
 			if json.Unmarshal([]byte(smtpJSON), &smtp) == nil {
@@ -7956,7 +7962,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Notification settings
-		notifJSON, _ := h.store.GetSetting("notifications")
+		notifJSON := h.optionalSetting("notifications")
 		if notifJSON != "" {
 			var notif map[string]interface{}
 			if json.Unmarshal([]byte(notifJSON), &notif) == nil {
@@ -7965,7 +7971,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Webhook settings (never return the actual bearer token)
-		webhookJSON, _ := h.store.GetSetting("webhook")
+		webhookJSON := h.optionalSetting("webhook")
 		if webhookJSON != "" {
 			var wh map[string]interface{}
 			if json.Unmarshal([]byte(webhookJSON), &wh) == nil {
@@ -7977,7 +7983,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Provider visibility settings
-		visJSON, _ := h.store.GetSetting("provider_visibility")
+		visJSON := h.optionalSetting("provider_visibility")
 		if visJSON != "" {
 			var vis map[string]interface{}
 			if json.Unmarshal([]byte(visJSON), &vis) == nil {
@@ -7993,7 +7999,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		result["dashboard_provider_labels"] = h.loadDashboardProviderLabels()
 
-		toolsVisJSON, _ := h.store.GetSetting("api_integrations_visibility")
+		toolsVisJSON := h.optionalSetting("api_integrations_visibility")
 		if toolsVisJSON != "" {
 			var toolsVis map[string]bool
 			if json.Unmarshal([]byte(toolsVisJSON), &toolsVis) == nil {
@@ -8019,7 +8025,7 @@ func (h *Handler) GetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Provider-specific settings (overrides .env)
-		provJSON, _ := h.store.GetSetting("provider_settings")
+		provJSON := h.optionalSetting("provider_settings")
 		if provJSON != "" {
 			var prov map[string]interface{}
 			if json.Unmarshal([]byte(provJSON), &prov) == nil {
@@ -8130,7 +8136,10 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		if keys == nil {
 			keys = []string{}
 		}
-		hiddenJSON, _ := json.Marshal(keys)
+		hiddenJSON, encoded := h.encodeForStorage(w, keys)
+		if !encoded {
+			return
+		}
 		if err := h.store.SetSetting("hidden_insights", string(hiddenJSON)); err != nil {
 			h.logger.Error("failed to save hidden_insights setting", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save setting")
@@ -8186,14 +8195,12 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		// encrypted again: each extra layer reached the mail server as the
 		// password ("500 5.5.2 Line too long").
 		if smtp.Password == "" {
-			existingJSON, _ := h.store.GetSetting("smtp")
-			if existingJSON != "" {
-				var existing map[string]interface{}
-				if json.Unmarshal([]byte(existingJSON), &existing) == nil {
-					if pwd, ok := existing["password"].(string); ok {
-						smtp.Password = pwd
-					}
-				}
+			var existing map[string]interface{}
+			if !h.readSettingsForUpdate(w, "smtp", &existing) {
+				return
+			}
+			if pwd, ok := existing["password"].(string); ok {
+				smtp.Password = pwd
 			}
 		} else {
 			// A typed password is always plaintext: encrypt it exactly once.
@@ -8207,7 +8214,10 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			smtp.Password = encryptedPass
 		}
 
-		smtpJSON, _ := json.Marshal(smtp)
+		smtpJSON, encoded := h.encodeForStorage(w, smtp)
+		if !encoded {
+			return
+		}
 		if err := h.store.SetSetting("smtp", string(smtpJSON)); err != nil {
 			h.logger.Error("failed to save SMTP settings", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save SMTP settings")
@@ -8288,23 +8298,25 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		// when the client omits them. The reset-credit warning defaults on when
 		// it has never been saved.
 		if notif.Channels == nil || notif.NotifyResetCreditExpiry == nil {
-			if existingJSON, _ := h.store.GetSetting("notifications"); existingJSON != "" {
-				var existing struct {
-					Channels                *notify.NotificationChannels `json:"channels"`
-					NotifyResetCreditExpiry *bool                        `json:"notify_reset_credit_expiry"`
-				}
-				if json.Unmarshal([]byte(existingJSON), &existing) == nil {
-					if notif.Channels == nil {
-						notif.Channels = existing.Channels
-					}
-					if notif.NotifyResetCreditExpiry == nil {
-						notif.NotifyResetCreditExpiry = existing.NotifyResetCreditExpiry
-					}
-				}
+			var existing struct {
+				Channels                *notify.NotificationChannels `json:"channels"`
+				NotifyResetCreditExpiry *bool                        `json:"notify_reset_credit_expiry"`
+			}
+			if !h.readSettingsForUpdate(w, "notifications", &existing) {
+				return
+			}
+			if notif.Channels == nil {
+				notif.Channels = existing.Channels
+			}
+			if notif.NotifyResetCreditExpiry == nil {
+				notif.NotifyResetCreditExpiry = existing.NotifyResetCreditExpiry
 			}
 		}
 
-		notifJSON, _ := json.Marshal(notif)
+		notifJSON, encoded := h.encodeForStorage(w, notif)
+		if !encoded {
+			return
+		}
 		if err := h.store.SetSetting("notifications", string(notifJSON)); err != nil {
 			h.logger.Error("failed to save notification settings", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save notification settings")
@@ -8354,13 +8366,12 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 
 		// A blank token keeps the stored one: the UI never echoes it back.
 		if wh.BearerToken == "" {
-			if existingJSON, _ := h.store.GetSetting("webhook"); existingJSON != "" {
-				var existing map[string]interface{}
-				if json.Unmarshal([]byte(existingJSON), &existing) == nil {
-					if token, ok := existing["bearer_token"].(string); ok {
-						wh.BearerToken = token
-					}
-				}
+			var existing map[string]interface{}
+			if !h.readSettingsForUpdate(w, "webhook", &existing) {
+				return
+			}
+			if token, ok := existing["bearer_token"].(string); ok {
+				wh.BearerToken = token
 			}
 		}
 
@@ -8380,7 +8391,10 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			wh.BearerToken = encrypted
 		}
 
-		webhookJSON, _ := json.Marshal(wh)
+		webhookJSON, encoded := h.encodeForStorage(w, wh)
+		if !encoded {
+			return
+		}
 		if err := h.store.SetSetting("webhook", string(webhookJSON)); err != nil {
 			h.logger.Error("failed to save webhook settings", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save webhook settings")
@@ -8508,25 +8522,20 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			respondError(w, http.StatusBadRequest, "invalid provider_settings value")
 			return
 		}
-		// An empty payload changes nothing: do not re-apply settings or touch
-		// any agent (the full-reconcile path would otherwise restart every
-		// runtime-restartable provider).
+		// Never merge into a partially decoded map. A failed read could
+		// otherwise turn an unrelated UI edit into a credential deletion.
+		existing := make(map[string]interface{})
+		if !h.readSettingsForUpdate(w, "provider_settings", &existing) {
+			return
+		}
+		if existing == nil {
+			existing = make(map[string]interface{})
+		}
 		if len(provSettings) == 0 {
-			provJSON, _ := h.store.GetSetting("provider_settings")
-			existing := map[string]interface{}{}
-			if provJSON != "" {
-				_ = json.Unmarshal([]byte(provJSON), &existing)
-			}
 			stripProviderSecrets(existing)
 			result["provider_settings"] = existing
 			respondJSON(w, http.StatusOK, result)
 			return
-		}
-		// Deep-merge with existing settings: preserve fields not in the update
-		// (e.g. sensitive keys omitted from the form when unchanged).
-		existing := make(map[string]interface{})
-		if existingJSON, _ := h.store.GetSetting("provider_settings"); existingJSON != "" {
-			_ = json.Unmarshal([]byte(existingJSON), &existing)
 		}
 		// Snapshot the stored settings before merging so change detection can
 		// compare each incoming value against what was there. The UI sends
@@ -8543,7 +8552,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 				if old["region"] != region {
 					key, _ := p["api_key"].(string)
 					if strings.TrimSpace(key) == "" {
-						respondError(w, http.StatusBadRequest, "更改 Kimi API 地区需要输入对应站点的新 API Key。")
+						respondError(w, http.StatusBadRequest, "Changing the Kimi API region requires a new API key for that region.")
 						return
 					}
 				}
@@ -8587,7 +8596,10 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		// Sanitize known enum fields before persisting
 		sanitizeProviderSettings(existing)
-		merged, _ := json.Marshal(existing)
+		merged, encoded := h.encodeForStorage(w, existing)
+		if !encoded {
+			return
+		}
 		if err := h.store.SetSetting("provider_settings", string(merged)); err != nil {
 			h.logger.Error("failed to save provider settings", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save provider settings")
@@ -9781,13 +9793,14 @@ func (h *Handler) buildCopilotInsights(hidden map[string]bool, rangeDur time.Dur
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info",
 			Title: "Getting Started",
-			Desc:  "Keep onWatch running to collect Copilot usage data. Insights will appear after a few snapshots.",
+			Desc:  "Keep OrbitRun running to collect Copilot usage data. Insights will appear after a few snapshots.",
 		})
 		return resp
 	}
 
 	// Collect summaries for all quotas
-	quotaNames, _ := h.store.QueryAllCopilotQuotaNames()
+	quotaNames, quotaNamesErr := h.store.QueryAllCopilotQuotaNames()
+	markPartial(&resp.partial, quotaNamesErr)
 	summaries := map[string]*tracker.CopilotSummary{}
 	if h.copilotTracker != nil {
 		for _, name := range quotaNames {
@@ -11192,7 +11205,10 @@ func (h *Handler) minimaxAccountCreate(w http.ResponseWriter, r *http.Request) {
 		meta["region"] = req.Region
 	}
 	if len(meta) > 0 {
-		metaJSON, _ := json.Marshal(meta)
+		metaJSON, encoded := h.encodeForStorage(w, meta)
+		if !encoded {
+			return
+		}
 		if err := h.store.UpdateProviderAccountMetadata(acc.ID, string(metaJSON)); err != nil {
 			h.logger.Error("failed to update MiniMax account metadata", "error", err)
 		}
@@ -11279,7 +11295,10 @@ func (h *Handler) minimaxAccountUpdate(w http.ResponseWriter, r *http.Request) {
 			}
 			existing["region"] = *req.Region
 		}
-		metaJSON, _ := json.Marshal(existing)
+		metaJSON, encoded := h.encodeForStorage(w, existing)
+		if !encoded {
+			return
+		}
 		if err := h.store.UpdateProviderAccountMetadata(id, string(metaJSON)); err != nil {
 			h.logger.Error("failed to update MiniMax account metadata", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to update account")
@@ -11900,7 +11919,12 @@ func (h *Handler) buildMiniMaxCycleOverviewRows(groupBy string, limit int, accou
 		break
 	}
 	if len(quotaNames) == 0 {
-		quotaNames, _ = h.store.QueryAllMiniMaxModelNames(minimaxAccID)
+		names, err := h.store.QueryAllMiniMaxModelNames(minimaxAccID)
+		if err != nil {
+			h.logger.Warn("Cannot load MiniMax quota names", "error", err)
+		} else {
+			quotaNames = names
+		}
 	}
 	return rows, quotaNames, groupBy, nil
 }
@@ -12160,7 +12184,7 @@ func (h *Handler) buildMiniMaxInsights(accountID int64, hidden map[string]bool, 
 	if err != nil || latest == nil || len(latest.Models) == 0 {
 		resp.Insights = append(resp.Insights, insightItem{
 			Type: "info", Severity: "info", Title: "Getting Started",
-			Desc: "Keep onWatch running to collect MiniMax usage data. Insights will appear after a few snapshots.",
+			Desc: "Keep OrbitRun running to collect MiniMax usage data. Insights will appear after a few snapshots.",
 		})
 		return resp
 	}
@@ -12507,22 +12531,22 @@ func (h *Handler) insightsCodex(w http.ResponseWriter, r *http.Request, rangeDur
 	respondInsights(w, h.buildCodexInsights(accountID, hidden, rangeDur))
 }
 
-func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, rangeDur time.Duration) insightsResponse {
+func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, _ time.Duration) insightsResponse {
 	resp := insightsResponse{Stats: []insightStat{}, Insights: []insightItem{}}
-	_ = rangeDur
 	if h.store == nil {
 		return resp
 	}
 	latest, err := h.store.QueryLatestCodex(accountID)
 	markPartial(&resp.partial, err)
 	if err != nil || latest == nil {
-		resp.Insights = append(resp.Insights, insightItem{Type: "info", Severity: "info", Copy: cxcopy(map[string]string{"title": "gettingStarted", "description": "gettingStartedDesc"}), Title: "Getting Started", Desc: "Keep onWatch running to collect Codex usage data. Insights will appear after a few snapshots."})
+		resp.Insights = append(resp.Insights, insightItem{Type: "info", Severity: "info", Copy: cxcopy(map[string]string{"title": "gettingStarted", "description": "gettingStartedDesc"}), Title: "Getting Started", Desc: "Keep OrbitRun running to collect Codex usage data. Insights will appear after a few snapshots."})
 		return resp
 	}
 	normalizedLatest := *latest
 	normalizedLatest.Quotas = codexNormalizeQuotasForPlan(latest.PlanType, latest.Quotas)
 
-	quotaNames, _ := h.store.QueryAllCodexQuotaNames()
+	quotaNames, quotaNamesErr := h.store.QueryAllCodexQuotaNames()
+	markPartial(&resp.partial, quotaNamesErr)
 	summaries := map[string]*tracker.CodexSummary{}
 	if h.codexTracker != nil {
 		for _, name := range quotaNames {
@@ -12646,7 +12670,7 @@ func (h *Handler) buildCodexInsights(accountID int64, hidden map[string]bool, ra
 			Severity: "info",
 			Title:    "Collecting Insights",
 			Copy:     cxcopy(map[string]string{"title": "collecting", "description": "collectingDesc"}),
-			Desc:     "Keep onWatch running to collect enough Codex history for burn-rate and pace analytics.",
+			Desc:     "Keep OrbitRun running to collect enough Codex history for burn-rate and pace analytics.",
 		})
 	}
 
@@ -12676,7 +12700,7 @@ func codexPlanLabel(plan string) string {
 	return strings.Join(parts, " ")
 }
 
-const codexProUsageSourceNote = "Pro (More) weekly usage comes from Codex's usage API. Codex CLI /status may show a different effective percentage; onWatch displays the API-reported value unchanged."
+const codexProUsageSourceNote = "Pro (More) weekly usage comes from Codex's usage API. Codex CLI /status may show a different effective percentage; OrbitRun displays the API-reported value unchanged."
 
 func codexUsageSourceNote(planType string) string {
 	if strings.EqualFold(strings.TrimSpace(planType), "pro") {
@@ -13610,7 +13634,10 @@ func (h *Handler) loggingHistoryMiniMax(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if len(quotaNameSet) == 0 {
-		allNames, _ := h.store.QueryAllMiniMaxModelNames(minimaxAccID)
+		allNames, allNamesErr := h.store.QueryAllMiniMaxModelNames(minimaxAccID)
+		if allNamesErr != nil {
+			h.logger.Warn("Failed to load quota names", "error", allNamesErr)
+		}
 		for _, n := range allNames {
 			quotaNameSet[n] = true
 		}
@@ -13916,4 +13943,39 @@ func (h *Handler) AnthropicAccounts(w http.ResponseWriter, r *http.Request) {
 		out = append(out, entry)
 	}
 	respondJSON(w, http.StatusOK, map[string]interface{}{"accounts": out})
+}
+
+func (h *Handler) readSettingsForUpdate(w http.ResponseWriter, key string, dst any) bool {
+	raw, err := h.store.GetSetting(key)
+	if err == nil && raw != "" {
+		err = json.Unmarshal([]byte(raw), dst)
+	}
+	if err != nil {
+		// JSON errors can contain fragments of a secret.
+		h.logger.Error("Cannot preserve existing settings", "setting", key)
+		respondError(w, http.StatusInternalServerError, "failed to load existing settings")
+		return false
+	}
+	return true
+}
+
+func (h *Handler) optionalSetting(key string) string {
+	raw, err := h.store.GetSetting(key)
+	if err != nil {
+		h.logger.Warn("Cannot load optional setting", "setting", key)
+		return ""
+	}
+	return raw
+}
+
+// encodeForStorage keeps unsupported values and encoding errors out of
+// persistent settings. Neither the value nor the error may be safe to log.
+func (h *Handler) encodeForStorage(w http.ResponseWriter, value any) ([]byte, bool) {
+	data, err := json.Marshal(value)
+	if err != nil {
+		h.logger.Error("Cannot encode settings for storage")
+		respondError(w, http.StatusInternalServerError, "failed to encode settings")
+		return nil, false
+	}
+	return data, true
 }

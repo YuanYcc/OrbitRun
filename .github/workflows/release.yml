@@ -332,6 +332,7 @@ jobs:
 
   # Update Homebrew formula with new version and checksums
   homebrew:
+    if: vars.HOMEBREW_TAP != ''
     needs: [release, docker]
     runs-on: ubuntu-latest
     name: Update Homebrew Formula
@@ -357,6 +358,7 @@ jobs:
 
       - name: Compute checksums and update formula
         env:
+          TAP_REPOSITORY: ${{ vars.HOMEBREW_TAP }}
           TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           VERSION="${{ steps.version.outputs.version }}"
@@ -365,33 +367,33 @@ jobs:
           SHA_LINUX_ARM64=$(sha256sum /tmp/bins/onwatch-linux-arm64 | cut -d' ' -f1)
           SHA_LINUX_AMD64=$(sha256sum /tmp/bins/onwatch-linux-amd64 | cut -d' ' -f1)
 
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/onllm-dev/homebrew-tap.git" /tmp/tap
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPOSITORY}.git" /tmp/tap
           cd /tmp/tap
           mkdir -p Formula
 
           cat > Formula/onwatch.rb << 'FORMULA'
           class Onwatch < Formula
             desc "CLI tool for tracking AI API quotas across multiple providers"
-            homepage "https://github.com/onllm-dev/onwatch"
+            homepage "https://github.com/YuanYcc/OrbitRun"
             version "VERSION_PLACEHOLDER"
             license "GPL-3.0-only"
 
             on_macos do
               if Hardware::CPU.arm?
-                url "https://github.com/onllm-dev/onwatch/releases/download/vVERSION_PLACEHOLDER/onwatch-darwin-arm64"
+                url "https://github.com/YuanYcc/OrbitRun/releases/download/vVERSION_PLACEHOLDER/onwatch-darwin-arm64"
                 sha256 "SHA_DARWIN_ARM64_PLACEHOLDER"
               else
-                url "https://github.com/onllm-dev/onwatch/releases/download/vVERSION_PLACEHOLDER/onwatch-darwin-amd64"
+                url "https://github.com/YuanYcc/OrbitRun/releases/download/vVERSION_PLACEHOLDER/onwatch-darwin-amd64"
                 sha256 "SHA_DARWIN_AMD64_PLACEHOLDER"
               end
             end
 
             on_linux do
               if Hardware::CPU.arm?
-                url "https://github.com/onllm-dev/onwatch/releases/download/vVERSION_PLACEHOLDER/onwatch-linux-arm64"
+                url "https://github.com/YuanYcc/OrbitRun/releases/download/vVERSION_PLACEHOLDER/onwatch-linux-arm64"
                 sha256 "SHA_LINUX_ARM64_PLACEHOLDER"
               else
-                url "https://github.com/onllm-dev/onwatch/releases/download/vVERSION_PLACEHOLDER/onwatch-linux-amd64"
+                url "https://github.com/YuanYcc/OrbitRun/releases/download/vVERSION_PLACEHOLDER/onwatch-linux-amd64"
                 sha256 "SHA_LINUX_AMD64_PLACEHOLDER"
               end
             end

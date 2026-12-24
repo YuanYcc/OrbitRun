@@ -79,7 +79,7 @@ export interface TightestQuota {
   quota: QuotaMeter;
 }
 
-export const REPO_URL = "https://github.com/onllm-dev/onWatch";
+export const REPO_URL = "https://github.com/YuanYcc/OrbitRun";
 
 const SEVERITY_RANK: Record<Severity, number> = { healthy: 0, warning: 1, danger: 2, critical: 3 };
 

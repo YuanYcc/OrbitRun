@@ -1,6 +1,6 @@
 # Development Guide
 
-Build and run onWatch from source on any platform.
+Build and run OrbitRun from source on any platform.
 
 ---
 
@@ -15,8 +15,8 @@ Build and run onWatch from source on any platform.
 ## Quick Build
 
 ```bash
-git clone https://github.com/onllm-dev/onwatch.git
-cd onwatch
+git clone https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
 ./app.sh --build    # or: make build
 ```
 
@@ -130,8 +130,8 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w -X main.version=$
 ### 1. Clone and Setup
 
 ```bash
-git clone https://github.com/onllm-dev/onwatch.git
-cd onwatch
+git clone https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
 cp .env.example .env
 ```
 
@@ -448,7 +448,7 @@ onWatch includes a self-update system that downloads new releases from GitHub an
 
 ### Update Flow
 
-1. **Check**: Queries `https://api.github.com/repos/onllm-dev/onwatch/releases/latest` (cached for 1 hour)
+1. **Check**: Queries `https://api.github.com/repos/YuanYcc/OrbitRun/releases/latest` (cached for 1 hour)
 2. **Apply**: Reads the release's `SHA256SUMS`, downloads the platform-specific binary (capped at 200 MiB), validates magic bytes (ELF/Mach-O/PE) and the SHA-256, then replaces the current binary with an atomic rename (Unix) or backup-rename (Windows). A release with no checksum for the platform is refused
 3. **Migrate**: Fixes the systemd unit file if running under systemd (`Restart=always`, `RestartSec=5`)
 4. **Restart**: `systemctl restart` under systemd, `launchctl kickstart -k` under launchd, or a fresh spawn in standalone mode
@@ -482,7 +482,7 @@ macOS has no systemd equivalent, so onWatch manages a per-user LaunchAgent at `~
 
 Auto-start is opt-in. `install.sh`, `onwatch setup`, and `onwatch update` each offer it once when the agent is missing; declining writes `~/.onwatch/.autostart-declined` so the offer is not repeated. `ONWATCH_AUTOSTART=yes|no` answers the installer prompt non-interactively.
 
-The GitHub star prompt follows the same pattern: `install.sh`, `install.ps1` and `onwatch setup` offer it once when `gh auth status` succeeds and `gh api user/starred/onllm-dev/onwatch` says the repo is not starred yet; the outcome is remembered in `~/.onwatch/.star-prompted` so it never runs twice. Yes is the default: Enter, EOF and a missing terminal all star, so unattended installs star too. `ONWATCH_STAR=no` is the opt-out.
+The GitHub star prompt follows the same pattern: `install.sh`, `install.ps1` and `onwatch setup` offer it once when `gh auth status` succeeds and `gh api user/starred/YuanYcc/OrbitRun` says the repo is not starred yet; the outcome is remembered in `~/.onwatch/.star-prompted` so it never runs twice. Yes is the default: Enter, EOF and a missing terminal all star, so unattended installs star too. `ONWATCH_STAR=no` is the opt-out.
 
 ### Key Source Files
 

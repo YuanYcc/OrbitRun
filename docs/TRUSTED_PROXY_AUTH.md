@@ -60,7 +60,7 @@ On a shared or multi-user host, trusting loopback (`127.0.0.1`) exposes onWatch 
 ```yaml
 services:
   onwatch:
-    image: ghcr.io/onllm-dev/onwatch:latest
+    image: ghcr.io/yuanycc/orbitrun:latest
     networks: [proxy]
     environment:
       ONWATCH_AUTH_MODE: trusted_proxy

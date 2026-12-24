@@ -85,7 +85,7 @@ func runSetup() (err error) {
 
 	fmt.Println()
 	fmt.Printf("  %s%s%s\n", colorBold, i18n.T("cli.setup.title"), colorReset)
-	fmt.Printf("  %shttps://github.com/onllm-dev/onwatch%s\n", colorDim, colorReset)
+	fmt.Printf("  %shttps://github.com/YuanYcc/OrbitRun%s\n", colorDim, colorReset)
 	fmt.Println()
 
 	// Create directories
@@ -331,7 +331,7 @@ func collectAntigravitySource(reader *bufio.Reader) string {
 		"agy CLI only (richer weekly + 5h data; auto-launches agy)",
 		"IDE only (desktop language server)",
 	}
-	switch promptChoice(reader, "Which source should onWatch use?", options) {
+	switch promptChoice(reader, "Which source should OrbitRun use?", options) {
 	case 2:
 		return "cli"
 	case 3:
@@ -346,7 +346,7 @@ func collectAntigravitySource(reader *bufio.Reader) string {
 // token is stored in .env. Returns true if the user opts in.
 func collectGrok(reader *bufio.Reader, logger *slog.Logger) bool {
 	fmt.Printf("\n  %sGrok (xAI) Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads your Grok login from %s.%s\n", colorDim, api.GrokAuthPath(), colorReset)
+	fmt.Printf("  %sOrbitRun reads your Grok login from %s.%s\n", colorDim, api.GrokAuthPath(), colorReset)
 
 	if creds := api.DetectGrokCredentials(logger); creds != nil && creds.AccessToken != "" {
 		fmt.Printf("  %s ok %s  Detected Grok credentials at %s\n", colorGreen, colorReset, api.GrokAuthPath())
@@ -363,7 +363,7 @@ func collectGrok(reader *bufio.Reader, logger *slog.Logger) bool {
 // in .env. Returns true if the user opts in.
 func collectOpenCode(reader *bufio.Reader) bool {
 	fmt.Printf("\n  %sOpenCode (opencode-codex) Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads your ChatGPT OAuth login from the opencode-codex auth.json.%s\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun reads your ChatGPT OAuth login from the opencode-codex auth.json.%s\n", colorDim, colorReset)
 
 	if path := api.OpenCodeAuthPath(); path != "" {
 		if _, err := os.Stat(path); err == nil {
@@ -466,7 +466,7 @@ var verifyMuseKey = func(key, model string) (string, error) {
 // enabled flag and the explicit key ("" when auto-detect is used).
 func collectMuse(reader *bufio.Reader, logger *slog.Logger) (bool, string) {
 	fmt.Printf("\n  %sMuse (Meta) Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads your Muse coding-plan quota from the Meta Model API.%s\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun reads your Muse coding-plan quota from the Meta Model API.%s\n", colorDim, colorReset)
 
 	if creds := detectMuseCredentialsFunc(logger); creds != nil && creds.APIKey != "" {
 		fmt.Printf("  %s ok %s  Detected Muse credentials (%s)\n", colorGreen, colorReset, creds.Source)
@@ -531,7 +531,7 @@ var verifyCommandCodeKey = func(key, baseURL string) (string, error) {
 // ("" when auto-detect is used).
 func collectCommandCode(reader *bufio.Reader, logger *slog.Logger) (bool, string) {
 	fmt.Printf("\n  %sCommand Code Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads your Command Code credit balance and rate-limit windows from the Command Code API.%s\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun reads your Command Code credit balance and rate-limit windows from the Command Code API.%s\n", colorDim, colorReset)
 
 	if creds := detectCommandCodeCredentialsFunc(logger); creds != nil && creds.APIKey != "" {
 		fmt.Printf("  %s ok %s  Detected Command Code credentials (%s)\n", colorGreen, colorReset, creds.Source)
@@ -591,7 +591,7 @@ func collectZenmuxKey(reader *bufio.Reader) string {
 // Returns (enabled, cookiesFile, region).
 func collectAlibaba(reader *bufio.Reader) (bool, string, string) {
 	fmt.Printf("\n  %sAlibaba Token Plan Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads the console with your browser session cookies.%s\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun reads the console with your browser session cookies.%s\n", colorDim, colorReset)
 	fmt.Printf("  %sExport them per docs/ALIBABA_SETUP.md, then give the path to the export.%s\n", colorDim, colorReset)
 	fmt.Printf("  %sPress Enter to skip the file and add an account from the dashboard after install.%s\n", colorDim, colorReset)
 
@@ -729,7 +729,7 @@ var verifyOpenCodeGoKey = func(key string) (string, error) {
 func collectOpenCodeGo(reader *bufio.Reader, logger *slog.Logger) openCodeGoConfig {
 	_ = logger
 	fmt.Printf("\n  %sOpenCode Go Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch reads your Go plan's 5-hour, weekly and monthly meters.%s\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun reads your Go plan's 5-hour, weekly and monthly meters.%s\n", colorDim, colorReset)
 	fmt.Printf("  %sCreate a key in the OpenCode console: Keys -> Add Service Account (usage read).%s\n", colorDim, colorReset)
 
 	for {
@@ -846,7 +846,7 @@ func collectZaiConfig(reader *bufio.Reader) (string, string) {
 
 func collectAnthropicToken(reader *bufio.Reader, logger *slog.Logger) string {
 	fmt.Printf("\n  %sAnthropic (Claude Code) Token Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch can auto-detect your Claude Code credentials.%s\n\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun can auto-detect your Claude Code credentials.%s\n\n", colorDim, colorReset)
 
 	// Try auto-detection
 	if token := api.DetectAnthropicToken(logger); token != "" {
@@ -893,7 +893,7 @@ func collectAnthropicToken(reader *bufio.Reader, logger *slog.Logger) string {
 
 func collectCodexToken(reader *bufio.Reader, logger *slog.Logger) string {
 	fmt.Printf("\n  %sCodex Token Setup%s\n", colorBold, colorReset)
-	fmt.Printf("  %sonWatch can auto-detect your Codex OAuth token from auth.json.%s\n\n", colorDim, colorReset)
+	fmt.Printf("  %sOrbitRun can auto-detect your Codex OAuth token from auth.json.%s\n\n", colorDim, colorReset)
 
 	// Try auto-detection
 	if token := api.DetectCodexToken(logger); token != "" {
@@ -927,7 +927,7 @@ func writeEnvFile(path string, cfg *setupConfig) error {
 	var b strings.Builder
 
 	b.WriteString("# ===============================================================\n")
-	b.WriteString("# onWatch Configuration\n")
+	b.WriteString("# OrbitRun Configuration\n")
 	b.WriteString(fmt.Sprintf("# Generated by 'onwatch setup' on %s\n", time.Now().UTC().Format("2006-01-02 15:04:05 UTC")))
 	b.WriteString("# ===============================================================\n\n")
 

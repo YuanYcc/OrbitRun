@@ -131,7 +131,10 @@ type alibabaAccountMetadata struct {
 func parseAlibabaAccountMetadata(raw string) alibabaAccountMetadata {
 	var meta alibabaAccountMetadata
 	if strings.TrimSpace(raw) != "" {
-		_ = json.Unmarshal([]byte(raw), &meta)
+		if err := json.Unmarshal([]byte(raw), &meta); err != nil {
+			// Do not use partially decoded credentials or expose the raw metadata.
+			return alibabaAccountMetadata{}
+		}
 	}
 	return meta
 }
@@ -368,7 +371,10 @@ func (h *Handler) alibabaAccountCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if meta.Cookies != "" || meta.Region != "" {
-		metaJSON, _ := json.Marshal(meta)
+		metaJSON, encoded := h.encodeForStorage(w, meta)
+		if !encoded {
+			return
+		}
 		if err := h.store.UpdateProviderAccountMetadata(acc.ID, string(metaJSON)); err != nil {
 			h.logger.Error("failed to update Alibaba account metadata", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to save account")
@@ -465,7 +471,10 @@ func (h *Handler) alibabaAccountUpdate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if metaChanged {
-		metaJSON, _ := json.Marshal(meta)
+		metaJSON, encoded := h.encodeForStorage(w, meta)
+		if !encoded {
+			return
+		}
 		if err := h.store.UpdateProviderAccountMetadata(id, string(metaJSON)); err != nil {
 			h.logger.Error("failed to update Alibaba account metadata", "error", err)
 			respondError(w, http.StatusInternalServerError, "failed to update account")

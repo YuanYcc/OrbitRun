@@ -56,13 +56,14 @@ func (d dualHandler) Enabled(_ context.Context, level slog.Level) bool {
 }
 
 func (d dualHandler) Handle(ctx context.Context, r slog.Record) error {
+	var fileErr, stdoutErr error
 	if d.file.Enabled(ctx, r.Level) {
-		_ = d.file.Handle(ctx, r)
+		fileErr = d.file.Handle(ctx, r.Clone())
 	}
 	if d.stdout.Enabled(ctx, r.Level) {
-		_ = d.stdout.Handle(ctx, r)
+		stdoutErr = d.stdout.Handle(ctx, r)
 	}
-	return nil
+	return errors.Join(fileErr, stdoutErr)
 }
 
 func (d dualHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
@@ -85,7 +86,7 @@ func main() {
 	}
 	if len(os.Args) > 1 && os.Args[1] == "desktop-pet" {
 		if err := runDesktopPetCLI(os.Args[2:]); err != nil {
-			fmt.Fprintf(os.Stderr, "桌宠：%v\n", err)
+			fmt.Fprintf(os.Stderr, "Desktop pet: %v\n", err)
 			os.Exit(1)
 		}
 		return
@@ -104,8 +105,8 @@ func main() {
 		if runtime.GOOS == "windows" && len(os.Args) == 1 {
 			if strings.Contains(err.Error(), "provider must be configured") {
 				fmt.Fprintln(os.Stderr, "")
-				fmt.Fprintln(os.Stderr, "To set up onWatch, run the PowerShell installer:")
-				fmt.Fprintln(os.Stderr, "  irm https://raw.githubusercontent.com/onllm-dev/onwatch/main/install.ps1 | iex")
+				fmt.Fprintln(os.Stderr, "To set up OrbitRun, run the PowerShell installer:")
+				fmt.Fprintln(os.Stderr, "  irm https://raw.githubusercontent.com/YuanYcc/OrbitRun/main/install.ps1 | iex")
 				fmt.Fprintln(os.Stderr, "")
 				fmt.Fprintln(os.Stderr, "Or download install.bat from GitHub releases and double-click it.")
 				fmt.Fprintln(os.Stderr, "")
@@ -170,7 +171,7 @@ func printMenubarHelp() {
 
 func menubarHelpText() string {
 	return "" +
-		"onWatch Menubar Companion\n\n" +
+		"OrbitRun Menubar Companion\n\n" +
 		"Native tray icon for macOS, Linux (StatusNotifierItem) and Windows.\n" +
 		"The daemon starts it automatically in a desktop session; run it by\n" +
 		"hand when the daemon runs as a system service or on another host.\n\n" +
@@ -180,6 +181,21 @@ func menubarHelpText() string {
 		"  --debug        Run in foreground (logs to file, stdout gets warn/error)\n" +
 		"  --debugstdout  Run in foreground with all logs to stdout\n" +
 		"  --help         Show this help message\n"
+}
+
+// parsePIDRecord accepts both legacy PID files and PID:PORT records.
+// A malformed field cannot select a process or a port.
+func parsePIDRecord(data []byte) (int, int) {
+	rawPID, rawPort, _ := strings.Cut(strings.TrimSpace(string(data)), ":")
+	pid, err := strconv.Atoi(rawPID)
+	if err != nil || pid < 0 {
+		pid = 0
+	}
+	port, err := strconv.ParseUint(rawPort, 10, 16)
+	if err != nil {
+		return pid, 0
+	}
+	return pid, int(port)
 }
 
 // stopPreviousInstance stops any running onwatch instance using PID file + port check.
@@ -195,20 +211,7 @@ func stopPreviousInstance(port int, testMode bool) {
 
 	// Method 1: PID file (handles both "PID" and "PID:PORT" formats)
 	if data, err := os.ReadFile(pidFile); err == nil {
-		content := strings.TrimSpace(string(data))
-		var pid, filePort int
-
-		// Parse PID:PORT format (new) or just PID (legacy)
-		if strings.Contains(content, ":") {
-			parts := strings.Split(content, ":")
-			if len(parts) >= 2 {
-				pid, _ = strconv.Atoi(parts[0])
-				filePort, _ = strconv.Atoi(parts[1])
-			}
-		} else {
-			pid, _ = strconv.Atoi(content)
-		}
-
+		pid, filePort := parsePIDRecord(data)
 		if pid > 0 && pid != myPID {
 			if stopProcess(pid) {
 				fmt.Printf("Stopped previous instance (PID %d) via PID file\n", pid)
@@ -616,7 +619,9 @@ func testDaemonIsolationEnv(exe string) []string {
 	if err != nil {
 		return nil
 	}
-	_ = os.MkdirAll(filepath.Join(dir, ".onwatch", "data"), 0o755)
+	if err := os.MkdirAll(filepath.Join(dir, ".onwatch", "data"), 0o755); err != nil {
+		slog.Warn("Cannot prepare isolated test data directory", "error", err)
+	}
 	// HOME is the home directory on Unix, USERPROFILE on Windows, and
 	// LOCALAPPDATA holds the Windows PID directory.
 	env := []string{
@@ -798,9 +803,8 @@ func run() error {
 		return runStatus(testMode)
 	}
 	if hasCommand("--version", "-v", "version") {
-		fmt.Printf("onWatch v%s\n", version)
-		fmt.Println("github.com/onllm-dev/onwatch")
-		fmt.Println("Powered by onllm.dev")
+		fmt.Printf("OrbitRun v%s\n", version)
+		fmt.Println("github.com/YuanYcc/OrbitRun")
 		return nil
 	}
 	if hasCommand("update", "--update") {
@@ -822,7 +826,7 @@ func run() error {
 		if err := loadLaunchAgent(); err != nil {
 			return fmt.Errorf("start via launchd: %w", err)
 		}
-		fmt.Println("onWatch is running (managed by launchd)")
+		fmt.Println("OrbitRun is running (managed by launchd)")
 		return nil
 	}
 
@@ -907,7 +911,9 @@ func run() error {
 	// Stop any previous instance (parent does this, daemon child skips it).
 	if desktopRun == nil && !isDaemonChild {
 		stopPreviousInstance(cfg.Port, testMode)
-		_ = stopMenubarProcess(testMode)
+		if err := stopMenubarProcess(testMode); err != nil {
+			preflightLogger.Warn("Failed to stop menubar companion", "error", err)
+		}
 	}
 
 	// Early Gemini auto-detection for banner display
@@ -1361,6 +1367,8 @@ func run() error {
 		)
 	}
 
+	storedProviders := loadProviderOverrides(db, logger)
+
 	// Create components
 	tr := tracker.New(db, logger)
 
@@ -1395,16 +1403,9 @@ func run() error {
 	var anthropicLogins *agent.AnthropicAccountPoller
 	if anthropicClient != nil {
 		// Load provider settings from DB (overrides .env)
-		if db != nil {
-			if provJSON, _ := db.GetSetting("provider_settings"); provJSON != "" {
-				var provSettings map[string]map[string]interface{}
-				if json.Unmarshal([]byte(provJSON), &provSettings) == nil {
-					if anthSettings, ok := provSettings["anthropic"]; ok {
-						if src, ok := anthSettings["source"].(string); ok && src != "" {
-							cfg.AnthropicSource = src
-						}
-					}
-				}
+		if anthSettings, ok := storedProviders["anthropic"]; ok {
+			if src, ok := anthSettings["source"].(string); ok && src != "" {
+				cfg.AnthropicSource = src
 			}
 		}
 
@@ -1482,22 +1483,15 @@ func run() error {
 				anthropicAg.SetAPIPollingDisabled(true)
 			}
 			// Apply DB-configured cycle interval (overrides default 10)
-			if db != nil {
-				if provJSON, _ := db.GetSetting("provider_settings"); provJSON != "" {
-					var provSettings map[string]map[string]interface{}
-					if json.Unmarshal([]byte(provJSON), &provSettings) == nil {
-						if anthSettings, ok := provSettings["anthropic"]; ok {
-							if interval, ok := anthSettings["api_poll_cycle_interval"].(float64); ok && int(interval) > 0 {
-								anthropicAg.SetAPIPollCycleInterval(int(interval))
-							}
-							if sm, ok := anthSettings["staleness_minutes"].(float64); ok && sm > 0 {
-								anthropicAg.SetStatuslineStaleness(time.Duration(sm) * time.Minute)
-							}
-							if cc, ok := anthSettings["cc_detection"].(string); ok {
-								anthropicAg.SetCCDetectionEnabled(cc != "off")
-							}
-						}
-					}
+			if anthSettings, ok := storedProviders["anthropic"]; ok {
+				if interval, ok := anthSettings["api_poll_cycle_interval"].(float64); ok && int(interval) > 0 {
+					anthropicAg.SetAPIPollCycleInterval(int(interval))
+				}
+				if sm, ok := anthSettings["staleness_minutes"].(float64); ok && sm > 0 {
+					anthropicAg.SetStatuslineStaleness(time.Duration(sm) * time.Minute)
+				}
+				if cc, ok := anthSettings["cc_detection"].(string); ok {
+					anthropicAg.SetCCDetectionEnabled(cc != "off")
 				}
 			}
 		}
@@ -1568,17 +1562,10 @@ func run() error {
 		codexMgr = agent.NewCodexAgentManager(db, codexTr, cfg.PollInterval, logger)
 		codexMgr.SetProfilesDir(codexProfilesDirWithDataDir(filepath.Dir(cfg.DBPath)))
 		// Override profiles dir from DB if configured via UI
-		if db != nil {
-			if provJSON, _ := db.GetSetting("provider_settings"); provJSON != "" {
-				var provSettings map[string]map[string]interface{}
-				if json.Unmarshal([]byte(provJSON), &provSettings) == nil {
-					if s := provSettings["codex"]; s != nil {
-						if dir, _ := s["profiles_dir"].(string); dir != "" {
-							codexMgr.SetProfilesDir(dir)
-							logger.Info("Codex profiles directory overridden from UI", "dir", dir)
-						}
-					}
-				}
+		if s := storedProviders["codex"]; s != nil {
+			if dir, _ := s["profiles_dir"].(string); dir != "" {
+				codexMgr.SetProfilesDir(dir)
+				logger.Info("Codex profiles directory overridden from UI", "dir", dir)
 			}
 		}
 	}
@@ -2462,7 +2449,9 @@ func run() error {
 	cancel()
 	agentMgr.StopAll()
 	if desktopRun == nil {
-		_ = stopMenubarProcess(cfg.TestMode)
+		if err := stopMenubarProcess(cfg.TestMode); err != nil {
+			logger.Warn("Failed to stop menubar companion", "error", err)
+		}
 	}
 
 	// Give agent a moment to clean up
@@ -2539,20 +2528,7 @@ func runStop(testMode bool) error {
 
 	// Method 1: PID file (handles both "PID" and "PID:PORT" formats)
 	if data, err := os.ReadFile(pidFile); err == nil {
-		content := strings.TrimSpace(string(data))
-		var pid, port int
-
-		// Parse PID:PORT format (new) or just PID (legacy)
-		if strings.Contains(content, ":") {
-			parts := strings.Split(content, ":")
-			if len(parts) >= 2 {
-				pid, _ = strconv.Atoi(parts[0])
-				port, _ = strconv.Atoi(parts[1])
-			}
-		} else {
-			pid, _ = strconv.Atoi(content)
-		}
-
+		pid, port := parsePIDRecord(data)
 		if pid > 0 && pid != myPID {
 			if stopProcess(pid) {
 				if port > 0 {
@@ -2616,13 +2592,15 @@ func runStop(testMode bool) error {
 		fmt.Printf("No running %s instance found\n", label)
 	}
 	if menubarPID := readRuntimePID(menubarPIDPath(testMode)); menubarPID > 0 {
-		_ = stopMenubarProcess(testMode)
+		if err := stopMenubarProcess(testMode); err != nil {
+			return fmt.Errorf("stop menubar companion: %w", err)
+		}
 		fmt.Printf("Stopped %s menubar companion (PID %d)\n", label, menubarPID)
 	}
 	// The agent stays stopped now (KeepAlive only covers crashes), but launchd
 	// starts it again at the next login - say so rather than surprise the user.
 	if stopped && !testMode && autostartSupported() && autostartInstalled() {
-		fmt.Println("Auto-start is enabled: onWatch will start again at your next login.")
+		fmt.Println("Auto-start is enabled: OrbitRun will start again at your next login.")
 		fmt.Println("  Disable with: onwatch service uninstall")
 	}
 	return nil
@@ -2692,20 +2670,7 @@ func runStatus(testMode bool) error {
 
 	// Check PID file (handles both "PID" and "PID:PORT" formats)
 	if data, err := os.ReadFile(pidFile); err == nil {
-		content := strings.TrimSpace(string(data))
-		var pid, port int
-
-		// Parse PID:PORT format (new) or just PID (legacy)
-		if strings.Contains(content, ":") {
-			parts := strings.Split(content, ":")
-			if len(parts) >= 2 {
-				pid, _ = strconv.Atoi(parts[0])
-				port, _ = strconv.Atoi(parts[1])
-			}
-		} else {
-			pid, _ = strconv.Atoi(content)
-		}
-
+		pid, port := parsePIDRecord(data)
 		if pid > 0 && pid != myPID {
 			// processAlive is per platform: signal 0 on Unix, an open process
 			// handle on Windows (where Go cannot send signals at all).
@@ -2813,7 +2778,7 @@ func printAutostartLine() {
 		fmt.Println("  Auto-start: enabled (launchd, starts at login)")
 		return
 	}
-	fmt.Println("  Auto-start: disabled - onWatch will not return after a reboot")
+	fmt.Println("  Auto-start: disabled - OrbitRun will not return after a reboot")
 	fmt.Println("              enable with: onwatch service install")
 }
 
@@ -2841,7 +2806,7 @@ func runUpdate() error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	u := newCLIUpdater(version, logger)
 
-	fmt.Printf("onWatch v%s - checking for updates...\n", version)
+	fmt.Printf("OrbitRun v%s - checking for updates...\n", version)
 
 	info, err := u.Check()
 	if err != nil {
@@ -2878,7 +2843,7 @@ func runUpdate() error {
 func printBanner(cfg *config.Config, version string) {
 	fmt.Println()
 	fmt.Println("╔══════════════════════════════════════╗")
-	fmt.Printf("║  onWatch v%-26s ║\n", version)
+	fmt.Printf("║  OrbitRun v%-25s ║\n", version)
 	fmt.Println("╠══════════════════════════════════════╣")
 
 	// Show configured providers
@@ -3235,13 +3200,17 @@ func seedAlibabaDefaultAccount(db *store.Store, cfg *config.Config, logger *slog
 			Cookies string `json:"cookies"`
 		}
 		if acc.Metadata != "" {
-			_ = json.Unmarshal([]byte(acc.Metadata), &meta)
+			if err := json.Unmarshal([]byte(acc.Metadata), &meta); err != nil {
+				logger.Warn("Cannot seed Alibaba account with invalid metadata", "account_id", acc.ID)
+				return
+			}
 		}
 		if strings.TrimSpace(meta.Cookies) != "" {
 			return
 		}
 		metaJSON, err := json.Marshal(map[string]string{"cookies": cookies, "region": cfg.AlibabaRegion})
 		if err != nil {
+			logger.Warn("Cannot encode Alibaba account metadata", "account_id", acc.ID)
 			return
 		}
 		if err := db.UpdateProviderAccountMetadata(acc.ID, string(metaJSON)); err != nil {
@@ -3251,4 +3220,23 @@ func seedAlibabaDefaultAccount(db *store.Store, cfg *config.Config, logger *slog
 		logger.Info("Seeded default Alibaba account with configured cookies", "id", acc.ID)
 		return
 	}
+}
+
+func loadProviderOverrides(db *store.Store, logger *slog.Logger) map[string]map[string]interface{} {
+	if db == nil {
+		return nil
+	}
+	raw, err := db.GetSetting("provider_settings")
+	if err != nil {
+		logger.Warn("Cannot load provider overrides, keeping configuration defaults", "error", err)
+		return nil
+	}
+	var settings map[string]map[string]interface{}
+	if raw != "" {
+		if err := json.Unmarshal([]byte(raw), &settings); err != nil {
+			logger.Warn("Invalid provider overrides, keeping configuration defaults")
+			return nil
+		}
+	}
+	return settings
 }

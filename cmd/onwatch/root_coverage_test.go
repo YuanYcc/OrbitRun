@@ -217,7 +217,7 @@ func TestPrintBannerAndHelp(t *testing.T) {
 	banner := captureStdout(t, func() {
 		printBanner(cfg, "1.2.3")
 	})
-	for _, want := range []string{"onWatch v1.2.3", "Providers:", "Synthetic API Key:", "Codex (auto):", "Mode:      TEST"} {
+	for _, want := range []string{"OrbitRun v1.2.3", "Providers:", "Synthetic API Key:", "Codex (auto):", "Mode:      TEST"} {
 		if !strings.Contains(banner, want) {
 			t.Fatalf("banner should contain %q, got:\n%s", want, banner)
 		}

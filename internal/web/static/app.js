@@ -242,7 +242,12 @@
     markHistoryFailureStale,
     buildInsightCardsHTML,
     computeYMax,
-    escapeHtml,
+    escapeHTML,
+    renderNotificationItem,
+    createProviderToggleRow,
+    createAlibabaProviderSection,
+    createMiniMaxProviderSection,
+    renderSessionsTable,
     fetchCycles,
     getQuotaDisplayName,
     legendLabelOptions,
@@ -285,6 +290,7 @@
     try {
       localStorage.setItem("onwatch-codex-account", account);
     } catch (e) {
+      reportDashboardError("saveCodexAccount", e);
     }
   }
   async function loadCodexProfiles() {
@@ -307,6 +313,7 @@
         updateCodexProfileTabsVisibility();
       }
     } catch (e) {
+      reportDashboardError("loadCodexProfiles", e);
     }
   }
   function applyDefaultCodexSelection() {
@@ -460,6 +467,7 @@
     try {
       localStorage.setItem("onwatch-minimax-account", account);
     } catch (e) {
+      reportDashboardError("saveMiniMaxAccount", e);
     }
   }
   async function loadMiniMaxAccounts() {
@@ -475,6 +483,7 @@
         updateMiniMaxAccountTabsVisibility();
       }
     } catch (e) {
+      reportDashboardError("loadMiniMaxAccounts", e);
     }
   }
   function applyDefaultMiniMaxSelection() {
@@ -617,6 +626,7 @@
     try {
       localStorage.setItem("onwatch-alibaba-account", account);
     } catch (e) {
+      reportDashboardError("saveAlibabaAccount", e);
     }
   }
   async function loadAlibabaAccounts() {
@@ -634,6 +644,7 @@
         updateAlibabaAccountTabsVisibility();
       }
     } catch (e) {
+      reportDashboardError("loadAlibabaAccounts", e);
     }
   }
   function applyDefaultAlibabaSelection() {
@@ -791,6 +802,7 @@
       }
       populateAnthropicAccountMenu();
     } catch (e) {
+      reportDashboardError("loadAnthropicAccounts", e);
     }
   }
   function populateAnthropicAccountMenu() {
@@ -813,7 +825,7 @@
       li.tabIndex = -1;
       li.textContent = account.label || "Claude account";
       if (account.isDefault) {
-        li.title = "System default login (~/.claude). onWatch refreshes this account's token; other Claude Code logins are read-only.";
+        li.title = "System default login (~/.claude). OrbitRun refreshes this account's token; other Claude Code logins are read-only.";
       }
       const choose = () => {
         closeAnthropicAccountMenu(true);
@@ -839,6 +851,7 @@
     try {
       localStorage.setItem("onwatch-anthropic-account", String(accountId));
     } catch (e) {
+      reportDashboardError("switchAnthropicAccount", e);
     }
     State.anthropicSessionQuotas = [];
     populateAnthropicAccountMenu();
@@ -898,6 +911,7 @@
       try {
         localStorage.setItem(quotaGridHeightKey(), String(height));
       } catch (e) {
+        reportDashboardError("rememberQuotaGridHeight", e);
       }
     }).observe(grid);
   }
@@ -962,6 +976,7 @@
         }
       }
     } catch (e) {
+      reportDashboardError("loadHiddenInsights", e);
     }
   }
   async function saveHiddenInsights() {
@@ -973,6 +988,7 @@
         body: JSON.stringify({ hidden_insights: [...State.hiddenInsights] })
       });
     } catch (e) {
+      reportDashboardError("saveHiddenInsights", e);
     }
   }
   async function toggleInsightVisibility(key) {
@@ -996,6 +1012,7 @@
     try {
       localStorage.setItem("onwatch-default-provider", provider);
     } catch (e) {
+      reportDashboardError("saveDefaultProvider", e);
     }
   }
   var apiIntegrationsMetricOptions = /* @__PURE__ */ new Set([
@@ -1018,18 +1035,21 @@
         State.apiIntegrationsActiveWindow = activeWindow;
       }
     } catch (e) {
+      reportDashboardError("loadAPIIntegrationsPreferences", e);
     }
   }
   function saveAPIIntegrationsMetric(metric) {
     try {
       localStorage.setItem("onwatch-api-integrations-metric", normalizeAPIIntegrationsMetric(metric));
     } catch (e) {
+      reportDashboardError("saveAPIIntegrationsMetric", e);
     }
   }
   function saveAPIIntegrationsActiveWindow(value) {
     try {
       localStorage.setItem("onwatch-api-integrations-active-window", value);
     } catch (e) {
+      reportDashboardError("saveAPIIntegrationsActiveWindow", e);
     }
   }
   function formatBytes(value) {
@@ -1648,7 +1668,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, quota.resetsAt);
     if (countdownEl) {
@@ -1709,7 +1729,7 @@
     const sourceKpi = data.source ? `
       <div class="modal-kpi">
         <div class="modal-kpi-value">${data.source === "statusline" ? "\u{1F7E2} Live" : "\u{1F310} API"}</div>
-        <div class="modal-kpi-label">Source${data.ageSeconds ? " \xB7 " + freshnessLabel({ source: data.source, ageSeconds: data.ageSeconds }) : ""}</div>
+        <div class="modal-kpi-label">Source${escapeHTML(data.ageSeconds ? " \xB7 " + freshnessLabel({ source: data.source, ageSeconds: data.ageSeconds }) : "")}</div>
       </div>` : "";
     bodyEl.innerHTML = `
     <div class="modal-kpi-row">
@@ -1718,11 +1738,11 @@
         <div class="modal-kpi-label">Utilization</div>
       </div>
       <div class="modal-kpi">
-        <div class="modal-kpi-value"><span class="status-badge" data-status="${data.status}"><svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>${escapeHTML(statusCfg.label)}</span></div>
+        <div class="modal-kpi-value"><span class="status-badge" data-status="${escapeHTML(data.status)}"><svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>${escapeHTML(statusCfg.label)}</span></div>
         <div class="modal-kpi-label">Status</div>
       </div>
       <div class="modal-kpi">
-        <div class="modal-kpi-value">${timeLeft}</div>
+        <div class="modal-kpi-value">${escapeHTML(timeLeft)}</div>
         <div class="modal-kpi-label">Until Reset</div>
       </div>
       ${sourceKpi}
@@ -1797,6 +1817,7 @@
         }
       });
     } catch (err) {
+      reportDashboardError("loadAnthropicModalChart", err);
     }
   }
   async function loadAnthropicModalCycles(quotaName) {
@@ -1817,13 +1838,14 @@
         const durationMins = Math.round((end - start) / 6e4);
         const isActive = !cycle.cycleEnd;
         return `<tr>
-        <td>#${cycle.id}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
-        <td>${formatDurationMins(durationMins)}</td>
+        <td>#${escapeHTML(cycle.id)}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        <td>${escapeHTML(formatDurationMins(durationMins))}</td>
         <td>${formatNumber(cycle.peakUtilization || 0)}%</td>
         <td>${formatNumber(cycle.totalDelta || 0)}%</td>
       </tr>`;
       }).join("");
     } catch (err) {
+      reportDashboardError("loadAnthropicModalCycles", err);
     }
   }
   function renderCopilotQuotaCards(quotas, containerId) {
@@ -1942,7 +1964,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, quota.resetDate);
     if (countdownEl) {
@@ -2050,7 +2072,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, quota.resetAt);
     if (subtitleEl) {
@@ -2091,11 +2113,11 @@
       </div>
       <div class="modal-stat">
         <span class="modal-stat-label">Status</span>
-        <span class="modal-stat-value" data-status="${escapeHTML(data.status)}">${(statusConfig[data.status] || statusConfig.healthy).label}</span>
+        <span class="modal-stat-value" data-status="${escapeHTML(data.status)}">${escapeHTML((statusConfig[data.status] || statusConfig.healthy).label)}</span>
       </div>
       <div class="modal-stat">
         <span class="modal-stat-label">Resets In</span>
-        <span class="modal-stat-value">${data.timeUntilResetSeconds > 0 ? formatDuration(data.timeUntilResetSeconds) : "--"}</span>
+        <span class="modal-stat-value">${escapeHTML(data.timeUntilResetSeconds > 0 ? formatDuration(data.timeUntilResetSeconds) : "--")}</span>
       </div>
     </div>
     <div class="modal-chart-container">
@@ -2174,6 +2196,7 @@
         }
       });
     } catch (err) {
+      reportDashboardError("loadCopilotModalChart", err);
     }
   }
   async function loadCopilotModalCycles(quotaName) {
@@ -2194,13 +2217,14 @@
         const durationMins = Math.round((end - start) / 6e4);
         const isActive = !cycle.cycleEnd;
         return `<tr>
-        <td>#${cycle.id}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
-        <td>${formatDurationMins(durationMins)}</td>
+        <td>#${escapeHTML(cycle.id)}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        <td>${escapeHTML(formatDurationMins(durationMins))}</td>
         <td>${formatNumber(cycle.peakUsed || 0)}</td>
         <td>${formatNumber(cycle.totalDelta || 0)}</td>
       </tr>`;
       }).join("");
     } catch (err) {
+      reportDashboardError("loadCopilotModalCycles", err);
     }
   }
   var antigravityQuotaIcons = {
@@ -2335,7 +2359,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, quota.resetTime);
     if (countdownEl) {
@@ -2467,7 +2491,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, q.resetTime);
     if (countdownEl) {
@@ -2560,7 +2584,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) resetEl.textContent = hasLimit ? "Remaining: " + remainStr : "";
   }
@@ -2601,7 +2625,7 @@
     const fields = balanceProviderFields[provider] || [];
     if (container.querySelectorAll(".balance-card").length !== fields.length) {
       const icon = '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>';
-      container.innerHTML = fields.map((field, i) => `<article class="quota-card balance-card" data-quota="${field.historyKey}" data-provider="${provider}" style="animation-delay: ${i * 60}ms">
+      container.innerHTML = fields.map((field, i) => `<article class="quota-card balance-card" data-quota="${escapeHTML(field.historyKey)}" data-provider="${escapeHTML(provider)}" style="animation-delay: ${i * 60}ms">
       <header class="card-header">
         <div class="quota-title-block">
           <h2 class="quota-title">
@@ -2683,11 +2707,11 @@
       </div>
       <div class="modal-stat">
         <span class="modal-stat-label">Status</span>
-        <span class="modal-stat-value" data-status="${escapeHTML(data.status)}">${(statusConfig[data.status] || statusConfig.healthy).label}</span>
+        <span class="modal-stat-value" data-status="${escapeHTML(data.status)}">${escapeHTML((statusConfig[data.status] || statusConfig.healthy).label)}</span>
       </div>
       <div class="modal-stat">
         <span class="modal-stat-label">Resets In</span>
-        <span class="modal-stat-value">${data.timeUntilResetSeconds > 0 ? formatDuration(data.timeUntilResetSeconds) : "--"}</span>
+        <span class="modal-stat-value">${escapeHTML(data.timeUntilResetSeconds > 0 ? formatDuration(data.timeUntilResetSeconds) : "--")}</span>
       </div>
     </div>
     <div class="modal-chart-container">
@@ -2721,6 +2745,7 @@
       const rawData = (modelDataset.data || []).map((y, i) => ({ x: new Date(labels[i]), y }));
       renderPercentModalChart(ctx, modelDataset.label || groupKey, rawData, range);
     } catch (err) {
+      reportDashboardError("loadAntigravityModalChart", err);
     }
   }
   function renderPercentModalChart(ctx, label, rawData, range) {
@@ -2770,6 +2795,7 @@
       if (rawData.length === 0) return;
       renderPercentModalChart(ctx, geminiDisplayNames[familyId] || familyId, rawData, range);
     } catch (err) {
+      reportDashboardError("loadGeminiModalChart", err);
     }
   }
   async function loadAntigravityModalCycles(groupKey, provider = "antigravity") {
@@ -2791,12 +2817,13 @@
         const peak = primary ? primary.percent : 0;
         return `<tr>
         <td>#${data.cycles.length - i}</td>
-        <td>${formatDurationMins(durationMins)}</td>
+        <td>${escapeHTML(formatDurationMins(durationMins))}</td>
         <td>${formatNumber(peak)}%</td>
         <td>${formatNumber(cycle.totalDelta || 0)}%</td>
       </tr>`;
       }).join("");
     } catch (err) {
+      reportDashboardError("loadAntigravityModalCycles", err);
     }
   }
   function codexAutoStartBadge(quotaName) {
@@ -2805,7 +2832,7 @@
     const key = quotaName === "five_hour" ? "auto_start_5h" : quotaName === "seven_day" ? "auto_start_7d" : null;
     const value = key && ps[key] ? ps[key] : key ? env[key] : "";
     if (value !== "on") return "";
-    return `<span class="auto-start-badge" title="Auto-start is on (Beta): when this window resets, onWatch sends a tiny Codex request to start the window automatically.">
+    return `<span class="auto-start-badge" title="Auto-start is on (Beta): when this window resets, OrbitRun sends a tiny Codex request to start the window automatically.">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
     Auto-start
   </span>`;
@@ -2868,7 +2895,7 @@
     const label = count === 1 ? "1 reset" : `${count} resets`;
     const tip = codexResetCreditsTooltip(rc, count);
     const unknown = Array.isArray(rc.credits) && rc.credits.some((c) => c.expiry_unknown);
-    return `<span class="peak-chip-wrap reset-chip-wrap" data-peak-tip="${escapeHTML(tip)}" data-reset-count="${count}" data-reset-expires="${escapeHTML(rc.next_expires_at || "")}" data-reset-unknown="${unknown ? "1" : ""}" tabindex="0" role="img" aria-label="${escapeHTML(label + ". " + tip)}"><span class="peak-chip reset-chip">${escapeHTML(label)}</span></span>`;
+    return `<span class="peak-chip-wrap reset-chip-wrap" data-peak-tip="${escapeHTML(tip)}" data-reset-count="${escapeHTML(count)}" data-reset-expires="${escapeHTML(rc.next_expires_at || "")}" data-reset-unknown="${unknown ? "1" : ""}" tabindex="0" role="img" aria-label="${escapeHTML(label + ". " + tip)}"><span class="peak-chip reset-chip">${escapeHTML(label)}</span></span>`;
   }
   function codexResetCreditsKeyFromData(rc) {
     return String(codexResetCreditsCount(rc));
@@ -3000,7 +3027,7 @@
           ${displayName}
           ${codexAutoStartBadge(q.name)}
         </h2>
-        <span class="countdown" id="countdown-${cardKey}">${q.timeUntilResetSeconds > 0 ? formatDuration(q.timeUntilResetSeconds) : "--:--"}</span>
+        <span class="countdown" id="countdown-${cardKey}">${escapeHTML(q.timeUntilResetSeconds > 0 ? formatDuration(q.timeUntilResetSeconds) : "--:--")}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-${cardKey}">${utilPct}%</span>
@@ -3085,7 +3112,7 @@
     if (statusEl) {
       const config = statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) setResetTimeElement(resetEl, quota.resetsAt);
     if (countdownEl) {
@@ -3115,14 +3142,14 @@
     <div class="modal-kpi-row">
       <div class="modal-kpi">
         <div class="modal-kpi-value">${data.percent.toFixed(1)}%</div>
-        <div class="modal-kpi-label">${modalLabel}</div>
+        <div class="modal-kpi-label">${escapeHTML(modalLabel)}</div>
       </div>
       <div class="modal-kpi">
-        <div class="modal-kpi-value"><span class="status-badge" data-status="${data.status}"><svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>${escapeHTML(statusCfg.label)}</span></div>
+        <div class="modal-kpi-value"><span class="status-badge" data-status="${escapeHTML(data.status)}"><svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>${escapeHTML(statusCfg.label)}</span></div>
         <div class="modal-kpi-label">Status</div>
       </div>
       <div class="modal-kpi">
-        <div class="modal-kpi-value">${timeLeft}</div>
+        <div class="modal-kpi-value">${escapeHTML(timeLeft)}</div>
         <div class="modal-kpi-label">Until Reset</div>
       </div>
     </div>
@@ -3196,6 +3223,7 @@
         }
       });
     } catch (err) {
+      reportDashboardError("loadCodexModalChart", err);
     }
   }
   async function loadCodexModalCycles(quotaName) {
@@ -3216,13 +3244,14 @@
         const durationMins = Math.round((end - start) / 6e4);
         const isActive = !cycle.cycleEnd;
         return `<tr>
-        <td>#${cycle.id}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
-        <td>${formatDurationMins(durationMins)}</td>
+        <td>#${escapeHTML(cycle.id)}${isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        <td>${escapeHTML(formatDurationMins(durationMins))}</td>
         <td>${formatNumber(cycle.peakUtilization || 0)}%</td>
         <td>${formatNumber(cycle.totalDelta || 0)}%</td>
       </tr>`;
       }).join("");
     } catch (err) {
+      reportDashboardError("loadCodexModalCycles", err);
     }
   }
   function formatDuration(seconds) {
@@ -3236,7 +3265,7 @@
     return formatDuration(Math.round(minutes * 60));
   }
   function formatNumber(num) {
-    return num.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    return Number(num).toLocaleString("en-US", { maximumFractionDigits: 1 });
   }
   function formatCurrencyUSD(num) {
     return new Intl.NumberFormat("en-US", {
@@ -3269,6 +3298,7 @@
       const name = parts.find((p) => p.type === "timeZoneName")?.value || "";
       if (name) return name.replace(/^GMT/i, "UTC");
     } catch (e) {
+      reportDashboardError("formatTimezoneOffsetLabel", e);
     }
     try {
       return tzAbbr(tz);
@@ -3495,6 +3525,7 @@
       if (!data) return;
       activeTimezone = normalizeTz(data.timezone || "");
     } catch (e) {
+      reportDashboardError("loadTimezoneFromAPI", e);
     }
   }
   function updateBadgeText(badge) {
@@ -3543,7 +3574,7 @@
         item.dataset.tz = entry.tz;
         item.dataset.idx = i;
         const abbr = entry.browserDefault ? getBrowserTimezone() : tzAbbr(entry.tz);
-        item.innerHTML = `<span class="tz-picker-label">${entry.label}</span><span class="tz-picker-abbr">${abbr}</span>`;
+        item.innerHTML = `<span class="tz-picker-label">${escapeHTML(entry.label)}</span><span class="tz-picker-abbr">${escapeHTML(abbr)}</span>`;
         item.addEventListener("click", () => selectTz(entry.tz, picker, badge));
         list.appendChild(item);
       });
@@ -3598,6 +3629,7 @@
       });
       refreshTimezoneSensitiveText();
     } catch (e) {
+      reportDashboardError("selectTz", e);
     }
   }
   function initTheme() {
@@ -3635,6 +3667,7 @@
     try {
       localStorage.setItem("onwatch-layout", next);
     } catch (e) {
+      reportDashboardError("setLayoutDensity", e);
     }
     requestAnimationFrame(() => {
       if (State.chart && typeof State.chart.resize === "function") {
@@ -3653,6 +3686,7 @@
       const stored = localStorage.getItem("onwatch-layout");
       if (stored) saved = stored;
     } catch (e) {
+      reportDashboardError("initLayoutToggle", e);
     }
     setLayoutDensity(saved);
     const toggle = document.getElementById("layout-toggle");
@@ -3708,7 +3742,7 @@
       const config = statusConfig[data.status] || statusConfig.healthy;
       const prevStatus = statusEl.getAttribute("data-status");
       statusEl.setAttribute("data-status", data.status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) {
       if (data.renewsAt && data.timeUntilReset !== "N/A") {
@@ -3813,7 +3847,7 @@
             ${label}
           </h2>
         </div>
-        <span class="countdown" id="countdown-grok-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${cdText}</span>
+        <span class="countdown" id="countdown-grok-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${escapeHTML(cdText)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-grok-${escapeHTML(name)}">${pctStr}%</span>
@@ -3862,7 +3896,7 @@
       if (statusEl) {
         const cfg = statusConfig[status] || statusConfig.healthy;
         statusEl.dataset.status = status;
-        statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${cfg.label}`;
+        statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${escapeHTML(cfg.label)}`;
       }
       const cd = document.getElementById("countdown-grok-" + name);
       if (cd && resetsAt) {
@@ -3907,7 +3941,7 @@
             ${label}
           </h2>
         </div>
-        <span class="countdown" id="countdown-kimi-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${cdText}</span>
+        <span class="countdown" id="countdown-kimi-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${escapeHTML(cdText)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-kimi-${escapeHTML(name)}">${pctStr}%</span>
@@ -3964,7 +3998,7 @@
       if (statusEl) {
         const cfg = statusConfig[status] || statusConfig.healthy;
         statusEl.dataset.status = status;
-        statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${cfg.label}`;
+        statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${escapeHTML(cfg.label)}`;
       }
       const cd = document.getElementById("countdown-kimi-" + name);
       if (cd && resetsAt) {
@@ -4282,7 +4316,7 @@
     if (statusEl) {
       const config = utilizationUnknown ? ollamaUnknownStatus : statusConfig[status] || statusConfig.healthy;
       statusEl.setAttribute("data-status", status);
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${config.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${config.icon}"/></svg>${escapeHTML(config.label)}`;
     }
     if (resetEl) {
       if (quota.resetsAt) {
@@ -4317,7 +4351,7 @@
       const cost = (m.cost || 0) > 0 ? `<span class="ollama-model-cost">${ollamaFormatUsd(m.cost)}</span>` : "";
       return `<li class="ollama-model-row">
       <span class="ollama-model-name">${name}</span>
-      <span class="ollama-model-reqs">${reqs} req</span>
+      <span class="ollama-model-reqs">${escapeHTML(reqs)} req</span>
       ${cost}
     </li>`;
     }).join("");
@@ -4377,7 +4411,7 @@
             ${label}
           </h2>
         </div>
-        <span class="countdown" id="countdown-muse-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${cdText}</span>
+        <span class="countdown" id="countdown-muse-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${escapeHTML(cdText)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-muse-${escapeHTML(name)}">${pctStr}%</span>
@@ -4434,7 +4468,7 @@
     if (statusEl) {
       const cfg = statusConfig[status] || statusConfig.healthy;
       statusEl.dataset.status = status;
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${cfg.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${escapeHTML(cfg.label)}`;
     }
     if (countdownEl && resetsAt) {
       const secs = Math.max(0, Math.floor((new Date(resetsAt).getTime() - Date.now()) / 1e3));
@@ -4793,7 +4827,7 @@
           </h2>
           ${idx === 0 ? peakChipHTML("commandcode") : ""}
         </div>
-        <span class="countdown" id="countdown-commandcode-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${cdText}</span>
+        <span class="countdown" id="countdown-commandcode-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${escapeHTML(cdText)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-commandcode-${escapeHTML(name)}">${pctStr}%</span>
@@ -4850,7 +4884,7 @@
     if (statusEl) {
       const cfg = statusConfig[status] || statusConfig.healthy;
       statusEl.dataset.status = status;
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${cfg.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${escapeHTML(cfg.label)}`;
     }
     if (countdownEl && resetsAt) {
       const secs = Math.max(0, Math.floor((new Date(resetsAt).getTime() - Date.now()) / 1e3));
@@ -4933,7 +4967,7 @@
             ${escapeHTML(label)}
           </h2>
         </div>
-        <span class="countdown" id="countdown-alibaba-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${cdText}</span>
+        <span class="countdown" id="countdown-alibaba-${escapeHTML(name)}"${resetsAt ? ` data-reset-at="${escapeHTML(resetsAt)}"` : ' style="display:none"'}>${escapeHTML(cdText)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent" id="percent-alibaba-${escapeHTML(name)}">${pctStr}%</span>
@@ -4994,7 +5028,7 @@
     if (statusEl) {
       const cfg = statusConfig[status] || statusConfig.healthy;
       statusEl.dataset.status = status;
-      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${cfg.label}`;
+      statusEl.innerHTML = `<svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${cfg.icon}"/></svg> ${escapeHTML(cfg.label)}`;
     }
     if (countdownEl && resetsAt) {
       const secs = Math.max(0, Math.floor((new Date(resetsAt).getTime() - Date.now()) / 1e3));
@@ -5050,6 +5084,7 @@
           if (apiIntegrationsCurrentRes.ok) apiIntegrationsCurrentData = await apiIntegrationsCurrentRes.json();
           if (apiIntegrationsHealthRes.ok) apiIntegrationsHealthData = await apiIntegrationsHealthRes.json();
         } catch (e) {
+          reportDashboardError("fetchCurrent", e);
         }
       }
       requestAnimationFrame(() => {
@@ -5291,6 +5326,7 @@
       visibleQuotas.forEach((q) => updateCodexCard(q));
       syncCodexAutoStartBadges();
     } catch (err) {
+      reportDashboardError("fetchCodexUsage", err);
     }
   }
   function syncAccountsOverviewLayout() {
@@ -5468,6 +5504,7 @@
           if (accounts.length) State.accountsOverview = { provider, accounts };
         }
       } catch (e) {
+        reportDashboardError("renderMultiAccountChart", e);
       }
     }
     const windows = buildOverviewWindows(provider, accounts);
@@ -6316,7 +6353,7 @@
     return Array.isArray(data) ? "" : "invalid body";
   }
   function warnHistoryFailure(provider, range, reason, status) {
-    console.warn("[onWatch] history fetch failed", { provider, range, status, reason });
+    console.warn("[OrbitRun] history fetch failed", { provider, range, status, reason });
   }
   function requestAccountFor(provider) {
     if (provider === "codex") return State.codexAccount;
@@ -6526,6 +6563,7 @@
             apiIntegrationsHistoryData = await apiIntegrationsRes.json();
           }
         } catch (e) {
+          reportDashboardError("fetchHistory", e);
         }
       }
       if (!historyRequestIsCurrent(requestProvider, requestAccount, requestRange, requestSeq)) return;
@@ -7133,6 +7171,14 @@
     moonshot: "Moonshot",
     deepseek: "DeepSeek"
   };
+  var dashboardFailures = /* @__PURE__ */ new Set();
+  function reportDashboardError(operation, error) {
+    const kind = error instanceof TypeError ? "type" : error instanceof SyntaxError ? "parse" : "unavailable";
+    const key = operation + "/" + kind;
+    if (dashboardFailures.has(key)) return;
+    dashboardFailures.add(key);
+    console.warn("Dashboard operation failed", { operation, kind });
+  }
   function escapeHTML(value) {
     return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   }
@@ -7154,6 +7200,7 @@
     try {
       localStorage.setItem("onwatch-provider-card-collapsed", JSON.stringify(state));
     } catch (e) {
+      reportDashboardError("saveProviderCardCollapseState", e);
     }
   }
   function isProviderTelemetryEnabled(provider, accountID) {
@@ -7497,11 +7544,11 @@
       </div>
       <div class="progress-wrapper">
         <div class="progress-bar" role="progressbar"${utilizationUnknown ? "" : ` aria-valuenow="${Math.round(percent)}"`} aria-valuemin="0" aria-valuemax="100">
-          <div class="progress-fill" style="width: ${Math.max(0, Math.min(percent, 100)).toFixed(1)}%" data-status="${status}"></div>
+          <div class="progress-fill" style="width: ${Math.max(0, Math.min(percent, 100)).toFixed(1)}%" data-status="${escapeHTML(status)}"></div>
         </div>
       </div>
       <footer class="card-footer">
-        <span class="status-badge" data-status="${status}">
+        <span class="status-badge" data-status="${escapeHTML(status)}">
           <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${statusCfg.icon}"/></svg>
           ${escapeHTML(statusCfg.label)}
         </span>
@@ -7551,7 +7598,7 @@
       <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("trackedIntegrations", "Tracked Integrations")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.integrationCount || 0))}</span></div>
       <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardRequests", "Requests")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.requestCount || 0))}</span></div>
       <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("cardTokens", "Tokens")}:</span><span class="api-integrations-stat-value">${formatNumber(Number(summary.totalTokens || 0))}</span></div>
-      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("status", "Status")}:</span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+      <div class="api-integrations-stat"><span class="api-integrations-stat-label">${ingestLabel("status", "Status")}:</span><span class="status-badge" data-status="${escapeHTML(statusMeta.badgeStatus)}">${statusMeta.label}</span></div>
     </div>
   </div>
 </section>`;
@@ -7602,7 +7649,7 @@
     stats.forEach((stat) => {
       const displayValue = stat.metric || stat.value || "--";
       const severity = stat.metric && stat.severity ? stat.severity : "info";
-      items.push(`<article class="insight-card provider-mini-insight severity-${severity}">
+      items.push(`<article class="insight-card provider-mini-insight severity-${escapeHTML(severity)}">
       <div class="insight-card-header">
         <span class="insight-card-title">${escapeHTML(stat.label || "Metric")}</span>
         <span class="insight-card-values"><span class="insight-card-metric">${escapeHTML(displayValue)}</span></span>
@@ -7714,7 +7761,7 @@
     const statusMeta = getAPIIntegrationsStatusMeta(health);
     summaryEl.innerHTML = `
   <div class="api-integrations-health-grid">
-    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status", "Status")}: </span><span class="status-badge" data-status="${statusMeta.badgeStatus}">${statusMeta.label}</span></div>
+    <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("status", "Status")}: </span><span class="status-badge" data-status="${escapeHTML(statusMeta.badgeStatus)}">${statusMeta.label}</span></div>
     <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("tracked", "Tracked files")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.files) ? health.files : []).length)}</span></div>
     <div class="api-integrations-health-item"><span class="api-integrations-health-label">${ingestLabel("alerts", "Alerts")}: </span><span class="api-integrations-health-value">${formatNumber((Array.isArray(health.alerts) ? health.alerts : []).length)}</span></div>
   </div>
@@ -8071,7 +8118,7 @@
       const staleMark = providerHistoryStaleMark(entry);
       const cardHeader = `<header class="provider-card-header">
         <div class="provider-card-title">
-          <a class="provider-card-link" href="${BASE_PATH}/?provider=${encodeURIComponent(entry.provider)}" data-provider="${escapeHTML(entry.provider)}" title="Open ${escapeHTML(entry.title)}">${escapeHTML(entry.title)}</a>
+          <a class="provider-card-link" href="${escapeHTML(BASE_PATH)}/?provider=${encodeURIComponent(entry.provider)}" data-provider="${escapeHTML(entry.provider)}" title="Open ${escapeHTML(entry.title)}">${escapeHTML(entry.title)}</a>
           ${badge}${peak}${staleMark}
         </div>
         ${pref ? '<button type="button" class="platform-card-menu" aria-haspopup="dialog" data-platform-menu="' + escapeHTML(pref.key) + '" aria-label="' + escapeHTML(window.slT("platform.manage", { name: entry.title })) + '">\u2022\u2022\u2022</button>' : ""}
@@ -8105,7 +8152,7 @@
     </section>`;
     }).join("") + (waiting.length ? `<section class="provider-waiting provider-card-wide" aria-label="Providers waiting for data">
       <span class="provider-waiting-label">Waiting for first data</span>
-      ${waiting.map((entry) => `<a class="provider-waiting-link provider-card-link" href="${BASE_PATH}/?provider=${encodeURIComponent(entry.provider)}" data-provider="${escapeHTML(entry.provider)}">${escapeHTML(entry.title)}</a>`).join("")}
+      ${waiting.map((entry) => `<a class="provider-waiting-link provider-card-link" href="${escapeHTML(BASE_PATH)}/?provider=${encodeURIComponent(entry.provider)}" data-provider="${escapeHTML(entry.provider)}">${escapeHTML(entry.title)}</a>`).join("")}
     </section>` : "");
     container.querySelectorAll(".provider-card-link").forEach((link) => {
       link.addEventListener("click", () => saveDefaultProvider(link.dataset.provider));
@@ -8400,6 +8447,7 @@
       State.isLoggingHistory = false;
       renderCyclesTable();
     } catch (err) {
+      reportDashboardError("fetchCycles", err);
     }
   }
   function bucketStartISO(iso, bucketMinutes) {
@@ -8622,7 +8670,7 @@
     const colCount = (showAccount ? 1 : 0) + (isLoggingHistory ? 2 + quotaNames2.length : 5 + quotaNames2.length);
     if (pageData.length === 0) {
       const emptyMsg = isLoggingHistory ? State.cyclesFetchFailed ? "Could not load logging history. Retrying on the next refresh." : provider === "cursor" ? "No Cursor usage samples in this range." : "No logging data in this range." : provider === "cursor" ? "No Cursor billing-cycle samples in this range." : "No polling data in this range.";
-      tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${emptyMsg}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${escapeHTML(emptyMsg)}</td></tr>`;
     } else {
       tbody.innerHTML = pageData.map((row) => {
         const start = row.cycleStart || null;
@@ -8661,7 +8709,7 @@
           <td>${cycleLabel}</td>
           <td>${start ? formatDateTime(start) : "--"}</td>
           <td>${end && !isActive ? formatDateTime(end) : "--"}</td>
-          <td>${duration}</td>
+          <td>${escapeHTML(duration)}</td>
           <td>${fmtCyclesWithRate(row.totalDelta, durationHrs, suffix)}</td>`;
         }
         quotaNames2.forEach((qn) => {
@@ -8747,6 +8795,7 @@
         updateCodexSessionHeaders();
       }
     } catch (err) {
+      reportDashboardError("fetchSessions", err);
     }
   }
   function getSessionComputedFields(session) {
@@ -8853,25 +8902,25 @@
         const c = session._computed;
         return `<tr class="session-row">
         <td><span class="badge">${escapeHTML(session._provider || "-")}</span></td>
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
-        <td>${session.snapshotCount || 0}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
+        <td>${escapeHTML(session.snapshotCount || 0)}</td>
       </tr>`;
       }).join("");
     } else if (isZai) {
       tbody.innerHTML = pageData.map((session) => {
         const c = session._computed;
         const isExpanded = State.expandedSessionId === session.id;
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
-        <td>${session.snapshotCount || 0}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
+        <td>${escapeHTML(session.snapshotCount || 0)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="${colSpan}">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -8881,7 +8930,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots/min</span>
@@ -8889,7 +8938,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Duration</span>
-                <span class="detail-value">${c.durationStr}</span>
+                <span class="detail-value">${escapeHTML(c.durationStr)}</span>
               </div>
             </div>
           </div>
@@ -8916,34 +8965,34 @@
           const delta = d >= 0 ? `+${d.toFixed(1)}%` : `${d.toFixed(1)}%`;
           return `${pct} <span class="delta">(${delta})</span>`;
         };
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${fmtWithDelta(session.startSubRequests, session.maxSubRequests)}</td>
         <td>${fmtWithDelta(session.startSearchRequests, session.maxSearchRequests)}</td>
         <td>${fmtWithDelta(session.startToolRequests, session.maxToolRequests)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="${colSpan}">
           <div class="session-detail-content">
             <div class="session-detail-grid">
               <div class="detail-item">
-                <span class="detail-label">${lbl0}</span>
+                <span class="detail-label">${escapeHTML(lbl0)}</span>
                 <span class="detail-value">${fmtPct(session.startSubRequests)} &rarr; ${fmtPct(session.maxSubRequests)} (${fmtDelta(session.startSubRequests, session.maxSubRequests)})</span>
               </div>
               <div class="detail-item">
-                <span class="detail-label">${lbl1}</span>
+                <span class="detail-label">${escapeHTML(lbl1)}</span>
                 <span class="detail-value">${fmtPct(session.startSearchRequests)} &rarr; ${fmtPct(session.maxSearchRequests)} (${fmtDelta(session.startSearchRequests, session.maxSearchRequests)})</span>
               </div>
               <div class="detail-item">
-                <span class="detail-label">${lbl2}</span>
+                <span class="detail-label">${escapeHTML(lbl2)}</span>
                 <span class="detail-value">${fmtPct(session.startToolRequests)} &rarr; ${fmtPct(session.maxToolRequests)} (${fmtDelta(session.startToolRequests, session.maxToolRequests)})</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots/min</span>
@@ -8951,7 +9000,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Duration</span>
-                <span class="detail-value">${c.durationStr}</span>
+                <span class="detail-value">${escapeHTML(c.durationStr)}</span>
               </div>
             </div>
           </div>
@@ -8977,15 +9026,15 @@
           const delta = d >= 0 ? `+${d.toFixed(1)}%` : `${d.toFixed(1)}%`;
           return `${pct} <span class="delta">(${delta})</span>`;
         };
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${fmtWithDelta(session.startSubRequests, session.maxSubRequests)}</td>
         <td>${fmtWithDelta(session.startSearchRequests, session.maxSearchRequests)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="${colSpan}">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -8999,7 +9048,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots/min</span>
@@ -9007,7 +9056,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Duration</span>
-                <span class="detail-value">${c.durationStr}</span>
+                <span class="detail-value">${escapeHTML(c.durationStr)}</span>
               </div>
             </div>
           </div>
@@ -9032,13 +9081,13 @@
         const hourlyRate = c.durationHours > 0 ? sessionDelta / c.durationHours : 0;
         const quotaTotal = _minimaxQuotaTotal2();
         const peakPct = quotaTotal > 0 ? (peakUsed / quotaTotal * 100).toFixed(1) + "%" : "";
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : '<span class="badge badge-active">Active</span>'}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${formatNumber(peakUsed)}${peakPct ? " (" + peakPct + ")" : ""}</td>
         <td>${formatNumber(sessionDelta)}</td>
-        <td>${session.snapshotCount || 0}</td>
+        <td>${escapeHTML(session.snapshotCount || 0)}</td>
       </tr>`;
         const weeklyPeak = Number(session.maxSearchRequests || 0);
         const weeklyStart = Number(session.startSearchRequests || 0);
@@ -9046,7 +9095,7 @@
         const weeklyDelta = Math.max(0, weeklyPeak - weeklyStart);
         const weeklyPct = weeklyTotal > 0 ? (weeklyPeak / weeklyTotal * 100).toFixed(1) + "%" : "";
         const hasWeekly = weeklyTotal > 0;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="${colSpan}">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -9109,15 +9158,15 @@
           const delta = d >= 0 ? `+${d.toFixed(1)}%` : `${d.toFixed(1)}%`;
           return `${pct} <span class="delta">(${delta})</span>`;
         };
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${fmtWithDelta(session.startSubRequests, session.maxSubRequests)}</td>
         <td>${fmtWithDelta(session.startSearchRequests, session.maxSearchRequests)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="6">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -9131,7 +9180,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots/min</span>
@@ -9139,7 +9188,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Duration</span>
-                <span class="detail-value">${c.durationStr}</span>
+                <span class="detail-value">${escapeHTML(c.durationStr)}</span>
               </div>
             </div>
           </div>
@@ -9163,16 +9212,16 @@
           const delta = d >= 0 ? `+${d.toFixed(1)}%` : `${d.toFixed(1)}%`;
           return `${pct} <span class="delta">(${delta})</span>`;
         };
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${fmtWithDelta(session.startSubRequests, session.maxSubRequests)}</td>
         <td>${fmtWithDelta(session.startSearchRequests, session.maxSearchRequests)}</td>
         <td>${fmtWithDelta(session.startToolRequests, session.maxToolRequests)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="7">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -9190,7 +9239,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots/min</span>
@@ -9198,7 +9247,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Duration</span>
-                <span class="detail-value">${c.durationStr}</span>
+                <span class="detail-value">${escapeHTML(c.durationStr)}</span>
               </div>
             </div>
           </div>
@@ -9210,16 +9259,16 @@
       tbody.innerHTML = pageData.map((session) => {
         const c = session._computed;
         const isExpanded = State.expandedSessionId === session.id;
-        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${session.id}">
-        <td>${session.id.slice(0, 8)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        const mainRow = `<tr class="session-row" role="button" tabindex="0" data-session-id="${escapeHTML(session.id)}">
+        <td>${escapeHTML(session.id.slice(0, 8))}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
         <td>${c.start.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
         <td>${session.endedAt ? new Date(session.endedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Active"}</td>
-        <td>${c.durationStr}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${formatNumber(session.maxSubRequests)}</td>
         <td>${formatNumber(session.maxSearchRequests)}</td>
         <td>${formatNumber(session.maxToolRequests)}</td>
       </tr>`;
-        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${session.id}">
+        const detailRow = `<tr class="session-detail-row ${isExpanded ? "expanded" : ""}" data-detail-for="${escapeHTML(session.id)}">
         <td colspan="${colSpan}">
           <div class="session-detail-content">
             <div class="session-detail-grid">
@@ -9253,7 +9302,7 @@
               </div>
               <div class="detail-item">
                 <span class="detail-label">Snapshots</span>
-                <span class="detail-value">${session.snapshotCount || 0}</span>
+                <span class="detail-value">${escapeHTML(session.snapshotCount || 0)}</span>
               </div>
             </div>
           </div>
@@ -9344,7 +9393,7 @@
         <div class="modal-kpi-label">Remaining</div>
       </div>
       <div class="modal-kpi">
-        <div class="modal-kpi-value">${timeLeft}</div>
+        <div class="modal-kpi-value">${escapeHTML(timeLeft)}</div>
         <div class="modal-kpi-label">Until Reset</div>
       </div>
     </div>
@@ -9441,6 +9490,7 @@
         }
       });
     } catch (err) {
+      reportDashboardError("loadModalChart", err);
     }
   }
   async function loadModalCycles(quotaType, effectiveProvider) {
@@ -9466,14 +9516,15 @@
       tbody.innerHTML = recent.map((cycle) => {
         const c = getCycleComputedFields(cycle);
         return `<tr>
-        <td>#${cycle.id}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
-        <td>${c.durationStr}</td>
+        <td>#${escapeHTML(cycle.id)}${c.isActive ? ' <span class="badge">Active</span>' : ""}</td>
+        <td>${escapeHTML(c.durationStr)}</td>
         <td>${formatNumber(cycle.peakRequests)}</td>
         <td>${formatNumber(cycle.totalDelta)}</td>
         <td>${c.durationMins > 0 ? formatNumber(c.rate) + "/hr" : "-"}</td>
       </tr>`;
       }).join("");
     } catch (err) {
+      reportDashboardError("loadModalCycles", err);
     }
   }
   function closeModal() {
@@ -9534,7 +9585,7 @@
       State.cyclesBucket = buckets[0];
       bucketPills.innerHTML = buckets.map((mins, i) => {
         const label = mins >= 60 ? `${mins / 60}h` : `${mins}m`;
-        return `<button class="filter-pill${i === 0 ? " active" : ""}" data-bucket-minutes="${mins}">${label}</button>`;
+        return `<button class="filter-pill${i === 0 ? " active" : ""}" data-bucket-minutes="${escapeHTML(mins)}">${label}</button>`;
       }).join("");
       bucketPills.addEventListener("click", (e) => {
         const pill = e.target.closest(".filter-pill");
@@ -9577,6 +9628,7 @@
         try {
           localStorage.setItem(storageKey, JSON.stringify(stored));
         } catch (e) {
+          reportDashboardError("initCollapsibleSections", e);
         }
       });
     });
@@ -9734,6 +9786,7 @@
       if (isBalanceProvider(requestProvider)) State.balanceCurrency = data.currency || "";
       renderOverviewTable();
     } catch (e) {
+      reportDashboardError("fetchCycleOverview", e);
     }
   }
   function renderOverviewTable() {
@@ -9844,7 +9897,7 @@
     if (pageData.length === 0) {
       const colCount = (showAccount ? 1 : 0) + (showDurationDelta ? 5 : 3) + (windowProvider ? 1 : 0) + quotaNames2.length;
       const emptyMsg = overviewProv === "cursor" ? "No completed monthly billing cycles found for this quota yet." : "No completed cycles found for this period.";
-      tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${emptyMsg}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${escapeHTML(emptyMsg)}</td></tr>`;
     } else {
       tbody.innerHTML = pageData.map((row) => {
         const start = row.cycleStart || null;
@@ -9869,7 +9922,7 @@
         }
         if (showDurationDelta) {
           html += `
-        <td>${duration}</td>
+        <td>${escapeHTML(duration)}</td>
         <td>${isBalanceProvider(overviewProv) ? escapeHTML(formatBalanceAmount(row.totalDelta, State.balanceCurrency)) : fmtOverviewWithRate(row.totalDelta, durationHrs, suffix)}</td>`;
         }
         quotaNames2.forEach((qn) => {
@@ -10186,15 +10239,15 @@
       if (end < totalPages - 1) pages.push("...");
       pages.push(totalPages);
     }
-    let html = `<button class="page-btn" ${page <= 1 ? "disabled" : ""} data-table="${table}" data-page="${page - 1}">&laquo;</button>`;
+    let html = `<button class="page-btn" ${page <= 1 ? "disabled" : ""} data-table="${escapeHTML(table)}" data-page="${page - 1}">&laquo;</button>`;
     for (const p of pages) {
       if (p === "...") {
         html += `<span class="page-ellipsis">&hellip;</span>`;
       } else {
-        html += `<button class="page-btn ${p === page ? "active" : ""}" data-table="${table}" data-page="${p}">${p}</button>`;
+        html += `<button class="page-btn ${p === page ? "active" : ""}" data-table="${escapeHTML(table)}" data-page="${p}">${p}</button>`;
       }
     }
-    html += `<button class="page-btn" ${page >= totalPages ? "disabled" : ""} data-table="${table}" data-page="${page + 1}">&raquo;</button>`;
+    html += `<button class="page-btn" ${page >= totalPages ? "disabled" : ""} data-table="${escapeHTML(table)}" data-page="${page + 1}">&raquo;</button>`;
     return html;
   }
   async function checkForUpdate() {
@@ -10212,6 +10265,7 @@
         badge.hidden = true;
       }
     } catch (e) {
+      reportDashboardError("checkForUpdate", e);
     }
   }
   async function applyUpdate() {
@@ -10441,6 +10495,7 @@
       await populateDashboardTabOrder();
       await populateMenubarSettings(data.menubar || {});
     } catch (e) {
+      reportDashboardError("loadSettings", e);
     }
   }
   async function populateMenubarSettings(data) {
@@ -10561,8 +10616,8 @@
       const vis = isDeleted ? { polling: false, dashboard: false } : baseVisibility[key] || baseVisibility.codex || headerVis;
       const subRow = createProviderToggleRow({
         key,
-        name: escapeHtml(profile.name),
-        desc: isDeleted ? "Profile deleted - credentials removed" : `ChatGPT account: ${escapeHtml(profile.name)}`,
+        name: profile.name,
+        desc: isDeleted ? "Profile deleted - credentials removed" : `ChatGPT account: ${profile.name}`,
         vis,
         configured: !isDeleted,
         autoDetectable: true,
@@ -10615,8 +10670,8 @@
       const vis = isDeleted ? { polling: false, dashboard: false } : baseVisibility[key] || baseVisibility.minimax || headerVis;
       const subRow = createProviderToggleRow({
         key,
-        name: escapeHtml(account.name),
-        desc: isDeleted ? "Account deleted" : `MiniMax account: ${escapeHtml(account.name)}${account.region ? " (" + escapeHTML(account.region) + ")" : ""}`,
+        name: account.name,
+        desc: isDeleted ? "Account deleted" : `MiniMax account: ${account.name}${account.region ? " (" + account.region + ")" : ""}`,
         vis,
         configured: !isDeleted && account.hasKey,
         autoDetectable: false,
@@ -10669,8 +10724,8 @@
       const vis = isDeleted ? { polling: false, dashboard: false } : baseVisibility[key] || baseVisibility.alibaba || headerVis;
       const subRow = createProviderToggleRow({
         key,
-        name: escapeHtml(account.name),
-        desc: isDeleted ? "Account deleted" : `Alibaba account: ${escapeHtml(account.name)}${account.region ? " (" + escapeHTML(account.region) + ")" : ""}`,
+        name: account.name,
+        desc: isDeleted ? "Account deleted" : `Alibaba account: ${account.name}${account.region ? " (" + account.region + ")" : ""}`,
         vis,
         configured: !isDeleted && account.hasCookies,
         autoDetectable: false,
@@ -10700,6 +10755,7 @@
         providers = Array.isArray(data.providers) ? data.providers : [];
       }
     } catch (e) {
+      reportDashboardError("populateProviderToggles", e);
     }
     if (providers.length === 0) {
       providers = [
@@ -10721,6 +10777,7 @@
         State.apiIntegrationsHealth = apiIntegrationsHealth;
       }
     } catch (e) {
+      reportDashboardError("populateProviderToggles", e);
     }
     const providerByKey = new Map(providers.map((p) => [p.key, p]));
     const codexStatus = providerByKey.get("codex") || null;
@@ -10760,6 +10817,7 @@
         codexSection = createCodexProviderSection(profiles, codexStatus, baseVisibility);
       }
     } catch (e) {
+      reportDashboardError("populateProviderToggles", e);
     }
     if (codexSection) {
       container.appendChild(codexSection);
@@ -10797,6 +10855,7 @@
         minimaxSection = createMiniMaxProviderSection(accounts, minimaxStatus, baseVisibility);
       }
     } catch (e) {
+      reportDashboardError("populateProviderToggles", e);
     }
     if (minimaxSection) {
       container.appendChild(minimaxSection);
@@ -10834,6 +10893,7 @@
         alibabaSection = createAlibabaProviderSection(accounts, alibabaStatus, baseVisibility);
       }
     } catch (e) {
+      reportDashboardError("populateProviderToggles", e);
     }
     if (alibabaSection) {
       container.appendChild(alibabaSection);
@@ -10911,6 +10971,7 @@
         }
       }
     } catch (e) {
+      reportDashboardError("fetchMenubarProviders", e);
     }
     if (codexStatus) {
       items.push({
@@ -11052,7 +11113,7 @@
       const canUp = index > 0;
       const canDown = index < ordered.length - 1;
       return `
-    <li class="dashboard-tab-order-item" draggable="true" tabindex="0" data-provider="${provider.key}">
+    <li class="dashboard-tab-order-item" draggable="true" tabindex="0" data-provider="${escapeHTML(provider.key)}">
       <div class="menubar-order-handle" aria-hidden="true" title="Drag to reorder"><span></span><span></span><span></span></div>
       <div class="dashboard-tab-order-fields">
         <span class="dashboard-tab-order-key">
@@ -11061,7 +11122,7 @@
         </span>
         <label class="dashboard-tab-rename">
           ${pencilIcon}
-          <input type="text" class="dashboard-tab-order-label" data-provider="${provider.key}"
+          <input type="text" class="dashboard-tab-order-label" data-provider="${escapeHTML(provider.key)}"
             maxlength="48" value="${escapeHTML(custom)}"
             placeholder="${escapeHTML(placeholder)}"
             title="Rename the ${escapeHTML(placeholder)} tab (leave blank for the default name)"
@@ -11069,8 +11130,8 @@
         </label>
       </div>
       <div class="dashboard-tab-order-move">
-        <button type="button" data-dashboard-move="up" data-provider="${provider.key}" ${canUp ? "" : "disabled"} aria-label="Move ${escapeHTML(placeholder)} up" title="Move up">${arrowUp}</button>
-        <button type="button" data-dashboard-move="down" data-provider="${provider.key}" ${canDown ? "" : "disabled"} aria-label="Move ${escapeHTML(placeholder)} down" title="Move down">${arrowDown}</button>
+        <button type="button" data-dashboard-move="up" data-provider="${escapeHTML(provider.key)}" ${canUp ? "" : "disabled"} aria-label="Move ${escapeHTML(placeholder)} up" title="Move up">${arrowUp}</button>
+        <button type="button" data-dashboard-move="down" data-provider="${escapeHTML(provider.key)}" ${canDown ? "" : "disabled"} aria-label="Move ${escapeHTML(placeholder)} down" title="Move down">${arrowDown}</button>
       </div>
     </li>`;
     }).join("");
@@ -11208,15 +11269,15 @@
       const baseKey = String(provider.key || "").split(":")[0];
       const displayName = tabLabels[baseKey] || tabLabels[provider.key] || provider.name || baseKey;
       return `
-    <li class="menubar-order-item ${provider.dashboardVisible ? "" : "is-disabled"} ${visible ? "" : "is-hidden"}" draggable="true" tabindex="0" data-provider="${provider.key}">
+    <li class="menubar-order-item ${provider.dashboardVisible ? "" : "is-disabled"} ${visible ? "" : "is-hidden"}" draggable="true" tabindex="0" data-provider="${escapeHTML(provider.key)}">
       <div class="menubar-order-handle" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="menubar-order-copy">
         <span class="menubar-order-name">${escapeHTML(displayName)}</span>
-        <span class="menubar-order-meta">${provider.meta}</span>
+        <span class="menubar-order-meta">${escapeHTML(provider.meta)}</span>
       </div>
       <div class="menubar-order-controls">
         <label class="menubar-order-toggle">
-          <input type="checkbox" data-role="menubar-visible" data-provider="${provider.key}" ${visible ? "checked" : ""}>
+          <input type="checkbox" data-role="menubar-visible" data-provider="${escapeHTML(provider.key)}" ${visible ? "checked" : ""}>
           <span>${visible ? "Show" : "Hide"}</span>
         </label>
       </div>
@@ -11326,7 +11387,7 @@
     const baseKey = isSubProfile ? key.split(":")[0] : key;
     const hasSettings = !isSubProfile && providerSettingsConfig[baseKey] != null;
     const gearHTML = hasSettings ? `
-    <button class="provider-settings-btn" data-provider-key="${baseKey}" title="Configure ${name}" aria-label="Configure ${name}">
+    <button class="provider-settings-btn" data-provider-key="${escapeHTML(baseKey)}" title="Configure ${escapeHTML(name)}" aria-label="Configure ${escapeHTML(name)}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3"/>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -11341,14 +11402,14 @@
     <div class="settings-toggle-item">
       <div class="settings-toggle-item-label" data-i18n="settings.provider.telemetry">${escapeHTML(uiString("settings.provider.telemetry", "Telemetry"))}</div>
       <label class="settings-toggle" title="${isDeleted ? "Telemetry unavailable - profile deleted" : "Track usage data in background"}">
-        <input type="checkbox" data-provider="${key}" data-role="polling" ${vis.polling !== false && !isDeleted ? "checked" : ""} ${telemetryDisabled}>
+        <input type="checkbox" data-provider="${escapeHTML(key)}" data-role="polling" ${vis.polling !== false && !isDeleted ? "checked" : ""} ${telemetryDisabled}>
         <span class="settings-toggle-track"></span>
       </label>
     </div>
     <div class="settings-toggle-item">
       <div class="settings-toggle-item-label" data-i18n="settings.provider.dashboard">${escapeHTML(uiString("settings.provider.dashboard", "Dashboard"))}</div>
       <label class="settings-toggle" title="${isDeleted ? "Show historical data" : "Show as individual tab"}">
-        <input type="checkbox" data-provider="${key}" data-role="dashboard" ${vis.dashboard !== false ? "checked" : ""}>
+        <input type="checkbox" data-provider="${escapeHTML(key)}" data-role="dashboard" ${vis.dashboard !== false ? "checked" : ""}>
         <span class="settings-toggle-track"></span>
       </label>
     </div>
@@ -11469,7 +11530,7 @@
   var providerSettingsConfig = {
     anthropic: {
       title: "Anthropic",
-      desc: "Configure how onWatch collects Anthropic usage data. Changes take effect after daemon restart.",
+      desc: "Configure how OrbitRun collects Anthropic usage data. Changes take effect after daemon restart.",
       fields: [
         { id: "source", label: "Data Source", type: "select", options: [
           { value: "auto", text: "Auto (statusline + API fallback)" },
@@ -11481,11 +11542,11 @@
         { id: "cc_detection", label: "Claude Code Detection", type: "select", options: [
           { value: "on", text: "On (skip OAuth refresh when CC is running)" },
           { value: "off", text: "Off (always attempt OAuth refresh)" }
-        ], default: "on", hint: "When enabled, onWatch skips OAuth token refresh while Claude Code is running to prevent login disruption." },
+        ], default: "on", hint: "When enabled, OrbitRun skips OAuth token refresh while Claude Code is running to prevent login disruption." },
         { id: "auto_start_5h", label: "Auto-start five-hour session (Beta)", type: "select", options: [
           { value: "off", text: "Off" },
           { value: "on", text: "On" }
-        ], default: "off", noRestart: true, hint: "Beta: when no five-hour session is running, onWatch runs your Claude Code CLI once (claude -p, Haiku) with a one-line prompt so the next window starts counting down right away. Uses your Claude subscription, never API billing, and needs the claude CLI installed and logged in on this machine, on the same account. Each turn counts toward weekly limits like any other tiny message. Works with the auto or API data source, not statusline-only. No daemon restart needed." }
+        ], default: "off", noRestart: true, hint: "Beta: when no five-hour session is running, OrbitRun runs your Claude Code CLI once (claude -p, Haiku) with a one-line prompt so the next window starts counting down right away. Uses your Claude subscription, never API billing, and needs the claude CLI installed and logged in on this machine, on the same account. Each turn counts toward weekly limits like any other tiny message. Works with the auto or API data source, not statusline-only. No daemon restart needed." }
       ]
     },
     codex: {
@@ -11506,11 +11567,11 @@
         { id: "auto_start_5h", label: "Auto-start 5h window (Beta)", type: "select", options: [
           { value: "off", text: "Off" },
           { value: "on", text: "On" }
-        ], default: "off", noRestart: true, hint: "Beta: when the 5-hour window resets, onWatch sends a tiny Codex request to start the window so the fresh limit begins immediately. This consumes a small amount of quota each reset. Applies on the next reset - no daemon restart needed." },
+        ], default: "off", noRestart: true, hint: "Beta: when the 5-hour window resets, OrbitRun sends a tiny Codex request to start the window so the fresh limit begins immediately. This consumes a small amount of quota each reset. Applies on the next reset - no daemon restart needed." },
         { id: "auto_start_7d", label: "Auto-start weekly window (Beta)", type: "select", options: [
           { value: "off", text: "Off" },
           { value: "on", text: "On" }
-        ], default: "off", noRestart: true, hint: "Beta: when the weekly (7-day) window resets, onWatch sends a tiny Codex request to start the window so you keep the full reserve even if you do not use Codex right away. Consumes a small amount of quota. Applies on the next reset - no daemon restart needed." }
+        ], default: "off", noRestart: true, hint: "Beta: when the weekly (7-day) window resets, OrbitRun sends a tiny Codex request to start the window so you keep the full reserve even if you do not use Codex right away. Consumes a small amount of quota. Applies on the next reset - no daemon restart needed." }
       ]
     },
     copilot: {
@@ -11559,7 +11620,7 @@
     },
     antigravity: {
       title: "Antigravity",
-      desc: "Choose where quota data comes from. All Antigravity variants share one Google-account quota, so onWatch shows a single card and labels the active source.",
+      desc: "Choose where quota data comes from. All Antigravity variants share one Google-account quota, so OrbitRun shows a single card and labels the active source.",
       fields: [
         { id: "source", label: "Data Source", type: "select", options: [
           { value: "both", text: "Both (prefer agy CLI, fall back to IDE)" },
@@ -11589,7 +11650,7 @@
     },
     opencode: {
       title: "OpenCode Go",
-      desc: "Configure OpenCode Go quota tracking. onWatch reads your plan's 5-hour, weekly and monthly meters from the OpenCode console, using a service-account key or your browser session. Changes apply immediately.",
+      desc: "Configure OpenCode Go quota tracking. OrbitRun reads your plan's 5-hour, weekly and monthly meters from the OpenCode console, using a service-account key or your browser session. Changes apply immediately.",
       fields: [
         { id: "api_key", label: "Usage API Key", type: "password", placeholder: "Not configured", hint: "OpenCode console service-account key (oc_sk_...) of the account with the Go subscription. Used instead of the session cookie when set. Overrides OPENCODE_GO_API_KEY from .env.", sensitive: true },
         { id: "workspace_id", label: "Workspace ID", type: "text", placeholder: "wrk_...", hint: "Session mode: your OpenCode Go workspace ID (wrk_...). Overrides OPENCODE_GO_WORKSPACE_ID from .env." },
@@ -11665,36 +11726,36 @@
     modal._effectiveDefaults = effectiveDefaults;
     let buildFieldsHTML = () => {
       if (config.fields.length === 0) {
-        return `<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0">${config.desc}</p>`;
+        return `<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0">${escapeHTML(config.desc)}</p>`;
       }
-      let html = `<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 20px">${config.desc}</p>`;
+      let html = `<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 20px">${escapeHTML(config.desc)}</p>`;
       html += '<div class="settings-fields">';
       config.fields.forEach((f) => {
         html += '<div class="settings-field">';
-        html += `<label for="ps-${providerKey}-${f.id}">${f.label}</label>`;
+        html += `<label for="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}">${escapeHTML(f.label)}</label>`;
         if (f.type === "select") {
-          html += `<select id="ps-${providerKey}-${f.id}" class="settings-input">`;
+          html += `<select id="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}" class="settings-input">`;
           f.options.forEach((o) => {
             const sel = (saved[f.id] || effectiveDefaults[f.id] || f.default) === o.value ? " selected" : "";
-            html += `<option value="${o.value}"${sel}>${o.text}</option>`;
+            html += `<option value="${escapeHTML(o.value)}"${sel}>${escapeHTML(o.text)}</option>`;
           });
           html += "</select>";
         } else if (f.type === "number") {
           const val = saved[f.id] != null ? saved[f.id] : f.default;
-          html += `<input type="number" id="ps-${providerKey}-${f.id}" class="settings-input" min="${f.min || ""}" max="${f.max || ""}" value="${val}" />`;
+          html += `<input type="number" id="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}" class="settings-input" min="${escapeHTML(f.min || "")}" max="${escapeHTML(f.max || "")}" value="${escapeHTML(val)}" />`;
         } else if (f.type === "password") {
           const isSet = saved[f.id + "_set"] === true;
           const placeholder = isSet ? "Key is configured - leave blank to keep" : f.placeholder || "";
-          html += `<input type="password" id="ps-${providerKey}-${f.id}" class="settings-input" placeholder="${placeholder}" autocomplete="off" />`;
+          html += `<input type="password" id="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}" class="settings-input" placeholder="${escapeHTML(placeholder)}" autocomplete="off" />`;
           if (isSet) {
-            html += `<label class="settings-clear-field"><input type="checkbox" id="ps-${providerKey}-${f.id}-clear" data-clear-field="${f.id}" /> Clear saved value</label>`;
+            html += `<label class="settings-clear-field"><input type="checkbox" id="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}-clear" data-clear-field="${escapeHTML(f.id)}" /> Clear saved value</label>`;
           }
         } else {
           const val = saved[f.id] || "";
-          html += `<input type="text" id="ps-${providerKey}-${f.id}" class="settings-input" value="${escapeHtml(val)}" placeholder="${f.placeholder || ""}" />`;
+          html += `<input type="text" id="ps-${escapeHTML(providerKey)}-${escapeHTML(f.id)}" class="settings-input" value="${escapeHTML(val)}" placeholder="${escapeHTML(f.placeholder || "")}" />`;
         }
         if (f.hint) {
-          html += `<span class="settings-field-hint">${f.hint}</span>`;
+          html += `<span class="settings-field-hint">${escapeHTML(f.hint)}</span>`;
         }
         html += "</div>";
       });
@@ -11719,12 +11780,12 @@
             profiles.forEach((profile) => {
               html += `<div class="codex-profile-item" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light)">`;
               html += `<div>`;
-              html += `<div style="font-weight:500">${escapeHtml(profile.name)}</div>`;
+              html += `<div style="font-weight:500">${escapeHTML(profile.name)}</div>`;
               html += `<div style="font-size:var(--text-caption);color:var(--text-secondary)">Active</div>`;
               html += `</div>`;
               html += `<div style="display:flex;gap:8px">`;
-              html += `<button class="codex-profile-action-btn" data-action="refresh" data-name="${escapeHtml(profile.name)}" title="Refresh from current auth.json" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Refresh</button>`;
-              html += `<button class="codex-profile-action-btn" data-action="delete" data-name="${escapeHtml(profile.name)}" title="Delete profile" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
+              html += `<button class="codex-profile-action-btn" data-action="refresh" data-name="${escapeHTML(profile.name)}" title="Refresh from current auth.json" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Refresh</button>`;
+              html += `<button class="codex-profile-action-btn" data-action="delete" data-name="${escapeHTML(profile.name)}" title="Delete profile" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
               html += `</div></div>`;
             });
             profilesList.innerHTML = html;
@@ -11763,7 +11824,7 @@
       }
     } else if (providerKey === "minimax") {
       let accountsHTML = '<div class="minimax-modal-accounts">';
-      accountsHTML += '<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 16px">' + config.desc + "</p>";
+      accountsHTML += '<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 16px">' + escapeHTML(config.desc) + "</p>";
       accountsHTML += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">';
       accountsHTML += '<h4 style="margin:0;font-size:var(--text-label);color:var(--text-secondary)">Accounts</h4>';
       accountsHTML += '<button id="minimax-add-account-btn" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">+ Add Account</button>';
@@ -11832,15 +11893,15 @@
               const regionLabel = account.region === "cn" ? "China" : "Global";
               html += `<div class="minimax-account-item" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-light)">`;
               html += `<div style="flex:1">`;
-              html += `<div style="font-weight:500">${escapeHtml(account.name)}</div>`;
+              html += `<div style="font-weight:500">${escapeHTML(account.name)}</div>`;
               html += `<div style="font-size:var(--text-caption);color:var(--text-secondary)">${isDeleted ? "Deleted" : regionLabel + " - " + (account.hasKey ? "Key configured" : "No key set")}</div>`;
               html += `</div>`;
               html += `<div style="display:flex;gap:8px;align-items:center">`;
               if (!isDeleted) {
-                html += `<button class="minimax-acct-btn" data-action="edit" data-id="${account.id}" data-name="${escapeHtml(account.name)}" data-region="${escapeHtml(account.region || "global")}" data-has-key="${account.hasKey}" title="Edit account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Edit</button>`;
-                html += `<button class="minimax-acct-btn" data-action="delete" data-id="${account.id}" data-name="${escapeHtml(account.name)}" title="Delete account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
+                html += `<button class="minimax-acct-btn" data-action="edit" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" data-region="${escapeHTML(account.region || "global")}" data-has-key="${escapeHTML(account.hasKey)}" title="Edit account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Edit</button>`;
+                html += `<button class="minimax-acct-btn" data-action="delete" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" title="Delete account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
               } else {
-                html += `<button class="minimax-acct-btn" data-action="restore" data-id="${account.id}" data-name="${escapeHtml(account.name)}" title="Restore account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--accent-teal,#0d9488)">Restore</button>`;
+                html += `<button class="minimax-acct-btn" data-action="restore" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" title="Restore account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--accent-teal,#0d9488)">Restore</button>`;
               }
               html += `</div></div>`;
             });
@@ -11898,12 +11959,12 @@
                   const hasKey = btn.dataset.hasKey === "true";
                   item.innerHTML = `<div style="width:100%">
                   <div class="settings-fields" style="gap:8px">
-                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Name</label><input type="text" class="settings-input minimax-edit-name" value="${escapeHtml(currentName)}" /></div>
+                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Name</label><input type="text" class="settings-input minimax-edit-name" value="${escapeHTML(currentName)}" /></div>
                     <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">API Key</label><input type="password" class="settings-input minimax-edit-key" placeholder="${hasKey ? "Key configured - leave blank to keep" : "Enter API key"}" autocomplete="off" /></div>
                     <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Region</label><select class="settings-input minimax-edit-region"><option value="global"${currentRegion !== "cn" ? " selected" : ""}>Global</option><option value="cn"${currentRegion === "cn" ? " selected" : ""}>China</option></select></div>
                   </div>
                   <div style="display:flex;gap:8px;margin-top:8px">
-                    <button class="minimax-edit-save" data-id="${id}" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">Save</button>
+                    <button class="minimax-edit-save" data-id="${escapeHTML(id)}" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">Save</button>
                     <button class="minimax-edit-cancel" style="padding:4px 12px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Cancel</button>
                   </div>
                 </div>`;
@@ -11955,7 +12016,7 @@
       }
     } else if (providerKey === "alibaba") {
       let accountsHTML = '<div class="alibaba-modal-accounts">';
-      accountsHTML += '<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 16px">' + config.desc + "</p>";
+      accountsHTML += '<p style="color:var(--text-secondary);font-size:var(--text-label);margin:0 0 16px">' + escapeHTML(config.desc) + "</p>";
       accountsHTML += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">';
       accountsHTML += '<h4 style="margin:0;font-size:var(--text-label);color:var(--text-secondary)">Accounts</h4>';
       accountsHTML += '<button id="alibaba-add-account-btn" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">+ Add Account</button>';
@@ -12024,15 +12085,15 @@
               const regionLabel = account.region || "ap-southeast-1";
               html += `<div class="alibaba-account-item" style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-light)">`;
               html += `<div style="flex:1">`;
-              html += `<div style="font-weight:500">${escapeHtml(account.name)}</div>`;
+              html += `<div style="font-weight:500">${escapeHTML(account.name)}</div>`;
               html += `<div style="font-size:var(--text-caption);color:var(--text-secondary)">${isDeleted ? "Deleted" : escapeHTML(regionLabel) + " - " + (account.hasCookies ? "Cookies configured" : "No cookies set")}</div>`;
               html += `</div>`;
               html += `<div style="display:flex;gap:8px;align-items:center">`;
               if (!isDeleted) {
-                html += `<button class="alibaba-acct-btn" data-action="edit" data-id="${account.id}" data-name="${escapeHtml(account.name)}" data-region="${escapeHtml(account.region || "ap-southeast-1")}" data-has-key="${account.hasCookies}" title="Edit account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Edit</button>`;
-                html += `<button class="alibaba-acct-btn" data-action="delete" data-id="${account.id}" data-name="${escapeHtml(account.name)}" title="Delete account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
+                html += `<button class="alibaba-acct-btn" data-action="edit" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" data-region="${escapeHTML(account.region || "ap-southeast-1")}" data-has-key="${escapeHTML(account.hasCookies)}" title="Edit account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Edit</button>`;
+                html += `<button class="alibaba-acct-btn" data-action="delete" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" title="Delete account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--md-error,#b3261e)">Delete</button>`;
               } else {
-                html += `<button class="alibaba-acct-btn" data-action="restore" data-id="${account.id}" data-name="${escapeHtml(account.name)}" title="Restore account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--accent-teal,#0d9488)">Restore</button>`;
+                html += `<button class="alibaba-acct-btn" data-action="restore" data-id="${escapeHTML(account.id)}" data-name="${escapeHTML(account.name)}" title="Restore account" style="padding:4px 8px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--accent-teal,#0d9488)">Restore</button>`;
               }
               html += `</div></div>`;
             });
@@ -12090,12 +12151,12 @@
                   const hasKey = btn.dataset.hasKey === "true";
                   item.innerHTML = `<div style="width:100%">
                   <div class="settings-fields" style="gap:8px">
-                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Name</label><input type="text" class="settings-input alibaba-edit-name" value="${escapeHtml(currentName)}" /></div>
+                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Name</label><input type="text" class="settings-input alibaba-edit-name" value="${escapeHTML(currentName)}" /></div>
                     <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Session Cookies</label><textarea class="settings-input alibaba-edit-key" rows="4" placeholder="${hasKey ? "Cookies configured - leave blank to keep" : "Paste cookies"}" autocomplete="off" spellcheck="false"></textarea></div>
-                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Region</label><input type="text" class="settings-input alibaba-edit-region" value="${escapeHtml(currentRegion)}" autocomplete="off" /></div>
+                    <div class="settings-field" style="margin-bottom:4px"><label style="font-size:var(--text-caption)">Region</label><input type="text" class="settings-input alibaba-edit-region" value="${escapeHTML(currentRegion)}" autocomplete="off" /></div>
                   </div>
                   <div style="display:flex;gap:8px;margin-top:8px">
-                    <button class="alibaba-edit-save" data-id="${id}" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">Save</button>
+                    <button class="alibaba-edit-save" data-id="${escapeHTML(id)}" style="padding:4px 12px;font-size:var(--text-caption);background:var(--md-primary,#6750a4);color:#fff;border:none;border-radius:4px;cursor:pointer">Save</button>
                     <button class="alibaba-edit-cancel" style="padding:4px 12px;font-size:var(--text-caption);background:var(--surface-inset);border:1px solid var(--border);border-radius:4px;cursor:pointer">Cancel</button>
                   </div>
                 </div>`;
@@ -12297,6 +12358,7 @@
             const fresh = await getSettingsData();
             if (fresh) State.providerEnvDefaults = fresh.provider_env_defaults || {};
           } catch (_) {
+            reportDashboardError("setupProviderReload", _);
           }
           if (result) {
             result.textContent = "Provider configuration reloaded.";
@@ -13030,12 +13092,12 @@
     <select class="settings-input override-quota" style="flex:2">
       <option value="">Select quota...</option>
     </select>
-    <input type="number" class="settings-input settings-input-sm override-warning" value="${warning}" min="0" placeholder="Warn%">
-    <input type="number" class="settings-input settings-input-sm override-critical" value="${critical}" min="0" placeholder="Crit%">
+    <input type="number" class="settings-input settings-input-sm override-warning" value="${escapeHTML(warning)}" min="0" placeholder="Warn%">
+    <input type="number" class="settings-input settings-input-sm override-critical" value="${escapeHTML(critical)}" min="0" placeholder="Crit%">
     <label class="override-toggle" title="Send warning notifications"><input type="checkbox" class="override-enable-warning" ${!disableWarning ? "checked" : ""}> Warn</label>
     <label class="override-toggle" title="Send critical notifications"><input type="checkbox" class="override-enable-critical" ${!disableCrit ? "checked" : ""}> Crit</label>
     <label class="override-toggle" title="Send reset notifications"><input type="checkbox" class="override-enable-reset" ${!disableReset ? "checked" : ""}> Reset</label>
-    <input type="hidden" class="override-provider" value="${provider || "anthropic"}">
+    <input type="hidden" class="override-provider" value="${escapeHTML(provider || "anthropic")}">
     <input type="hidden" class="override-is-absolute" value="${isAbsolute ? "true" : "false"}">
     <button class="override-remove" title="Remove override" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -13083,29 +13145,25 @@
   function renderNotificationItem(alert2) {
     const iconSvg = alert2.severity === "error" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>' : alert2.severity === "warning" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
     return `
-    <div class="notification-item" data-alert-id="${alert2.id}">
-      <div class="notification-icon ${alert2.severity || "info"}">
+    <div class="notification-item" data-alert-id="${escapeHTML(alert2.id)}">
+      <div class="notification-icon ${escapeHTML(alert2.severity || "info")}">
         ${iconSvg}
       </div>
       <div class="notification-content">
-        <div class="notification-item-title">${escapeHtml(alert2.title)}</div>
-        <div class="notification-item-message">${escapeHtml(alert2.message)}</div>
+        <div class="notification-item-title">${escapeHTML(alert2.title)}</div>
+        <div class="notification-item-message">${escapeHTML(alert2.message)}</div>
         <div class="notification-meta">
-          <span class="notification-provider">${escapeHtml(alert2.provider || "system")}</span>
-          <span class="notification-time">${formatRelativeTime(alert2.createdAt)}</span>
+          <span class="notification-provider">${escapeHTML(alert2.provider || "system")}</span>
+          <span class="notification-time">${escapeHTML(formatRelativeTime(alert2.createdAt))}</span>
         </div>
       </div>
-      <button class="notification-dismiss" data-dismiss-id="${alert2.id}" title="Dismiss" aria-label="Dismiss notification">
+      <button class="notification-dismiss" data-dismiss-id="${escapeHTML(alert2.id)}" title="Dismiss" aria-label="Dismiss notification">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
       </button>
     </div>
   `;
-  }
-  function escapeHtml(str) {
-    if (!str) return "";
-    return escapeHTML(str);
   }
   function uiString(key, fallback) {
     const value = window.slT ? window.slT(key) : key;
@@ -13197,8 +13255,7 @@
   }
   document.addEventListener("DOMContentLoaded", async () => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register(BASE_PATH + "/sw.js").catch(function() {
-      });
+      navigator.serviceWorker.register(BASE_PATH + "/sw.js").catch((error) => reportDashboardError("registerServiceWorker", error));
     }
     if (isSettingsPage()) {
       initTheme();
@@ -13213,6 +13270,7 @@
         State.providerEnvDefaults = d.provider_env_defaults || {};
       }
     } catch (_) {
+      reportDashboardError("loadDashboardSettings", _);
     }
     const urlParams = new URLSearchParams(window.location.search);
     const providerNav = document.getElementById("provider-nav");
@@ -13370,8 +13428,8 @@
   function mistralIntroPoints(where) {
     const manual = where === "settings" ? "choose <strong>Manual cookies</strong> below" : "choose <strong>Manual cookies</strong> in Mistral's settings";
     return [
-      "<strong>Uses your browser login.</strong> Unlike most providers, Mistral isn't tracked with an API key. onWatch reads your usage from the Mistral website using the login saved in your browser. It only reads Mistral's own login cookies, and never saves them.",
-      "<strong>On a Mac, you may see a password prompt.</strong> macOS may ask for your Mac password so onWatch can read your browser's saved logins. If browser access is denied, right-click the onWatch menubar icon and choose <strong>Grant Browser Access</strong>, then pick the folder it suggests. onWatch retries after access is granted. You can also use <strong>Retry connection</strong> after signing in or allowing a credential prompt.",
+      "<strong>Uses your browser login.</strong> Unlike most providers, Mistral isn't tracked with an API key. OrbitRun reads your usage from the Mistral website using the login saved in your browser. It only reads Mistral's own login cookies, and never saves them.",
+      "<strong>On a Mac, you may see a password prompt.</strong> macOS may ask for your Mac password so OrbitRun can read your browser's saved logins. If browser access is denied, right-click the OrbitRun menubar icon and choose <strong>Grant Browser Access</strong>, then pick the folder it suggests. OrbitRun retries after access is granted. You can also use <strong>Retry connection</strong> after signing in or allowing a credential prompt.",
       "<strong>Prefer not to use your browser?</strong> Sign in to Mistral with Firefox, which avoids the password prompt, or " + manual + " and paste your Mistral cookie yourself."
     ];
   }
@@ -13387,6 +13445,7 @@
     try {
       dismissed = localStorage.getItem(MISTRAL_INTRO_DISMISSED_KEY) === "1";
     } catch (e) {
+      reportDashboardError("renderMistralIntro", e);
     }
     if (dismissed) return;
     panel.innerHTML = mistralIntroHTML("page") + '<button type="button" class="provider-intro-dismiss">Got it</button>';
@@ -13395,6 +13454,7 @@
       try {
         localStorage.setItem(MISTRAL_INTRO_DISMISSED_KEY, "1");
       } catch (e) {
+        reportDashboardError("renderMistralIntro", e);
       }
     });
     panel.hidden = false;
@@ -13925,6 +13985,7 @@
         if (!pending && !dialog.open && revision === state.revision)
           apply(data, "sync");
       } catch {
+        console.debug("Platform sync unavailable, retaining the current profile");
       }
     });
     updateBar();

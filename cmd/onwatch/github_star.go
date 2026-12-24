@@ -12,7 +12,7 @@ import (
 )
 
 // githubRepoSlug is the repository the star prompt points at.
-const githubRepoSlug = "onllm-dev/onwatch"
+const githubRepoSlug = "YuanYcc/OrbitRun"
 
 // ghRunner runs the GitHub CLI with the given arguments and returns a non-nil
 // error when gh is missing or exits non-zero. Output is discarded.
@@ -57,7 +57,7 @@ func offerGitHubStar(reader *bufio.Reader, run ghRunner, markerPath string) {
 	}
 
 	fmt.Println()
-	fmt.Printf("  %sStar onWatch on GitHub to support the project?%s %s(Y/n)%s: ", colorBold, colorReset, colorDim, colorReset)
+	fmt.Printf("  %sStar OrbitRun on GitHub to support the project?%s %s(Y/n)%s: ", colorBold, colorReset, colorDim, colorReset)
 	line, err := reader.ReadString('\n')
 	if err != nil && line == "" {
 		fmt.Println() // no terminal: the default answer applies

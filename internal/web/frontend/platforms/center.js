@@ -437,7 +437,8 @@ function install(host, state) {
       if (!pending && !dialog.open && revision === state.revision)
         apply(data, 'sync');
     } catch {
-      /* A temporarily offline dashboard retains its most recent state. */
+      // Keep the current profile until the next successful focus refresh.
+      console.debug('Platform sync unavailable, retaining the current profile');
     }
   });
   updateBar();

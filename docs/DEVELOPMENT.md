@@ -210,7 +210,13 @@ Key source files:
 | `internal/notify/smtp.go` | SMTP mailer: TLS/STARTTLS delivery |
 | `internal/notify/push.go` | Web Push sender: VAPID + RFC 8291 encryption |
 | `internal/notify/crypto.go` | AES-GCM encryption for SMTP passwords |
-| `internal/web/handlers.go` | Provider-aware route handlers + settings |
+| `internal/web/handlers.go` | Handler dependencies, constructor and setters |
+| `internal/web/server.go` | Route registration, HTTP middleware and embedded assets |
+| `internal/web/auth_handlers.go` | Login, logout and password changes |
+| `internal/web/settings_handlers.go`, `settings_update.go` | Settings reads and partial writes |
+| `internal/web/provider_*.go` | Discovery, visibility, applied settings and runtime reconciliation |
+| `internal/web/<provider>_*.go` | Provider-specific quota responses, accounts, history and insights |
+| `internal/web/quota_handlers.go`, `cycle_handlers.go`, `sessions_handlers.go`, `insights_handlers.go` | Request dispatch and combined-provider views |
 | `internal/web/templates/settings.html` | Settings page template |
 
 ---
@@ -490,7 +496,7 @@ The GitHub star prompt follows the same pattern: `install.sh`, `install.ps1` and
 |------|---------|
 | `internal/update/update.go` | Version check, download, binary replacement, systemd migration |
 | `internal/service/launchd.go` | macOS LaunchAgent plist rendering, install/uninstall/kickstart |
-| `internal/web/handlers.go` | `/api/update/check` and `/api/update/apply` endpoints |
+| `internal/web/dashboard_handlers.go` | `/api/update/check` and `/api/update/apply` endpoints |
 | `cmd/onwatch/main.go` | `MigrateSystemdUnit()` call on startup, `runUpdate()` CLI handler |
 | `cmd/onwatch/service_cmd.go` | `onwatch service` subcommand, auto-start offer, post-update restart |
 

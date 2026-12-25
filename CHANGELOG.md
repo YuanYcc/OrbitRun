@@ -4,6 +4,13 @@
 
 ## English
 
+### v1.6.0 Preview 2 — Public preview
+
+- Merge `refactor/de-monolith` with `preview/v1.6.0-preview.1`, bringing modular handlers/CLI/dashboard modules, dashboard XSS escaping, and fail-closed settings preservation into v1.6.0.
+- Harden SQLite backup/restore: set `PRAGMA busy_timeout`, move/remove stale `-wal`/`-shm` sidecars on restore, and stream atomic file copies.
+- Fix `SessionStore.PasswordHash` data races, guard SMTP encryption against nil sessions (HTTP 503), stop `ChangePassword` from minting leaked session tokens, and re-encrypt secrets + invalidate sessions on `SetupApply` password changes.
+- Enforce per-IP `LoginRateLimiter` on HTTP Basic Auth for `/api/*` and raise `WriteTimeout` to `120s` to cover 82–85s handoff transfers.
+
 ### v1.6.0 Preview 1 — Local candidate (not published)
 
 - Keep selected quota, paired-window estimates and reset evidence on one account; missing or stale readings remain unknown. Explicit basis-point query parameters are additive to the existing HTTP API.
@@ -73,6 +80,13 @@
 ---
 
 ## 简体中文
+
+### v1.6.0 Preview 2 — 公开预览版
+
+- 合流 `refactor/de-monolith` 与 `preview/v1.6.0-preview.1`，将模块化处理器/CLI/看板、Dashboard XSS 转义以及配置损坏防覆盖修复合入 v1.6.0。
+- 加固 SQLite 备份与恢复：备份增加 `PRAGMA busy_timeout`，恢复时同步移走或清理残留 `-wal`/`-shm` 文件，并将文件复制改为流式原子替换。
+- 修复 `SessionStore.PasswordHash` 数据竞争、SMTP 加密空指针（返回 503）、`ChangePassword` 误铸造泄漏会话令牌，以及 `SetupApply` 改密漏掉重加密与会话失效的问题。
+- 为 `/api/*` 的 HTTP Basic Auth 接入按 IP 限流的 `LoginRateLimiter`，并将 `WriteTimeout` 提至 `120s` 以覆盖 82–85s 模型交接传输。
 
 ### v1.6.0 Preview 1 — 本地候选版（未公开发布）
 

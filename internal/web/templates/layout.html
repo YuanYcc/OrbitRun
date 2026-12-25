@@ -12,12 +12,13 @@
     <link rel="preload" href="{{.BasePath}}/static/app.js?v={{assetVersion "app.js"}}" as="script">
     <link rel="stylesheet" href="{{.BasePath}}/static/style.css?v={{assetVersion "style.css"}}">
     <link rel="stylesheet" href="{{.BasePath}}/static/mistral-recovery.css?v={{mistralRecoveryVersion}}">
+    <link rel="stylesheet" href="{{.BasePath}}/static/handoff.css?v={{assetVersion "handoff.css"}}">
     <script src="{{.BasePath}}/static/theme-init.js?v={{assetVersion "theme-init.js"}}"></script>
 </head>
 <body>
     {{if ne .Title "Login"}}<a href="#main-content" class="skip-link" data-i18n="nav.skip">Skip to dashboard</a>{{end}}
     {{template "content" .}}
-    {{if .Experimental}}<div class="appearance-dialog" id="appearance-dialog" hidden>
+    {{if ne .Title "Login"}}<div class="appearance-dialog" id="appearance-dialog" hidden>
         <div class="appearance-panel" role="dialog" aria-labelledby="appearance-title">
             <div class="appearance-head">
                 <h2 id="appearance-title" data-i18n="appearance.title">Appearance</h2>
@@ -36,7 +37,7 @@
             <div class="appearance-presets">
                 <button type="button" data-preset="harbour" data-i18n="appearance.preset.harbour">Harbour</button>
                 <button type="button" data-preset="paper" data-i18n="appearance.preset.paper">Paper</button>
-                <button type="button" data-preset="mist" data-i18n="appearance.preset.mist">Mist</button>
+                <button type="button" data-preset="mist" data-i18n="appearance.preset.mist">Liquid Glass</button>
                 <button type="button" data-preset="night" data-i18n="appearance.preset.night">Night</button>
             </div>
             <label><span data-i18n="appearance.mode">Mode</span>
@@ -67,6 +68,7 @@
     <script src="{{.BasePath}}/static/app.js?v={{assetVersion "app.js"}}" defer></script>
     <script src="{{.BasePath}}/static/i18n.js?v={{assetVersion "i18n.js"}}" defer></script>
     <script src="{{.BasePath}}/static/v1.js?v={{assetVersion "v1.js"}}" defer></script>
-    {{if .Experimental}}<script src="{{.BasePath}}/static/appearance.js?v={{assetVersion "appearance.js"}}" defer></script>{{end}}
+    {{if ne .Title "Login"}}<script src="{{.BasePath}}/static/appearance.js?v={{assetVersion "appearance.js"}}" defer></script>{{end}}
+    <script src="{{.BasePath}}/static/handoff.js?v={{assetVersion "handoff.js"}}" defer></script>
 </body>
 </html>

@@ -171,7 +171,11 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 			}
 		} else {
 			// A typed password is always plaintext: encrypt it exactly once.
-			encryptionKey := DeriveEncryptionKey(h.sessions.passwordHash, nil)
+			if h.sessions == nil {
+				respondError(w, http.StatusServiceUnavailable, "cannot encrypt SMTP password before authentication is configured")
+				return
+			}
+			encryptionKey := DeriveEncryptionKey(h.sessions.PasswordHash(), nil)
 			encryptedPass, err := notify.Encrypt(smtp.Password, encryptionKey)
 			if err != nil {
 				h.logger.Error("failed to encrypt SMTP password", "error", err)
@@ -348,7 +352,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 				respondError(w, http.StatusServiceUnavailable, "cannot encrypt webhook token before authentication is configured")
 				return
 			}
-			encryptionKey := DeriveEncryptionKey(h.sessions.passwordHash, nil)
+			encryptionKey := DeriveEncryptionKey(h.sessions.PasswordHash(), nil)
 			encrypted, err := notify.EncryptForStorage(wh.BearerToken, encryptionKey)
 			if err != nil {
 				h.logger.Error("failed to encrypt webhook bearer token", "error", err)

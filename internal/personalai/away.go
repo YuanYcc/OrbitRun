@@ -26,19 +26,21 @@ type AwayLimits struct {
 }
 
 type AwayStep struct {
-	Step           string              `json:"step"`
-	Draft          string              `json:"-"`
-	DraftRevision  int64               `json:"-"`
-	InputHash      string              `json:"-"`
-	VerifyHash     string              `json:"-"`
-	Workspace      string              `json:"-"`
-	Target         dispatchplan.Target `json:"-"`
-	Model          string              `json:"model"`
-	Status         string              `json:"status"`
-	ActualModel    string              `json:"actualModel,omitempty"`
-	CostMicros     *int64              `json:"costMicros"`
-	Verified       bool                `json:"verified"`
-	ReservedMicros *int64              `json:"reservedMicros"`
+	Step          string              `json:"step"`
+	Draft         string              `json:"-"`
+	DraftRevision int64               `json:"-"`
+	InputHash     string              `json:"-"`
+	VerifyHash    string              `json:"-"`
+	Workspace     string              `json:"-"`
+	Target        dispatchplan.Target `json:"-"`
+	Model         string              `json:"model"`
+	Status        string              `json:"status"`
+	ActualModel   string              `json:"actualModel,omitempty"`
+	CostMicros    *int64              `json:"costMicros"`
+	Verified      bool                `json:"verified"`
+	// Legacy records with verified=false lack proof of a failed verifier.
+	VerificationKnown bool   `json:"verificationKnown,omitempty"`
+	ReservedMicros    *int64 `json:"reservedMicros"`
 }
 
 type AwayState struct {
@@ -60,8 +62,11 @@ type AwayState struct {
 // Reserve must not start or send a task; it must enforce an exact independent
 // cap (including no overage/fallback) through the step deadline. Estimates
 // cannot be returned as leases. Start must call permit once at the send edge,
-// call started only after an exact native start acknowledgement, honor
-// context cancellation as a stop request, and return only original-turn evidence.
+// call started only after an exact native start acknowledgement and require
+// its success before returning a terminal receipt that may advance the DAG.
+// An exact terminal receipt without that ACK may settle cost but cannot
+// authorize progression. Honor context cancellation as a stop request and
+// return only original-turn evidence.
 // Release frees unused holds without initiating or retrying work.
 type AwayExecutor interface {
 	Reserve(context.Context, AwayStep, int64, time.Time) (AwayLease, error)
@@ -184,9 +189,6 @@ func (s *Store) AwayAuthorize(ctx context.Context, id string, rev int, digest st
 		a.Frozen = append(a.Frozen, awayDraft{x.ID, x.InputHash, x.VerifyHash, x.Workspace, x.Revision, x.Candidate.Target})
 		a.State.Steps = append(a.State.Steps, AwayStep{Step: d.ID, Model: x.Candidate.Model, Status: "queued"})
 	}
-	if e = s.awayInit(ctx); e != nil {
-		return AwayState{}, e
-	}
 	body, e := json.Marshal(a)
 	if e != nil {
 		return AwayState{}, e
@@ -277,9 +279,6 @@ func (s *Store) AwayRevoke(ctx context.Context, id string, rev int, digest strin
 func (s *Store) awayStatus(ctx context.Context, id string, rev int, digest string) (AwayState, error) {
 	if !draftRE.MatchString(id) {
 		return AwayState{}, ErrInput
-	}
-	if e := s.awayInit(ctx); e != nil {
-		return AwayState{}, e
 	}
 	for range 5 {
 		v, e := s.awayLoad(ctx, id)

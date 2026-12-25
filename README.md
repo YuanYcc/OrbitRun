@@ -15,7 +15,7 @@
 
 [Preview source / 预览版源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)
 
-This preview reports `v1.5.0-dev`. 预览版文件名和应用内版本显示 `v1.5.0-dev`。
+The **currently published** preview reports `v1.5.0-dev`. The source branch targets `v1.6.0-preview.1` for local review; it is not a new public download. 已发布预览包显示 `v1.5.0-dev`；当前源码面向 `v1.6.0-preview.1`，暂不提供新公开下载。
 
 [Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
@@ -59,7 +59,7 @@ Use the Go version in [go.mod](go.mod). 使用 `go.mod` 指定的 Go 版本；�
 ./app.sh --build-desktop
 ```
 
-Run on x86-64 Linux with a C compiler, zip and unzip. The [desktop packaging script](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.5.0-preview.1/scripts/release/build-desktop-preview.sh) writes both archives to `dist/`. 在 Linux x64 上构建，Windows 和 Linux 压缩包都在 `dist/` 目录。
+Run on x86-64 Linux with a C compiler, zip and unzip. The [desktop packaging script](scripts/release/build-desktop-preview.sh) writes both archives to `dist/`. 在 Linux x64 上构建，Windows 和 Linux 压缩包都在 `dist/` 目录。
 
 ## License and credits / 许可证与致谢
 

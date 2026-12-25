@@ -181,10 +181,9 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Verify current password and get old hash for re-encryption
-	oldHash := h.sessions.passwordHash
-	_, ok := h.sessions.Authenticate(h.sessions.username, req.CurrentPassword)
-	if !ok {
+	// Verify current password and get old hash for re-encryption without minting a session token
+	oldHash := h.sessions.PasswordHash()
+	if !h.sessions.passwordMatches(req.CurrentPassword, oldHash) {
 		respondError(w, http.StatusUnauthorized, "current password is incorrect")
 		return
 	}

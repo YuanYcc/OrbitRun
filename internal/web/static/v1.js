@@ -12,16 +12,41 @@
     return h > 0 ? q('hm','{h}h {m}m',{h:h,m:m}) : q('minutes','{m}m',{m:m});
   }
   var reasons = {"no local database": "db", "no local samples": "samples", "no stored quota names for this provider": "provider", "quota history is not available for this provider": "history", "the provider sample has no reset time": "noReset", "the stored reset time is already past": "past", "no task cost was given, so remaining quota cannot be compared with a task": "cost", "fewer than 4 usable local samples": "few", "samples do not share one positive limit": "noLimit", "a usage drop split the series and fewer than 4 samples remain in the current window": "drop", "samples in the current window share one timestamp": "sameTime", "usage fell across the current window, so a linear burn model does not apply": "fell", "no reset time was supplied, so the task cannot be judged against the window": "supplyReset", "the reset time is not in the future, so this series does not prove the next window": "oldWindow", "the projected usage at reset plus this task exceeds the limit": "exceeds", "the task fits only inside the residual band, or with little headroom": "tight", "projected usage at reset plus this task stays under the limit": "fits"};
-  var quotaData = null;
-  function render(data) {
-    quotaData = data;
+  var quotaData = null, quotaState = 'loading', quotaLoadID = 0;
+  const boardStates={
+    loading:'Reading local quota data…',
+    auth:'Dashboard session expired or access denied. Sign in again.',
+    server:'Local quota service failed. Check the service and refresh.',
+    network:'Could not reach the local quota service. Check the connection and refresh.',
+    invalid:'Invalid quota response. Refresh or check the local service.',
+    rejected:'The quota request was rejected. Check the inputs and refresh.',
+    empty:'No recorded quota rows yet.'
+  };
+  function boardNote(state){return agentTranslate('agents.load.'+state,boardStates[state]||boardStates.invalid);}
+  async function readBoard(url){
+    const abort=typeof AbortController==='function'?new AbortController():null;
+    const timer=abort?setTimeout(()=>abort.abort(),10000):null;
+    try{
+      let res;
+      try {res=await fetch(url,{headers:{'X-Requested-With':'soundingline'},redirect:'manual',...(abort?{signal:abort.signal}:{})});}
+      catch(_){throw {state:'network'};}
+      if(!res.ok)throw {state:res.type==='opaqueredirect'||[401,403].includes(res.status)?'auth':res.status>=500?'server':'rejected'};
+      try{
+        const data=await res.json();
+        if(!data||typeof data!=='object'||Array.isArray(data))throw Error('invalid quota data');
+        return data;
+      }catch(_){throw {state:abort?.signal.aborted?'network':'invalid'};}
+    }finally{if(timer!==null)clearTimeout(timer);}
+  }
+  function render(data, state) {
+    quotaData = data;quotaState=state||'ready';
     var unknown = agentTranslate('agents.unknown','Unknown');
     var resetEl = document.getElementById('v1-reset');
     if (!data) {
       if (resetEl) delete resetEl.dataset.resetsAt;
       text('v1-reset', q('resetUnknown','Reset: unknown'));
       text('v1-verdict', q('verdict','Will it last: {value}',{value:unknown}));
-      text('v1-updated', agentTranslate('quota.lastUnknown','Last updated: unknown'));
+      text('v1-updated', boardNote(quotaState));
       return;
     }
     if (resetEl) resetEl.dataset.resetsAt = data.resets_at || '';
@@ -34,11 +59,11 @@
       (data.reason && (!lang || lang === 'en') ? ' · ' + data.reason : '');
     var conf = ['high','medium','low'].indexOf(data.confidence) >= 0
       ? ' · ' + q('confidence','Confidence: {value}',{value:q('confidence.'+data.confidence,data.confidence)}) : '';
-    text('v1-verdict',q('verdict','Will it last: {value}',{value:q('fit.'+(data.task_estimate||'unknown'),unknown)}));
+    text('v1-verdict',q('verdict','Will it last: {value}',{value:q('fit.'+(data.fresh===false?'unknown':data.task_estimate||'unknown'),unknown)}));
     var note = document.getElementById('v1-refresh-note');
     if(data.last_updated){
       var age = Number.isFinite(data.age_seconds) ? ' (' + q('age','{n}s ago',{n:data.age_seconds}) + ')' : '';
-      text('v1-updated',q('updated','Last updated: {time}',{time:new Date(data.last_updated).toLocaleString(lang)}) + age);
+      text('v1-updated',q('updated','Last updated: {time}',{time:new Date(data.last_updated).toLocaleString(lang)}) + age+(data.fresh===false?' · '+agentTranslate('wallet.stale','Stale'):''));
       if (note && note.dataset.seen && note.dataset.seen !== data.last_updated) note.textContent = '';
       if (note) note.dataset.seen = data.last_updated;
     } else text('v1-updated',agentTranslate('quota.lastUnknown','Last updated: unknown'));
@@ -50,10 +75,13 @@
     var q = 'api/v1/quota?provider=' + encodeURIComponent(provider);
     var wc=document.getElementById('v1-week-cost');if(wc&&wc.value!=='')q+='&weekly_cost='+encodeURIComponent(wc.value);
     if (cost && cost.value !== '') q += '&task_cost=' + encodeURIComponent(cost.value);
-    fetch(q, { headers: { 'X-Requested-With': 'soundingline' } })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(render)
-      .catch(function () { render(null); });
+    var stamp=++quotaLoadID;
+    render(null,'loading');
+    readBoard(q).then(function(data){
+      if(stamp!==quotaLoadID)return;
+      if(typeof data.verdict!=='string')throw {state:'invalid'};
+      render(data,'ready');
+    }).catch(function(error){if(stamp===quotaLoadID)render(null,error.state||'invalid');});
   }
   function hookRefresh() {
     var btn = document.getElementById('refresh-btn');
@@ -64,7 +92,7 @@
         .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
         .then(function (result) {
           var reason = result.body && result.body.reason || '';
-          if (result.ok) text('v1-refresh-note',q('refreshRequested','Codex refresh requested; wait for a new sample'));
+          if (result.ok && result.body?.requested===true) text('v1-refresh-note',q('refreshRequested','Codex refresh requested; wait for a new sample'));
           else if (reason.indexOf('poller is not running') >= 0) text('v1-refresh-note',q('noPoller','The Codex poller is not running'));
           else text('v1-refresh-note',q('refreshRejected','Refresh was rejected'));
         })
@@ -72,7 +100,7 @@
         .finally(function () { setTimeout(load, 400); setTimeout(function () { load(); agentLoad(); }, 2000); });
     });
   }
-  var agentRows = null, openedDetails=new Set(), primary=document.getElementById('agent-primary');
+  var agentRows = null, agentState='loading', openedDetails=new Set(), primary=document.getElementById('agent-primary');
   if(primary){
     var profile=document.querySelector('meta[name=orbitrun-agent-primary]');
     try{primary.value=profile?.content==='wallet'||(!profile?.content&&localStorage.getItem('orbitrun.agent-primary')==='wallet')?'wallet':'quota';}catch(_){}
@@ -161,14 +189,15 @@
     platforms?.observe(agentRows);
     const sorted=displayed();
     orderOptions(sorted);
-    if(agentRows && !sorted.length && platforms){
-      list.textContent=agentTranslate('platform.empty','Add or restore tools in Platforms.');
-      text('agent-compare-summary','');
+    if (!agentRows || !agentRows.length) {
+      list.replaceChildren?.();
+      list.textContent='';
+      text('agent-compare-summary',boardNote(agentRows?'empty':agentState));
       return;
     }
-    if (!agentRows || !agentRows.length) {
-      list.textContent = '';
-      text('agent-compare-summary', agentTranslate('agents.noData', 'No quota data available.'));
+    if(!sorted.length && platforms){
+      list.textContent=agentTranslate('platform.empty','Add or restore tools in Platforms.');
+      text('agent-compare-summary','');
       return;
     }
     var matchCount = 0;
@@ -238,6 +267,7 @@
       const unknown = agentTranslate('agents.unknown', 'Unknown');
       const id = String(row.id || '');
       const fiveReading=ledger.reading(row,'five_hour'),weekReading=ledger.reading(row,'seven_day');
+      if(row.status==='unavailable'){fiveReading.fresh=false;weekReading.fresh=false;}
       const windowLabel = r => {
         if (r.na) return {label:agentTranslate('agents.na','Not applicable'),na:true};
         if (!Number.isFinite(r.pct)) return {label:unknown};
@@ -254,13 +284,13 @@
       const verdict=ledger.health(fiveReading,weekReading,cutoff),bucket=verdict==='windowsPass'?'enough':verdict==='unknown'?'unknown':'below';
       if(fiveReading.na&&weekReading.na)excludedCount++;else if(bucket!=='unknown')knownCount++;if(bucket==='enough')matchCount++;
       const label=agentTranslate('agents.verdict.'+verdict,unknown);
-      const online=row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0;
-      const status=online?agentTranslate('agents.online','Online'):agentTranslate('agents.state.'+(row.status==='live'?'history':row.status),unknown);
+      const recent=row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0;
+      const status=recent?agentTranslate('agents.codex.recent','Recent quota sample'):agentTranslate('agents.state.'+(row.status==='live'?'history':row.status),unknown);
       const isCodex=id==='codex' && row.installation && typeof row.installation.detected==='boolean';
-      const observation=isCodex && online?agentTranslate('agents.codex.recent','Recent quota sample'):
-        isCodex && row.status==='not_detected'?agentTranslate('agents.state.no_sample','No quota sample'):status;
+      const observation=isCodex && row.status==='not_detected'?agentTranslate('agents.state.no_sample','No quota sample'):status;
       const codexInstall=isCodex?'<small data-codex-install>'+escapeHTML(row.installation.detected?agentTranslate('agents.codex.installed','CLI detected'):agentTranslate('agents.codex.notFound','CLI not found'))+'</small><small data-codex-account>'+escapeHTML(agentTranslate('agents.codex.unverified','Account not verified'))+'</small>':'';
-      const identity='<div class="agent-identity" data-agent-id="'+escapeHTML(id)+'"><div><strong>'+escapeHTML(row.name)+'</strong>'+codexInstall+'<small'+(online&&!isCodex?' class="agent-online"':'')+'>'+escapeHTML(id==='deepseek-harness'&&row.status==='no_sample'?(row.evidence==='configured DSH account snapshot'?agentTranslate('agents.dshWallet','DSH account wallet'):dshT('seen','DSH detected')):observation)+'</small></div></div>';
+      const continueAction=handoffTarget(row)?'<button class="agent-handoff-action" type="button" data-agent-continue="'+escapeHTML(id)+'" title="'+escapeHTML(agentTranslate('agents.continueNote','Prepare a local handoff; this does not check the account or contact a model.'))+'">'+escapeHTML(agentTranslate('agents.continue','Prepare handoff'))+' →</button>':'';
+      const identity='<div class="agent-identity" data-agent-id="'+escapeHTML(id)+'"><div><strong>'+escapeHTML(row.name)+'</strong>'+codexInstall+'<small data-agent-observation>'+escapeHTML(id==='deepseek-harness'&&row.status==='no_sample'?(row.evidence==='configured DSH account snapshot'?agentTranslate('agents.dshWallet','DSH account wallet'):dshT('seen','DSH detected')):observation)+'</small>'+continueAction+'</div></div>';
       const pill=(name,val)=>'<div><small>'+escapeHTML(name)+'</small><b>'+escapeHTML(val.label)+'</b>'+(val.stale?'<small>'+escapeHTML(agentTranslate('wallet.stale','Stale'))+'</small>':'')+(val.meta?'<small>'+escapeHTML(val.meta)+'</small>':'')+'</div>';
       const five=pill(agentTranslate('agents.window.five_hour','5-hour window'),win5), weekly=pill(agentTranslate('agents.window.seven_day','7-day window'),week);
       const api=row.api_wallet, amounts=(api?.amounts||[]).filter(x=>['CNY','USD'].includes(x.currency)&&Number.isFinite(x.available));
@@ -287,7 +317,7 @@
       const name=tags?identity.replace('</strong>','</strong>'+tags):identity;
       if(pref?.compact){
         const resetAt=new Date(row.resets_at||'');
-        const reset=online&&Number.isFinite(resetAt.getTime())?agentTranslate('platform.reset','Resets {time}',{time:resetAt.toLocaleString(window.slLang?.(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}):'';
+        const reset=recent&&Number.isFinite(resetAt.getTime())?agentTranslate('platform.reset','Resets {time}',{time:resetAt.toLocaleString(window.slLang?.(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}):'';
         const quota=isDSH?(nativeCash||dshState(row)):'5h '+platforms.compactValue(fiveReading)+' · 7d '+platforms.compactValue(weekReading);
         html+='<div class="agent-row platform-compact">'+name+'<div class="platform-values"><b>'+escapeHTML(quota)+'</b> <span>'+escapeHTML(reset)+'</span></div>'+actions+'</div>';
         return;
@@ -305,20 +335,38 @@
   function agentLoad() {
     if (!document.getElementById('agent-list')) return;
     var requestID = ++agentLoadID;
-    fetch('api/v1/agents', { headers: { 'X-Requested-With': 'soundingline' } })
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) {
-        if (requestID !== agentLoadID) return;
-        dshConnection=data?.dsh_connection||null;
-        agentRows = data && Array.isArray(data.agents) ? data.agents : null;
-        renderAgents();
-      })
-      .catch(function () {
-        if (requestID !== agentLoadID) return;
-        agentRows = null;
-        renderAgents();
-      });
+    if(!agentRows&&agentState==='loading')renderAgents();
+    readBoard('api/v1/agents').then(function (data) {
+      if (requestID !== agentLoadID) return;
+      if (!Array.isArray(data.agents)||data.agents.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw {state:'invalid'};
+      dshConnection=data.dsh_connection||null;
+      agentRows=data.agents;agentState='ready';
+      renderAgents();
+    }).catch(function (error) {
+      if (requestID !== agentLoadID) return;
+      dshConnection=null;
+      agentRows=null;agentState=error.state||'invalid';
+      renderAgents();
+    });
   }
+  // This chooses a destination label for the manual editor only. A quota row
+  // cannot supply an exact model ID or authorize a provider call.
+  function handoffTarget(row){
+    if(!document.getElementById('handoff-target'))return '';
+    const names={'codex':'Codex','claude-code':'Claude Code','gemini':'Gemini'};
+    if(Object.prototype.hasOwnProperty.call(names,row.id))return names[row.id];
+    return document.getElementById('handoff-target-other')&&typeof row.name==='string'&&row.name.length<=64?row.name:'';
+  }
+  document.getElementById('agent-list')?.addEventListener('click',function(e){
+    const btn=e.target.closest('button[data-agent-continue]');
+    if(!btn||btn.disabled)return;
+    const row=(agentRows||[]).find(r=>r.id===btn.dataset.agentContinue);
+    const target=row&&handoffTarget(row);
+    const nav=document.querySelector('[data-orbit-page="handoff"]');
+    if(!target||!nav)return;
+    nav.click();
+    window.dispatchEvent(new CustomEvent('orbitrun:manual-handoff-target',{detail:{provider:target}}));
+  });
   document.getElementById('agent-list')?.addEventListener('click',function(e){
     const btn=e.target.closest('button[data-agent-move]');
     if(!btn||btn.disabled)return;
@@ -348,7 +396,7 @@
   const weeklyCost=document.getElementById('v1-week-cost');if(weeklyCost)weeklyCost.addEventListener('change',load);
   if (document.getElementById('v1-strip')) {
     load();
-    window.addEventListener('orbitrun:language',function(){ render(quotaData); });
+    window.addEventListener('orbitrun:language',function(){ render(quotaData,quotaState); });
     hookRefresh();
     var cost = document.getElementById('v1-task-cost');
     if (cost) cost.addEventListener('change', load);

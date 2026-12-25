@@ -167,6 +167,7 @@
                 <p class="v1-meta" data-i18n="transfer.note">{{uiText $.UILocale "transfer.note"}}</p>
                 <p class="v1-meta" data-i18n="transfer.routeNote">{{uiText $.UILocale "transfer.routeNote"}}</p>
                 <button id="transfer-load-routes" type="button" data-i18n="transfer.loadRoutes">{{uiText $.UILocale "transfer.loadRoutes"}}</button>
+                <p class="v1-meta" id="transfer-routes-status" role="status"></p>
                 <div class="transfer-fields">
                     <label class="transfer-file-field">{{if .DesktopUI}}<span data-i18n="transfer.sourceFileDesktop">{{uiText $.UILocale "transfer.sourceFileDesktop"}}</span>{{else}}<span data-i18n="transfer.sourceFile">{{uiText $.UILocale "transfer.sourceFile"}}</span>{{end}}<input id="transfer-file" type="file" accept=".zip,.jsonl,.json{{if .DesktopUI}},.md{{end}}"></label>
                     <label id="transfer-local-label" hidden><span data-i18n="transfer.localSessions">{{uiText $.UILocale "transfer.localSessions"}}</span><select id="transfer-local" disabled></select></label>
@@ -176,6 +177,7 @@
                     <label class="transfer-instruction-field"><span data-i18n="transfer.instruction">{{uiText $.UILocale "transfer.instruction"}}</span><input id="transfer-instruction" maxlength="1000"></label>
                 </div>
                 <section id="transfer-keyfacts" hidden><strong data-i18n="auto.facts">{{uiText $.UILocale "auto.facts"}}</strong><ul></ul><small hidden data-i18n="auto.filtered">{{uiText $.UILocale "auto.filtered"}}</small></section>
+                <p class="v1-meta" id="transfer-selection" role="status"></p>
                 <details id="transfer-review" hidden><summary data-i18n="transfer.review">{{uiText $.UILocale "transfer.review"}}</summary><pre id="transfer-preview" tabindex="0"></pre></details>
                 {{if .DesktopUI}}
                 <button id="transfer-prepare-manual" type="button" disabled data-i18n="handoff.useSource">{{uiText $.UILocale "handoff.useSource"}}</button>
@@ -192,7 +194,7 @@
                 <button id="transfer-cancel" type="button" data-i18n="transfer.cancel" hidden>{{uiText $.UILocale "transfer.cancel"}}</button></div>
                 <div id="transfer-output" hidden>
                     <h4 data-i18n="transfer.reply">{{uiText $.UILocale "transfer.reply"}}</h4><p id="transfer-receipt"></p><pre id="transfer-response" tabindex="0"></pre>
-                    <button type="button" id="transfer-export" data-i18n="transfer.export">{{uiText $.UILocale "transfer.export"}}</button>
+                    <button type="button" id="transfer-export" disabled data-i18n="transfer.export">{{uiText $.UILocale "transfer.export"}}</button>
                 </div>
             </section>
             {{template "claude-manual" .}}
@@ -218,6 +220,10 @@
                     {{if .DesktopUI}}<details class="handoff-optional-fields"><summary><span data-i18n="handoff.done">{{uiText $.UILocale "handoff.done"}}</span> · <span data-i18n="handoff.next">{{uiText $.UILocale "handoff.next"}}</span></summary><div>{{end}}
                     <label for="handoff-done" data-i18n="handoff.done">{{uiText $.UILocale "handoff.done"}}</label>
                     <textarea id="handoff-done" rows="3" maxlength="4000"></textarea>
+                    <label for="handoff-decisions" data-i18n="handoff.decisions">{{uiText $.UILocale "handoff.decisions"}}</label>
+                    <textarea id="handoff-decisions" rows="2" maxlength="1500"></textarea>
+                    <label for="handoff-rejected" data-i18n="handoff.rejected">{{uiText $.UILocale "handoff.rejected"}}</label>
+                    <textarea id="handoff-rejected" rows="2" maxlength="1500"></textarea>
                     <label for="handoff-next" data-i18n="handoff.next">{{uiText $.UILocale "handoff.next"}}</label>
                     <textarea id="handoff-next" rows="2" maxlength="2000"></textarea>
                     {{if .DesktopUI}}</div></details>{{end}}

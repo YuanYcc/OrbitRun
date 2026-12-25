@@ -109,7 +109,11 @@ func TestDownloadWithRetry_TimeoutThenSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		attempt := attempts.Add(1)
 		if attempt == 1 {
-			time.Sleep(120 * time.Millisecond)
+			select {
+			case <-r.Context().Done():
+			case <-time.After(5 * time.Second):
+				t.Error("first binary request was not cancelled")
+			}
 			return
 		}
 		_, _ = w.Write(payload)
@@ -117,7 +121,7 @@ func TestDownloadWithRetry_TimeoutThenSuccess(t *testing.T) {
 	defer srv.Close()
 
 	u := NewUpdater("1.0.0", slog.Default())
-	u.downloadTimeout = 50 * time.Millisecond
+	u.downloadTimeout = 750 * time.Millisecond
 	u.downloadRetryBackoff = 1 * time.Millisecond
 	u.downloadMaxAttempts = 2
 

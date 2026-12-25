@@ -13,7 +13,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');const asse
  {id:'deepseek-harness',name:'DSH',status:'no_sample',api_wallet:{amounts:[{available:0,currency:'CNY'}],source:'configured'}},
  {id:'kimi',name:'Kimi',status:'live',age_seconds:1999,seconds_remaining:200,quota_window:'five_hour',remaining_percent:100}];
  await page.route('**/api/v1/agents',r=>r.fulfill({json:{agents:payload}}));await page.reload();const row=id=>el('.agent-row').filter({has:el('[data-agent-id="'+id+'"]')});
- await row('codex').waitFor();assert.match(await row('codex').innerText(),/在线[\s\S]*100%[\s\S]*0%/);assert.equal(await row('codex').locator('details').getAttribute('open'),null);
+ await row('codex').waitFor();assert.match(await row('codex').innerText(),/近期额度样本[\s\S]*100%[\s\S]*0%/);assert.equal(await row('codex').locator('details').getAttribute('open'),null);
  await row('codex').locator('summary').click();assert.match(await row('codex').innerText(),/本周额度已用尽/);
  assert.doesNotMatch(await row('kimi').innerText(),/在线/);await el('#agent-primary').selectOption('wallet');assert.match(await row('deepseek-harness').innerText(),/CNY\D*0.00/);
  await el('.agent-currency-pref summary').click();await el('#agent-currency').selectOption('USD');await el('#agent-fx-rate').fill('7.1');await el('#agent-fx-date').fill(new Date().toISOString().slice(0,10));await el('#agent-fx-date').blur();

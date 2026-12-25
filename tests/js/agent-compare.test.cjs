@@ -40,3 +40,27 @@ test('Agent comparison distinguishes recent, stale, exhausted and missing sample
   assert.equal(summary.textContent, 'Enter a percentage from 0 to 100.');
   assert.equal(requests.length, 1, 'typing must not call providers or reload the API');
 });
+
+test('empty data, dashboard auth, backend and network failures are distinct',async()=>{
+  const cases=[
+    [()=>({ok:true,json:async()=>({agents:[]})}),/No recorded quota rows/],
+    [()=>({ok:false,status:401}),/Dashboard session expired/],
+    [()=>({ok:false,status:403}),/Dashboard session expired/],
+    [()=>({ok:false,type:'opaqueredirect'}),/Dashboard session expired/],
+    [()=>({ok:false,status:503}),/Local quota service failed/],
+    [()=>({ok:true,json:async()=>{throw Error('corrupt');}}),/Invalid quota response/],
+    [()=>({ok:true,json:async()=>({agents:'no'})}),/Invalid quota response/],
+    [()=>{throw Error('offline');},/Could not reach the local quota service/],
+  ];
+  for(const [respond,expected] of cases){
+    const summary={},list={querySelectorAll:()=>[],addEventListener(){},replaceChildren(){this.innerHTML='';}};
+    const elements={'agent-min-remaining':{value:'20',addEventListener(){}},'agent-list':list,'agent-compare-summary':summary};
+    runInNewContext(readFileSync(join(__dirname,'../../internal/web/static/v1.js'),'utf8'),{
+      Event:class{},window:{OrbitAgentReadings:require("../../internal/web/static/agent-readings.js"),addEventListener(){},dispatchEvent(){}},
+      document:{getElementById:id=>elements[id]},fetch:async()=>respond()
+    });
+    await new Promise(setImmediate);
+    assert.match(summary.textContent,expected);
+    assert.equal(list.innerHTML,'');
+  }
+});

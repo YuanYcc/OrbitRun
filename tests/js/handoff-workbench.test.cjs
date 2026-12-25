@@ -93,4 +93,36 @@ test('desktop handoff seals only owner-reviewed text and invalidates stale or un
   el('target-other').value='';el('target-other').input();
   assert.equal(el('package').disabled,true,'custom provider must be named');
   assert.equal(el('copy').disabled,true);
+  el('target-other').value='Local agent';el('target-other').input();
+  for(const alias of ['any-2','automatic-2','lab+auto+2']){
+    el('target-model').value=alias;el('target-model').input();
+    assert.equal(el('package').disabled,true,'ambiguous model '+alias);
+  }
+  el('target-model').value='lab+2';el('target-model').input();
+  assert.equal(el('package').disabled,false,'server permits + in exact IDs');
+  el('target-other').value='Automatic';el('target-other').input();
+  assert.equal(el('package').disabled,true,'ambiguous provider label');
+});
+
+test('quota shortcut requires a new exact destination review and preserves the notes',()=>{
+  const ids=new Map();
+  for(const k of ['workbench','goal','done','next','target','copy','status','preview','download','context','context-wrap','target-other','target-other-wrap','target-model','provenance','package','package-status','remove-source','decisions','rejected'])
+    ids.set('handoff-'+k,{value:'',textContent:'',addEventListener(name,h){this[name]=h;},focus(){},select(){}});
+  const el=k=>ids.get('handoff-'+k), listeners={};
+  el('target').options=['','Codex','Gemini','Claude Code','any'].map(value=>({value}));
+  runInNewContext(readFileSync(join(__dirname,'../../internal/web/static/handoff.js'),'utf8'),{
+    document:{getElementById:k=>ids.get(k)},window:{addEventListener:(k,v)=>listeners[k]=v},
+    fetch(){throw Error('must not contact a service');},navigator:{}
+  });
+  el('goal').value='Owner draft';el('goal').input();
+  assert.equal(el('copy').disabled,false,'existing generic notes still work');
+  listeners['orbitrun:manual-handoff-target']({detail:{provider:'Codex'}});
+  assert.equal(el('target').value,'Codex');assert.equal(el('copy').disabled,true);
+  assert.match(el('status').textContent,/exact model ID/);
+  el('target-model').value='fixture-7';el('target-model').input();assert.equal(el('package').disabled,false);
+  listeners['orbitrun:manual-handoff-target']({detail:{provider:'Gemini'}});
+  assert.equal(el('target').value,'Gemini');assert.equal(el('target-model').value,'');
+  assert.equal(el('goal').value,'Owner draft');assert.equal(el('copy').disabled,true);
+  el('target').value='';el('target').change();
+  assert.equal(el('copy').disabled,false,'explicit blank target restores generic note workflow');
 });

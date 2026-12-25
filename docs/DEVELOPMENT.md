@@ -1,12 +1,12 @@
 # Development Guide
 
-Build and run OrbitRun from source on any platform.
+Build and run OrbitRun from source. The inherited `onwatch` executable, Go module, service names and configuration keys stay compatible.
 
 ---
 
 ## Prerequisites
 
-- Go 1.25 or later
+- Go 1.26.11 (or a compatible newer toolchain; use the version in [go.mod](../go.mod))
 - Git
 - Make (optional, for convenience targets)
 
@@ -20,7 +20,7 @@ cd OrbitRun
 ./app.sh --build    # or: make build
 ```
 
-This reads the version from the `VERSION` file and injects it via ldflags.
+This reads the version from the `VERSION` file and injects it via ldflags. The basic command builds the CLI/local dashboard. For the Windows and Linux desktop preview bundles use `./app.sh --build-desktop` on x64 Linux with a C compiler, zip and unzip.
 
 ---
 
@@ -246,23 +246,9 @@ ls -lh dist/
 
 The workflow at `.github/workflows/release.yml` triggers on:
 
-- **Tag push** (`v*`): Builds all platforms and creates a GitHub Release
-- **Manual dispatch**: Optionally creates a release with the `publish` input
+- **Manual dispatch** with an existing tag. This inherited full release workflow is not the OrbitRun desktop preview release path.
 
-To release:
-
-```bash
-# Update VERSION file
-echo "2.10.4" > VERSION
-
-# Commit, tag, push
-git add VERSION
-git commit -m "chore: bump version to 2.10.4"
-git tag v2.10.4
-git push && git push --tags
-```
-
-The workflow builds, tests, and publishes binaries automatically.
+For OrbitRun desktop previews follow [the release checklist](RELEASE-PROCESS.md). Set `VERSION` to the complete candidate identity (for example `1.6.0-preview.1`), build both desktop packages locally from one clean commit, and examine build metadata and tests before any separately approved publication. Do not invoke CI, change existing tags, or use the inherited full release workflow for a local preview.
 
 ---
 
@@ -450,7 +436,7 @@ Measured with the built-in `tools/perf-monitor` while provider agents ran in par
 
 ## Self-Update Mechanism
 
-onWatch includes a self-update system that downloads new releases from GitHub and replaces the running binary. The update can be triggered from the dashboard (update badge in footer) or via `onwatch update`.
+OrbitRun retains onWatch's self-update system that downloads new releases from GitHub and replaces the running binary. The update can be triggered from the dashboard (update badge in footer) or via `onwatch update`.
 
 ### Update Flow
 

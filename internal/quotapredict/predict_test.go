@@ -24,7 +24,7 @@ func TestForecastUsesExactEarlierCohort(t *testing.T) {
 	other.Model = "model-2"
 	s = append(s, sample(other, -1, 1000), sample(group, 10, 9999))
 	f, err := Forecast(s, group, epoch.Add(10*24*time.Hour))
-	if err != nil || !f.Available || f.P90BPS == nil || *f.P90BPS != 90 || f.Samples != 10 {
+	if err != nil || !f.Available || f.P90BPS == nil || *f.P90BPS != 90 || f.Samples != 10 || f.ValidationState != "unvalidated" {
 		t.Fatalf("%+v %v", f, err)
 	}
 }
@@ -43,7 +43,7 @@ func TestDropUnknownResetAndSharedOverlap(t *testing.T) {
 	other.TaskType = "audit"
 	s = append(s, sample(other, 5, 99))
 	f, err := Forecast(s, group, epoch.Add(12*24*time.Hour))
-	if err != nil || f.Available || f.Samples != 4 || f.P90BPS != nil {
+	if err != nil || f.Available || f.Samples != 4 || f.P90BPS != nil || f.ValidationState != "unavailable" {
 		t.Fatalf("%+v %v", f, err)
 	}
 }
@@ -55,7 +55,33 @@ func TestHoldoutNeverTrainsOnTarget(t *testing.T) {
 	}
 	s = append(s, sample(group, 10, 90))
 	f, err := Forecast(s, group, epoch.Add(12*24*time.Hour))
-	if err != nil || f.Holdout.Scored != 1 || f.Holdout.Covered != 0 || *f.Holdout.MedianMAEBPS != 70 || *f.Holdout.LastMAEBPS != 70 {
+	if err != nil || f.Holdout.Scored != 1 || f.Holdout.Covered != 0 || f.ValidationState != "limited" || *f.Holdout.MedianMAEBPS != 70 || *f.Holdout.LastMAEBPS != 70 {
 		t.Fatalf("%+v %v", f, err)
+	}
+}
+
+func TestForecastValidationStateDescribesHoldout(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		drifting bool
+		want     string
+	}{
+		{"stable", false, "validated"},
+		{"drifting", true, "degraded"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var s []Sample
+			for i := 0; i < 24; i++ {
+				cost := 20
+				if c.drifting && i >= 10 {
+					cost += 100 * (i - 9)
+				}
+				s = append(s, sample(group, i, cost))
+			}
+			f, e := Forecast(s, group, epoch.Add(25*24*time.Hour))
+			if e != nil || !f.Available || f.ValidationState != c.want || f.Holdout.Scored != 14 {
+				t.Fatal(f, e)
+			}
+		})
 	}
 }

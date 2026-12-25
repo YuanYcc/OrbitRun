@@ -153,3 +153,17 @@ func TestPersonalAwayDesktopAuthorizesOnceAndRevokesOffline(t *testing.T) {
 		t.Fatal(v)
 	}
 }
+
+// Legacy false has no conclusive evidence; current false with proof is shown
+// as actual failure (even when plan status says stopped).
+func TestPersonalAwayProjectionVerifierTriState(t *testing.T) {
+	a := personalai.AwayState{Status: "stopped", Steps: []personalai.AwayStep{
+		{Step: "a", Status: "stopped", VerificationKnown: true},
+		{Step: "b", Status: "stopped"},
+		{Step: "c", Status: "verified", Verified: true},
+	}}
+	steps := projectAway(a, true).Away.Steps
+	if steps[0].Verified == nil || *steps[0].Verified || steps[1].Verified != nil || steps[2].Verified == nil || !*steps[2].Verified {
+		t.Fatal(steps)
+	}
+}

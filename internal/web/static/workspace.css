@@ -208,7 +208,17 @@ html[data-orbit-native] .orbit-workspace #logout-btn,
 .workspace-agent-controls select{max-width:100%;font:inherit}
 @media(max-width:650px){.workspace-agent-controls{display:flex;flex-wrap:wrap;align-items:baseline}.workspace-agent-controls>label{flex:1 1 10rem}.agent-row{overflow-wrap:anywhere}}
 
-.agent-online{color:var(--status-healthy-text)!important}
+/* A stored quota reading is not proof that a target is signed in or ready. */
+.orbit-workspace .agent-handoff-action {
+  display:block;max-width:100%;margin-top:5px;padding:4px 7px;
+  color:var(--text-secondary);background:var(--surface-card);
+  border:1px solid var(--border-default);border-radius:6px;
+  font:inherit;font-size:.8rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere;
+}
+.orbit-workspace .agent-handoff-action:hover,.orbit-workspace .agent-handoff-action:focus-visible{
+  color:var(--text-primary);border-color:var(--accent-teal);
+}
+#transfer-selection{overflow-wrap:anywhere}
 html[data-orbit-boot-view] .orbit-workspace [data-orbit-panel]{display:none}html[data-orbit-boot-view="agents"] .orbit-workspace [data-orbit-panel="agents"],html[data-orbit-boot-view="quota"] .orbit-workspace [data-orbit-panel="quota"]:not([hidden]),html[data-orbit-boot-view="handoff"] .orbit-workspace [data-orbit-panel="handoff"],html[data-orbit-boot-view="queue"] .orbit-workspace [data-orbit-panel="queue"]{display:block}
 
 /* Handoff follows source → destination → next step, using the same controls. */
@@ -517,7 +527,7 @@ html[data-theme=dark] .orbit-workspace .platform-dialog button.platform-danger {
 .platform-dialog :focus-visible { outline:2px solid var(--accent-teal); outline-offset:2px; }
 .platform-tag { color:var(--accent-teal); font-size:.72rem; display:inline-block; margin-inline-start:6px; font-weight:600; }
 .orbit-workspace .agent-row.platform-compact { padding-block:9px; grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto; }
-.agent-row.platform-compact .agent-identity small { display:none; }
+.agent-row.platform-compact .agent-identity small:not([data-agent-observation]) { display:none; }
 .agent-row.platform-compact .platform-values { font-size:.84rem; font-variant-numeric:tabular-nums; display:flex; flex-wrap:wrap; gap:4px 16px; align-items:center; }
 .platform-values span { color:var(--text-secondary); }
 .orbit-workspace .agent-row-order [data-platform-menu] { padding:0 6px; }

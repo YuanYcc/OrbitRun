@@ -1,0 +1,94 @@
+name: OrbitRun Preview 2 desktop acceptance
+on:
+  push:
+    branches: ['release-assets/orbitrun-v1.6.0-preview.2']
+    paths: ['.github/workflows/preview-acceptance.yml']
+permissions:
+  contents: read
+env:
+  SOURCE: 1149512a1b472717f55e59872aae90442845cde8
+  PRODUCT: OrbitRun-v1.6.0-preview.2
+jobs:
+  build:
+    if: github.repository == 'YuanYcc/OrbitRun'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: refs/tags/orbitrun-v1.6.0-preview.2
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - name: Build clean tag and export source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(cat VERSION)" = 1.6.0-preview.2
+          export ORBITRUN_OUTPUT="$RUNNER_TEMP/packages"
+          ./app.sh --build-desktop
+          test -z "$(git status --porcelain)"
+          git archive --format=tar --prefix="$PRODUCT/" "$SOURCE" > "$RUNNER_TEMP/tree.tar"
+          test "$(git get-tar-commit-id < "$RUNNER_TEMP/tree.tar")" = "$SOURCE"
+          cd "$ORBITRUN_OUTPUT"
+          gzip -n -9 -c "$RUNNER_TEMP/tree.tar" > "$PRODUCT-source.tar.gz"
+          sha256sum "$PRODUCT-source.tar.gz" >> SHA256SUMS
+          sha256sum -c SHA256SUMS
+          tar xOf "$PRODUCT-source.tar.gz" "$PRODUCT/VERSION" | grep -xF '1.6.0-preview.2'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: orbitrun-preview-1149512
+          path: ${{ runner.temp }}/packages/
+          if-no-files-found: error
+          retention-days: 7
+  linux:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: orbitrun-preview-1149512
+          path: ${{ runner.temp }}/packages
+      - name: Check startup, login, dashboard, local handoff and GTK window
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/packages" && sha256sum -c SHA256SUMS)
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth x11-utils dbus-daemon libgtk-3-0t64 libwebkit2gtk-4.1-0
+          tar -xzf "$RUNNER_TEMP/packages/$PRODUCT-Linux-x64.tar.gz" -C "$RUNNER_TEMP"
+          bash scripts/parity/linux-smoke.sh "$RUNNER_TEMP/OrbitRun/OrbitRun"
+          xvfb-run -a -s '-screen 0 1280x800x24 -nolisten tcp' bash scripts/parity/linux-gui-smoke.sh "$RUNNER_TEMP/OrbitRun/OrbitRun" "$SOURCE"
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: orbitrun-preview-1149512
+          path: ${{ runner.temp }}/packages
+      - name: Check provenance and native WebView2 window
+        shell: pwsh
+        run: |
+          $name = "$env:PRODUCT-Windows-x64.zip"
+          $zip = Join-Path "$env:RUNNER_TEMP/packages" $name
+          $lines = @(Get-Content "$env:RUNNER_TEMP/packages/SHA256SUMS" | Where-Object { $_.EndsWith("  $name") })
+          if ($lines.Count -ne 1 -or (Get-FileHash $zip -Algorithm SHA256).Hash -ne ($lines[0] -split '\s+')[0]) { throw 'Windows checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $env:RUNNER_TEMP
+          ./scripts/parity/windows-gui-smoke.ps1 -Binary (Join-Path $env:RUNNER_TEMP 'OrbitRun/OrbitRun.exe') -SourceSha $env:SOURCE

@@ -4,18 +4,18 @@
 
 <p align="center"><strong>An open-source multi-agent management and orchestration platform for developers.</strong><br>面向开发者的开源多 Agent 综合管理与调度平台。</p>
 
-**[v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)** · [Choose your agents](docs/platforms.md), minimize rows, pause polling or restore a tool from the recycle bin. [Pair with EMIMAP](docs/emimap.md) to see quotas on the same computer without an account.
+**[v1.6.0 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.6.0-preview.2)** · [Source tar.gz / 源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/SHA256SUMS)
 
-在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏或暂停采集。移入回收站后仍保留设置与历史。安装 [EMIMAP 0.5.1](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1) 后可免注册[本机配对](docs/emimap.md)。
+[Choose your agents](docs/platforms.md), minimize rows, pause polling or restore a tool from the recycle bin. [Pair with EMIMAP](docs/emimap.md) to see quotas on the same computer without an account.
+
+在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏或暂停采集。移入回收站后仍保留设置与历史。与 [EMIMAP v0.5.1 Preview 2](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.2) 在同一台电脑上运行时，可免注册[本机配对](docs/emimap.md)。
 
 | Release / 版本 | Windows x64 | Linux x64 |
 | :-- | :-- | :-- |
-| **[v1.5.0 Preview 1](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)** · 最新预览 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Linux-x64.tar.gz) |
+| **[v1.6.0 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.6.0-preview.2)** · preview / 预览版 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Linux-x64.tar.gz) |
 | **[v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)** · stable / 稳定版 | [Download ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) | [Download tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz) |
 
-[Preview source / 预览版源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [v1.4.2 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.4.2-preview.2)
-
-The **currently published** preview reports `v1.5.0-dev`. The source branch targets `v1.6.0-preview.1` for local review; it is not a new public download. 已发布预览包显示 `v1.5.0-dev`；当前源码面向 `v1.6.0-preview.1`，暂不提供新公开下载。
+Back up your local database and settings before trying the preview. 试用预览版前，请先备份本地数据库和配置。
 
 [Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
@@ -53,13 +53,15 @@ Share bugs, feature requests and your experience on [Discord](https://discord.gg
 
 ## Build from source / 从源码构建
 
-Use the Go version in [go.mod](go.mod). 使用 `go.mod` 指定的 Go 版本；兼容命令和配置名称不变。
+Use x86-64 Linux with Git, a C compiler, zip, unzip and the Go version in [go.mod](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.6.0-preview.2/go.mod). 构建桌面预览版需要 Linux x64、Git、C 编译器、zip、unzip 和预览标签指定的 Go 工具链。
 
 ```sh
+git clone --depth 1 --branch orbitrun-v1.6.0-preview.2 https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
 ./app.sh --build-desktop
 ```
 
-Run on x86-64 Linux with a C compiler, zip and unzip. The [desktop packaging script](scripts/release/build-desktop-preview.sh) writes both archives to `dist/`. 在 Linux x64 上构建，Windows 和 Linux 压缩包都在 `dist/` 目录。
+The [desktop packaging script](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.6.0-preview.2/scripts/release/build-desktop-preview.sh) requires a clean Git checkout and writes both archives and `SHA256SUMS` to `dist/`. 请从干净的 Git 工作区构建，Windows 和 Linux 压缩包及校验文件将写入 `dist/`。
 
 ## License and credits / 许可证与致谢
 

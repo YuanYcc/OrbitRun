@@ -6,15 +6,17 @@
 
 OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https://github.com/onllm-dev/onwatch) 提供项目基础。
 
-## [v1.5.0 预览版](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.5.0-preview.1)
+## [v1.6.0 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.6.0-preview.2)
 
-在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复后原设置与历史仍在。在同一台电脑上安装 [EMIMAP 0.5.1](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1)，双方授权后即可[免注册查看额度](docs/emimap.md)。
+在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复后原设置与历史仍在。在同一台电脑上运行 [EMIMAP v0.5.1 Preview 2](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.2)，双方授权后即可[免注册查看额度](docs/emimap.md)。
 
 ## 下载与启动
 
-**[Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Linux-x64.tar.gz)** · [源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [稳定版 v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
+**[v1.6.0 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.6.0-preview.2)** · [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Linux-x64.tar.gz) · [源码 tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/SHA256SUMS) · [从源码构建](#从源码构建)
 
-已发布预览包中的文件名及应用内版本为 `v1.5.0-dev`。当前源码面向 `v1.6.0-preview.1`，尚未公开发行。先完整解压，再按系统启动。
+**[稳定版 v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)** · [Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/v1.3.1/OrbitRun-v1.3.1-Linux-x64.tar.gz)
+
+试用预览版前，请先备份本地数据库和配置。完整解压桌面包后，按下表启动。
 
 | 平台 | 启动方式 |
 | --- | --- |
@@ -34,7 +36,15 @@ OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https:/
 
 ## 从源码构建
 
-使用 [go.mod](go.mod) 声明的 Go 工具链。在 Linux 构建基础 CLI：
+构建桌面预览版需要 Linux x64、Git、C 编译器、zip、unzip 和 [go.mod](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.6.0-preview.2/go.mod) 指定的 Go 工具链。请从干净的 Git 工作区构建，Windows 和 Linux 压缩包及 `SHA256SUMS` 将写入 `dist/`。
+
+```sh
+git clone --depth 1 --branch orbitrun-v1.6.0-preview.2 https://github.com/YuanYcc/OrbitRun.git
+cd OrbitRun
+./app.sh --build-desktop
+```
+
+在 Linux 上也可以单独构建基础 CLI。
 
 ```sh
 go build -o orbitrun ./cmd/onwatch

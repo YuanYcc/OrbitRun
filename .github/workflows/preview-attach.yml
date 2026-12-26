@@ -1,0 +1,135 @@
+name: Attach verified OrbitRun Preview 2 files
+on:
+  push:
+    branches: ['release-assets/orbitrun-v1.6.0-preview.2']
+    paths: ['.github/workflows/preview-attach.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: orbitrun-attach-1149512
+  cancel-in-progress: false
+jobs:
+  attach:
+    if: github.repository == 'YuanYcc/OrbitRun' && github.ref == 'refs/heads/release-assets/orbitrun-v1.6.0-preview.2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: orbitrun-v1.6.0-preview.2
+      PREFIX: OrbitRun-v1.6.0-preview.2
+      SOURCE: 1149512a1b472717f55e59872aae90442845cde8
+      BUILD: f75aa863bfe9c4835a2f063d531386c87412697c
+      ARTIFACT_SHA: 69d98561b16d21fd1e10902e5f08e7d830187382b7c2b6cb06072ec0f5b9b59a
+      RELEASE_ID: '496822601'
+      API: repos/YuanYcc/OrbitRun
+    steps:
+      - name: Require passing native tests and an unchanged tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "$API/git/ref/tags/$TAG" --jq .object.sha)" = "$SOURCE"
+          gh api "$API/actions/runs/51896124506" | jq -e --arg sha "$BUILD" '.head_sha==$sha and .conclusion=="success" and .run_attempt==1'
+          gh api "$API/actions/runs/51896124506/jobs" | jq -e '([.jobs[].name]|sort)==["build","linux","windows"] and all(.jobs[]; .conclusion=="success")'
+          gh api "$API/actions/artifacts/17891208342" | jq -e --arg hash "sha256:$ARTIFACT_SHA" '.digest==$hash and .workflow_run.id==51896124506 and .expired==false'
+          gh api "$API/actions/artifacts/17891208342/zip" > packages.zip
+          echo "$ARTIFACT_SHA  packages.zip" | sha256sum -c -
+      - name: Verify exact source tree, versions and package checksums
+        run: |
+          set -euo pipefail
+          linux="$PREFIX-Linux-x64.tar.gz"
+          windows="$PREFIX-Windows-x64.zip"
+          src="$PREFIX-source.tar.gz"
+          unzip -q packages.zip "$linux" "$windows" "$src" SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" = 3
+          sha256sum "$linux" "$windows" "$src" > expected
+          diff -u <(sort expected) <(sort SHA256SUMS)
+          sha256sum -c SHA256SUMS
+          gzip -dc "$src" > source.tar
+          test "$(git get-tar-commit-id < source.tar)" = "$SOURCE"
+          cat > digest.py <<'PY'
+          import hashlib, sys, tarfile
+          entries = []
+          with tarfile.open(sys.argv[1]) as source:
+              for entry in source:
+                  if entry.isdir():
+                      continue
+                  if entry.issym():
+                      data = entry.linkname.encode()
+                  elif entry.isfile():
+                      data = source.extractfile(entry).read()
+                  else:
+                      raise ValueError(entry.name)
+                  entries.append((entry.name, entry.type, entry.mode & 0o111, hashlib.sha256(data).hexdigest()))
+          assert len(entries) == 1819
+          print(hashlib.sha256(repr(sorted(entries)).encode()).hexdigest())
+          PY
+          test "$(python3 digest.py source.tar)" = '850a462ae3a753e112c54b7567196d443868976c59f84e6ef803a3ca69e60b37'
+          tar -xOf "$linux" OrbitRun/BUILD.txt > linux.txt
+          unzip -p "$windows" OrbitRun/BUILD.txt > windows.txt
+          cmp linux.txt windows.txt
+          grep -Fx "Source commit: $SOURCE" linux.txt
+          grep -Fx 'Version: v1.6.0-preview.2' linux.txt
+          grep -Fx 'Source state: clean' linux.txt
+      - name: Append files to the existing prerelease without replacing anything
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "$API/releases/tags/$TAG" > before.json
+          jq -e --arg id "$RELEASE_ID" --arg source "$SOURCE" '(.id|tostring)==$id and .target_commitish==$source and .prerelease and (.draft|not) and (.assets|length)==0' before.json
+          test "$(jq -j .body before.json | sha256sum | cut -d' ' -f1)" = c6b5d6e2b9c0c18e82be93ace3927d73a672f83334d51d2266557bce0595874d
+          test "$(gh api "$API/releases/latest" --jq .tag_name)" = v1.3.1
+          gh release upload "$TAG" "$PREFIX-Linux-x64.tar.gz" "$PREFIX-Windows-x64.zip" "$PREFIX-source.tar.gz" SHA256SUMS --repo "$GITHUB_REPOSITORY"
+      - name: Redownload all public files and verify their hashes
+        run: |
+          set -euo pipefail
+          mkdir retrieved
+          for file in "$PREFIX-Linux-x64.tar.gz" "$PREFIX-Windows-x64.zip" "$PREFIX-source.tar.gz" SHA256SUMS; do
+            curl -fsSL --retry 5 --retry-all-errors --max-time 90 "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" -o "retrieved/$file"
+            cmp "$file" "retrieved/$file"
+          done
+          (cd retrieved && sha256sum -c SHA256SUMS)
+          cat SHA256SUMS
+      - name: Update preview notes and confirm the stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'BODY'
+          **OrbitRun v1.6.0 Preview 2** · [更新日志](https://github.com/YuanYcc/OrbitRun/blob/orbitrun-v1.6.0-preview.2/CHANGELOG.md#v160-preview-2--公开预览版) · [源码](https://github.com/YuanYcc/OrbitRun/tree/orbitrun-v1.6.0-preview.2) · [稳定版 v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
+
+          这是桌面预览版。升级前请备份本地数据库和配置。两个桌面包与源码包均来自提交 `1149512a1b472717f55e59872aae90442845cde8`。
+
+          ## Windows
+
+          [Windows x64 ZIP](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Windows-x64.zip) · 需要 Microsoft Edge WebView2 Runtime。完整解压后启动 `OrbitRun.exe`。
+
+          ## Linux
+
+          [Linux x64 tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-Linux-x64.tar.gz) · 需要 GTK 3 和 WebKitGTK 4.1。在图形会话中解压，进入 `OrbitRun/` 并运行 `./OrbitRun`。原生桌宠浮窗需要 X11。
+
+          ## 源码与校验
+
+          [源码 tar.gz](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/OrbitRun-v1.6.0-preview.2-source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.6.0-preview.2/SHA256SUMS)
+
+          校验文件对应以上三个附件。GitHub 自动生成的 Source code 下载采用独立打包格式。下载全部三个附件和校验文件后，在同一目录运行 `sha256sum -c SHA256SUMS`。Windows 可用 `Get-FileHash -Algorithm SHA256` 对照校验。包内 README 保留标签发布时的版本，下载链接以本页为准。
+
+          ## 变更摘要
+
+          - **双分支合流**：合并 `refactor/de-monolith` 与 `preview/v1.6.0-preview.1`，将模块化处理器/CLI/看板、Dashboard XSS 转义及配置防覆盖修复合入 v1.6.0。
+          - **SQLite WAL 备份/恢复加固**：备份增加 `PRAGMA busy_timeout = 5000`，恢复时移走或清理残留 `-wal`/`-shm`，文件复制改为流式原子替换（`0600` + `Sync` + `Rename`）。
+          - **凭据与并发修复**：新增 `SessionStore.PasswordHash()`；SMTP 加密补空会话保护（503）；`ChangePassword` 不再铸造泄漏会话令牌；`SetupApply` 改密补齐 `ReEncryptAllData`、`notifier.SetEncryptionKey` 与 `sessions.InvalidateAll()`。
+          - **Basic Auth 限流与超时**：为 `/api/*` 的 HTTP Basic Auth 接入按 IP 限流的 `LoginRateLimiter`；`WriteTimeout` 从 `60s` 提至 `120s`。
+
+          ## 验证范围
+
+          - [合并前 CI](https://github.com/YuanYcc/OrbitRun/actions/runs/51705781032) 包含 Go、前端、浏览器、安装与跨平台构建检查。
+          - [桌面包验收](https://github.com/YuanYcc/OrbitRun/actions/runs/51896124506) 检查了 Linux 登录和本地交接、Linux GTK/WebKitGTK 窗口与 Windows WebView2 窗口。
+          - 本轮使用隔离环境与测试数据，未验证真实供应商账号、收费模型调用或跨设备配对。
+          BODY
+          gh api "$API/releases/$RELEASE_ID" > after.json
+          jq -e --arg tag "$TAG" '.tag_name==$tag and .prerelease and (.assets|length)==4' after.json
+          cmp <(jq -j .body before.json) <(jq -j .body after.json)
+          gh api --method PATCH "$API/releases/$RELEASE_ID" -F body=@notes.md --jq .html_url
+          test "$(gh api "$API/releases/latest" --jq .tag_name)" = v1.3.1

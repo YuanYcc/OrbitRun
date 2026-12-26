@@ -31,8 +31,8 @@ async function main(){
  assert.ok(html.includes('<title>API 接入 - OrbitRun</title>'),'first-paint API title: '+first.status()+' '+html.match(/<title>[^<]*/)?.[0]);
  assert.ok(html.includes(catalogs['zh-CN']['copy.ff08a9dbaee216']),'localized initial statistics loading state');
  await e('.workspace-api-link').click();
- const pdf=e('.workspace-api-reports');
- await pdf.waitFor();
+ // The report is server-rendered before deferred workspace.js selects the quota view.
+ await e('.orbit-workspace[data-orbit-view="quota"] .workspace-api-reports').waitFor();
  assert.equal(await e('#v1-strip').isVisible(),false);
  assert.equal(await e('.workspace-api-link').getAttribute('aria-current'),'page');
  await p.waitForFunction(()=>document.querySelector('#api-integrations-active-window-select'));
@@ -75,7 +75,7 @@ async function main(){
  await e('[data-orbit-page=queue]').click();
  await e('#v1-strip').waitFor();
  assert.equal(await e('.workspace-api-reports').isVisible(),false);
- assert.match(await e('#v1-strip').innerText(),/任务额度估算/);
+ assert.equal(await e('#workspace-forecast-title').innerText(),catalogs['zh-CN']['workspace.forecast']);
  await e('#v1-task-cost').fill('5');
  await e('#v1-week-cost').fill('12');
  await shot(p,'p1-forecast-separate-zh');

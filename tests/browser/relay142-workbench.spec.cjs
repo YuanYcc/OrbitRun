@@ -129,10 +129,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   }
   await el('monitor').check();
   await p.waitForFunction(()=>!document.querySelector('#relay142-run').disabled);
-  const replies=[];
-  const observe=async r=>{
+  const runResponses=[];
+  const observe=r=>{
     if(r.request().method()==='POST'&&r.url().endsWith('/api/v1/relay142')&&r.request().postDataJSON()?.action==='run'){
-      const x=await r.json();if(x.view?.id===later)replies.push(x.view);
+      runResponses.push(r);
     }
   };
   p.on('response',observe);
@@ -140,6 +140,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   await p.waitForFunction(old=>document.querySelector('#relay142-state').innerText.includes(old+' · running'),later);
   await p.waitForFunction(old=>document.querySelector('#relay142-state').innerText.includes(old+' · completed'),later);
   p.off('response',observe);
+  // The UI can display completion before Playwright has read the last response body.
+  const bodies=await Promise.all(runResponses.map(r=>r.json()));
+  const replies=bodies.map(x=>x.view).filter(view=>view?.id===later);
   assert(replies.length>=2,replies);
   assert.equal(replies[0].phase,'running');assert(replies[0].sourceReceipt.accepted&&!replies[0].destinationReceipt);
   assert.equal(replies.at(-1).phase,'completed');

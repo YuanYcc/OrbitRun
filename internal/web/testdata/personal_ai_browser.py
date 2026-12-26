@@ -43,5 +43,10 @@ with sync_playwright() as p:
     if v["evidence"]:pg.screenshot(path=os.path.join(v["evidence"],"narrow-zh-CN.png"),full_page=True)
     pg.click("#toggle");expect(pg.locator("#workspace")).to_be_hidden();ctx.close();browser.close()
     assert not outbound and not errors, (outbound,errors)
-    assert posts==[("/api/v1/personal-ai",a) for a in ["enable","create","stage-offline","disable"]],posts
+    # Rendering a saved plan reads its Away status, including after language changes.
+    assert all(path == "/api/v1/personal-ai" for path, _ in posts), posts
+    actions = [action for _, action in posts]
+    assert actions[:3] == ["enable", "create", "away-status"], actions
+    assert actions[-1] == "disable", actions
+    assert [a for a in actions[2:-1] if a != "away-status"] == ["stage-offline"], actions
     print("Authenticated desktop UI: four locales, fixed-choice offline queue, acknowledgement gate, no launch, no external requests, 360px layout")

@@ -50,6 +50,8 @@ func insertDeepSeekUSD(t *testing.T, h *Handler, s *store.Store, at time.Time, t
 func getJSON(t *testing.T, h *Handler, target string, out interface{}) {
 	t.Helper()
 	routes := map[string]http.HandlerFunc{
+		"/api/current":         h.Current,
+		"/api/history":         h.History,
 		"/api/insights":        h.Insights,
 		"/api/summary":         h.Summary,
 		"/api/cycles":          h.Cycles,

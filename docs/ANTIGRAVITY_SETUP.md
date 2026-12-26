@@ -139,7 +139,7 @@ In containerized environments where process scanning doesn't work, you can manua
 ```yaml
 services:
   onwatch:
-    image: ghcr.io/onllm-dev/onwatch:latest
+    image: ghcr.io/yuanycc/orbitrun:latest
     environment:
       - ANTIGRAVITY_ENABLED=true
       - ANTIGRAVITY_BASE_URL=https://host.docker.internal:42100

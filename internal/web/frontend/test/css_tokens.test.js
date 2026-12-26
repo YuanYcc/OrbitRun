@@ -1,5 +1,5 @@
 // style.css reads a lot of custom properties, and so do the inline styles that
-// legacy.js and the templates write. A var(--x) with no definition and no
+// dashboard modules and the templates write. A var(--x) with no definition and no
 // fallback silently computes to the property's initial value, which is how the
 // notification center ended up with a transparent badge and unstyled text.
 // These tests keep every no-fallback reference defined, and pin the CSS behind
@@ -64,7 +64,9 @@ describe('custom properties', () => {
 
   it('defines every var() reference in the dashboard script and templates', () => {
     const sources = {
-      'frontend/legacy.js': read('frontend/legacy.js'),
+      ...import.meta.glob(['../**/*.js', '!../test/**', '!../node_modules/**'], {
+        query: '?raw', import: 'default', eager: true,
+      }),
       ...Object.fromEntries(
         readdirSync(resolve(webDir, 'templates')).map((f) => [`templates/${f}`, read(`templates/${f}`)]),
       ),

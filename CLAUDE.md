@@ -1,4 +1,4 @@
-# onWatch
+# OrbitRun
 
 Go CLI for AI quota tracking. Polls 21 providers → SQLite → Material Design 3 dashboard.
 
@@ -9,7 +9,14 @@ Background daemon (<50MB RAM) tracking: Anthropic, Synthetic, Z.ai, Copilot, Cod
 ## Code Map
 
 ```
-cmd/onwatch/                # CLI entry, daemon lifecycle (main.go, setup.go, service_cmd.go, menubar_*.go)
+cmd/onwatch/
+├── main.go, cli.go         # Startup sequence and CLI dispatch
+├── runtime_config.go       # Configuration and provider detection
+├── database.go             # Database location and startup migrations
+├── provider_*.go           # Clients, trackers, polling, notifications and agent factories
+├── dashboard_server.go     # Handler dependencies and trusted proxy configuration
+├── service_lifecycle.go    # Start, readiness, maintenance and graceful shutdown
+└── daemon.go, process.go   # Subprocesses and PID ownership
 internal/
 ├── api/                    # HTTP clients + types per provider
 │   └── {provider}_client.go, {provider}_types.go
@@ -18,7 +25,8 @@ internal/
 ├── tracker/                # Poll orchestration per provider
 ├── agent/                  # Background polling agents
 ├── web/                    # Dashboard server
-│   ├── handlers.go         # API endpoints
+│   ├── handlers.go         # Handler dependencies and wiring
+│   ├── *_handlers.go       # HTTP endpoints grouped by feature and provider
 │   ├── frontend/           # Dashboard JS source (ES modules); edit these
 │   ├── static/             # Embedded JS/CSS (embed.FS); app.js is generated from frontend/
 │   └── templates/          # HTML templates
@@ -66,7 +74,7 @@ cd internal/web/frontend && npm ci --ignore-scripts   # once, and when package-l
 npm test                             # vitest run
 ```
 
-The Go pre-commit line above no longer covers these tests, so run `./app.sh --test-frontend` (or `--release`, which runs them too) when touching `internal/web/frontend/`. They are opt-in on purpose: `--test` stays Go only because npm runs as the developer, with access to the Keychain, `~/.claude` and provider API keys. `internal/web/frontend/.npmrc` sets `ignore-scripts=true` and CI installs with `npm ci --ignore-scripts`. `--test-frontend` fails clearly when npm is missing or node is older than 22.12 (the floor of vitest 5); CI runs them in the `Frontend tests` job on node 24. `legacy.js` has no exports yet, so a test imports it for its side effects and reads the functions it needs from `globalThis`: to test a new one, add its name to the `Object.assign(globalThis, ...)` block in `legacy.js` and run `./app.sh --generate` (or `go generate ./internal/web`). The tests read `legacy.js` itself, not the bundle; regenerating keeps the committed `static/app.js` in step, which CI checks. They run in vitest's `vmThreads` pool, so each file gets a fresh vm context: don't compare Node built-ins across the realm boundary (`instanceof Error` / `Array`), and `vmMemoryLimit` is the knob if the run starts recycling workers.
+The Go pre-commit line above no longer covers these tests, so run `./app.sh --test-frontend` (or `--release`, which runs them too) when touching `internal/web/frontend/`. They are opt-in on purpose: `--test` stays Go only because npm runs as the developer, with access to the Keychain, `~/.claude` and provider API keys. `internal/web/frontend/.npmrc` sets `ignore-scripts=true` and CI installs with `npm ci --ignore-scripts`. `--test-frontend` fails clearly when npm is missing or node is older than 22.12 (the floor of vitest 5); CI runs them in the `Frontend tests` job on node 24. Import dashboard functions by name from their owning ES modules in tests. Keep shared dashboard state in `state.js`, HTTP and request caching in `api/`, and cross-page event binding in `events.js`. The production bundle does not publish test functions or State as globals. Browser fixtures that need the renderer API install `window.onOrbitRunTestReady` before the page loads. Use DOM text and attribute APIs for data. Escape dynamic template text and quoted attributes with `escapeHTML` from `dom.js` before handing assembled markup to `renderMarkup`. Run `./app.sh --generate` and commit `static/app.js` with source changes. The tests check the module graph and HTML writes. They run in vitest's `vmThreads` pool, so each file gets a fresh vm context: don't compare Node built-ins across the realm boundary (`instanceof Error` / `Array`), and `vmMemoryLimit` is the knob if the run starts recycling workers.
 
 ## Guardrails
 
@@ -87,7 +95,7 @@ The Go pre-commit line above no longer covers these tests, so run `./app.sh --te
 2. `internal/store/{provider}_store.go`
 3. `internal/tracker/{provider}_tracker.go`
 4. `internal/agent/{provider}_agent.go`
-5. Add to `internal/web/handlers.go` endpoints
+5. Add endpoints in `internal/web/<provider>_handlers.go` and wire routes in `internal/web/server.go`
 6. Update dashboard JS in `internal/web/frontend/` (add a module, import it from `main.js`), then run `./app.sh --generate`; `static/app.js` is generated and committed, never edited by hand
 
 **API Docs:** See `docs/` for provider-specific setup (COPILOT_SETUP.md, CODEX_SETUP.md, ANTIGRAVITY_SETUP.md, GEMINI_SETUP.md, CURSOR_SETUP.md, KIMI_SETUP.md, GROK_SETUP.md, MOONSHOT_SETUP.md, DEEPSEEK_SETUP.md, OPENCODE_SETUP.md, OLLAMA_SETUP.md, MUSE_SETUP.md, COMMANDCODE_SETUP.md, MISTRAL_SETUP.md, ZENMUX_SETUP.md, ALIBABA_SETUP.md), ANTHROPIC_ACCOUNTS.md for multiple Claude accounts (local logins read-only, profile accounts owned) and WEBHOOK_SETUP.md for outbound HTTP notifications

@@ -205,6 +205,16 @@ func (s *SessionStore) UpdatePassword(newHash string) {
 	s.mu.Unlock()
 }
 
+// PasswordHash returns the stored password hash safely under RLock.
+func (s *SessionStore) PasswordHash() string {
+	if s == nil {
+		return ""
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.passwordHash
+}
+
 // InvalidateAll removes all session tokens (used after password change).
 func (s *SessionStore) InvalidateAll() {
 	s.mu.Lock()
@@ -248,6 +258,10 @@ func sessionAuthMiddlewareWithBasePath(sessions *SessionStore, basePath string, 
 }
 
 func sessionAuthMiddlewareWithTrustedProxy(sessions *SessionStore, basePath string, trustedProxy *TrustedProxyAuth, logger ...*slog.Logger) func(http.Handler) http.Handler {
+	return sessionAuthMiddlewareWithRateLimiter(sessions, basePath, trustedProxy, nil, logger...)
+}
+
+func sessionAuthMiddlewareWithRateLimiter(sessions *SessionStore, basePath string, trustedProxy *TrustedProxyAuth, getLimiter func() *LoginRateLimiter, logger ...*slog.Logger) func(http.Handler) http.Handler {
 	var log *slog.Logger
 	if len(logger) > 0 && logger[0] != nil {
 		log = logger[0]
@@ -298,20 +312,32 @@ func sessionAuthMiddlewareWithTrustedProxy(sessions *SessionStore, basePath stri
 			if strings.HasPrefix(path, basePath+"/api/") {
 				u, p, ok := extractCredentials(r)
 				if ok {
+					var limiter *LoginRateLimiter
+					if getLimiter != nil {
+						limiter = getLimiter()
+					}
+					clientIP := getClientIP(r)
+					if limiter != nil && limiter.IsBlocked(clientIP) {
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(http.StatusTooManyRequests)
+						w.Write([]byte(`{"error":"too many failed authentication attempts"}`))
+						return
+					}
 					userMatch := subtle.ConstantTimeCompare([]byte(u), []byte(sessions.username)) == 1
-					if !userMatch {
-						// Continue to auth failed response
-					} else {
-						sessions.mu.RLock()
-						storedHash := sessions.passwordHash
-						sessions.mu.RUnlock()
-
-						passMatch := sessions.passwordMatches(p, storedHash)
-
-						if passMatch {
-							next.ServeHTTP(w, r)
-							return
+					passMatch := false
+					if userMatch {
+						storedHash := sessions.PasswordHash()
+						passMatch = sessions.passwordMatches(p, storedHash)
+					}
+					if userMatch && passMatch {
+						if limiter != nil {
+							limiter.Clear(clientIP)
 						}
+						next.ServeHTTP(w, r)
+						return
+					}
+					if limiter != nil {
+						limiter.RecordFailure(clientIP)
 					}
 				}
 				if log != nil {

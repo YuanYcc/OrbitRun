@@ -455,7 +455,7 @@ describe("buildStatusBarItems", () => {
     expect(items[0].tier).toBe("none");
     expect(items[0].tooltip).toContain("http://127.0.0.1:9211");
     expect(items[0].tooltip).toContain("`onwatch`");
-    expect(items[0].tooltip).toContain("https://github.com/onllm-dev/onWatch");
+    expect(items[0].tooltip).toContain("https://github.com/YuanYcc/OrbitRun");
     expect(items[0].command).toBe("onwatch.refresh");
   });
 

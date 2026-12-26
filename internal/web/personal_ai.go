@@ -72,12 +72,21 @@ func (p planSource) Snapshot(ctx context.Context, id string) (personalai.Draft, 
 	// When exact permission is absent, don't expose host profile/environment or reasons carrying user strings.
 	return d, nil
 }
-func (p planSource) Outcome(ctx context.Context, id string) (string, bool, error) {
+func (p planSource) Outcome(ctx context.Context, id string) (string, *bool, error) {
 	t, e := p.s.Read(ctx, id)
 	if e != nil {
-		return "", false, e
+		return "", nil, e
 	}
-	return string(t.Phase), t.HasVerifier && t.Phase == dispatchstate.Completed && t.Evidence != nil && t.Evidence.Status == dispatchadapter.NativeTurnFinished, nil
+	// Only a terminal transition of the precommitted verifier on a finished
+	// native turn proves pass/fail. A native crash, missing receipt, or a
+	// turn still awaiting verification is not a negative verifier result.
+	var verified *bool
+	if t.HasVerifier && t.Evidence != nil && t.Evidence.Status == dispatchadapter.NativeTurnFinished &&
+		(t.Phase == dispatchstate.Completed || t.Phase == dispatchstate.Failed) {
+		passed := t.Phase == dispatchstate.Completed
+		verified = &passed
+	}
+	return string(t.Phase), verified, nil
 }
 
 type personalInput struct {

@@ -19,6 +19,7 @@ def codex_page(page: Page) -> Page:
              '<div id="quota-grid-codex" class="quota-grid"></div>'
              '</main></body></html>',
     ))
+    page.add_init_script("window.onOrbitRunTestReady = api => { window.dashboard = api; }")
     page.goto(url)
     page.add_style_tag(path=str(STATIC_DIR / "style.css"))
     page.add_script_tag(path=str(STATIC_DIR / "app.js"))
@@ -46,8 +47,8 @@ def _account(account_id: int = 1, plan: str = "pro", note: str = SOURCE_NOTE) ->
 def test_single_codex_account_in_all_view(codex_page: Page, plan: str, label: str) -> None:
     account = _account(plan=plan, note=SOURCE_NOTE if plan == "pro" else "")
     codex_page.evaluate("""account => {
-        State.allProvidersCurrent = {codexAccounts: [account]};
-        renderAllProvidersView();
+        dashboard.State.allProvidersCurrent = {codexAccounts: [account]};
+        dashboard.renderAllProvidersView();
     }""", account)
     card = codex_page.locator('.provider-card[data-provider="codex"]')
     expect(card.locator(".provider-card-badge")).to_have_text(label)
@@ -60,8 +61,8 @@ def test_single_codex_account_in_all_view(codex_page: Page, plan: str, label: st
 def test_codex_source_note_is_escaped_in_all_view(codex_page: Page) -> None:
     note = '<script>window.noteInjected = true</script>API <usage>'
     codex_page.evaluate("""account => {
-        State.allProvidersCurrent = {codex: account};
-        renderAllProvidersView();
+        dashboard.State.allProvidersCurrent = {codex: account};
+        dashboard.renderAllProvidersView();
     }""", _account(note=note))
     expect(codex_page.locator(".codex-usage-source-note")).to_have_text(note)
     assert codex_page.evaluate("window.noteInjected") is None
@@ -69,8 +70,8 @@ def test_codex_source_note_is_escaped_in_all_view(codex_page: Page) -> None:
 
 def test_multi_account_codex_notes_stay_with_their_account(codex_page: Page) -> None:
     codex_page.evaluate("""accounts => {
-        State.allProvidersCurrent = {codexAccounts: accounts};
-        renderAllProvidersView();
+        dashboard.State.allProvidersCurrent = {codexAccounts: accounts};
+        dashboard.renderAllProvidersView();
     }""", [_account(), _account(2, "plus", "")])
     pro = codex_page.locator('.account-overview-card[data-account-id="1"]')
     plus = codex_page.locator('.account-overview-card[data-account-id="2"]')
@@ -83,13 +84,13 @@ def test_codex_plan_label_comes_from_server_in_all_account_views(codex_page: Pag
     account = _account()
     account["planLabel"] = 'Server plan <More>'
     codex_page.evaluate("""account => {
-        State.allProvidersCurrent = {codexAccounts: [account]};
-        renderAllProvidersView();
-        document.getElementById('quota-grid-codex').innerHTML = accountOverviewCardHTML('codex', account, 0);
+        dashboard.State.allProvidersCurrent = {codexAccounts: [account]};
+        dashboard.renderAllProvidersView();
+        document.getElementById('quota-grid-codex').innerHTML = dashboard.accountOverviewCardHTML('codex', account, 0);
         const legacy = document.createElement('div');
         legacy.id = 'codex-accounts-container-both';
         document.body.append(legacy);
-        renderCodexAccountSections([account]);
+        dashboard.renderCodexAccountSections([account]);
     }""", account)
     expect(codex_page.locator(".provider-card-badge")).to_have_text(account["planLabel"])
     expect(codex_page.locator(".account-overview-badge")).to_have_text(account["planLabel"])
@@ -99,8 +100,8 @@ def test_codex_plan_label_comes_from_server_in_all_account_views(codex_page: Pag
 def test_codex_multiword_plan_fallback(codex_page: Page) -> None:
     account = _account(plan="  SELF_SERVE_BUSINESS_PROLITE  ", note="")
     codex_page.evaluate("""account => {
-        State.allProvidersCurrent = {codexAccounts: [account]};
-        renderAllProvidersView();
+        dashboard.State.allProvidersCurrent = {codexAccounts: [account]};
+        dashboard.renderAllProvidersView();
     }""", account)
     expect(codex_page.locator(".provider-card-badge")).to_have_text("Self Serve Business Prolite")
 
@@ -112,7 +113,7 @@ def test_codex_legacy_account_name_is_escaped(codex_page: Page) -> None:
         const container = document.createElement('div');
         container.id = 'codex-accounts-container-both';
         document.body.append(container);
-        renderCodexAccountSections([account]);
+        dashboard.renderCodexAccountSections([account]);
     }""", account)
     expect(codex_page.locator(".codex-account-name")).to_have_text(account["accountName"])
     expect(codex_page.locator(".codex-account-name img")).to_have_count(0)
@@ -127,11 +128,11 @@ def test_codex_legacy_account_name_is_escaped(codex_page: Page) -> None:
 
 def test_codex_note_updates_without_plan_or_quota_count_change(codex_page: Page) -> None:
     account = _account(note="")
-    codex_page.evaluate("account => fetchCodexUsage({data: account, mode: 'codex'})", account)
+    codex_page.evaluate("account => dashboard.fetchCodexUsage({data: account, mode: 'codex'})", account)
     expect(codex_page.locator("#quota-grid-codex .codex-usage-source-note")).to_have_count(0)
     for note in [SOURCE_NOTE, "Updated source note", ""]:
         account["usageSourceNote"] = note
-        codex_page.evaluate("account => fetchCodexUsage({data: account, mode: 'codex'})", account)
+        codex_page.evaluate("account => dashboard.fetchCodexUsage({data: account, mode: 'codex'})", account)
         rendered_note = codex_page.locator("#quota-grid-codex .codex-usage-source-note")
         expect(rendered_note).to_have_count(1 if note else 0)
         if note:
@@ -141,10 +142,10 @@ def test_codex_note_updates_without_plan_or_quota_count_change(codex_page: Page)
 def test_codex_quota_name_change_replaces_same_number_of_cards(codex_page: Page) -> None:
     account = _account()
     account["quotas"] = [{"name": "five_hour", "utilization": 10}]
-    codex_page.evaluate("account => fetchCodexUsage({data: account, mode: 'codex'})", account)
+    codex_page.evaluate("account => dashboard.fetchCodexUsage({data: account, mode: 'codex'})", account)
     expect(codex_page.locator('#quota-grid-codex [data-quota="five_hour"]')).to_have_count(1)
     account["quotas"] = [{"name": "seven_day", "utilization": 87}]
-    codex_page.evaluate("account => fetchCodexUsage({data: account, mode: 'codex'})", account)
+    codex_page.evaluate("account => dashboard.fetchCodexUsage({data: account, mode: 'codex'})", account)
     expect(codex_page.locator('#quota-grid-codex [data-quota="five_hour"]')).to_have_count(0)
     expect(codex_page.locator('#quota-grid-codex [data-quota="seven_day"]')).to_have_count(1)
 
@@ -153,7 +154,7 @@ def test_codex_quota_name_change_replaces_same_number_of_cards(codex_page: Page)
 def test_codex_note_preserves_quota_card_layout(codex_page: Page, width: int) -> None:
     codex_page.set_viewport_size({"width": width, "height": 1000})
     codex_page.evaluate("""account => {
-        renderCodexQuotaCards(account.quotas, 'quota-grid-codex', account.planType, account.usageSourceNote);
+        dashboard.renderCodexQuotaCards(account.quotas, 'quota-grid-codex', account.planType, account.usageSourceNote);
     }""", _account())
     grid = codex_page.locator("#quota-grid-codex")
     expect(grid.locator(".codex-usage-source-note")).to_have_text(SOURCE_NOTE)

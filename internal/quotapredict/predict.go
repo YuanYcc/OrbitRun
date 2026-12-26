@@ -15,6 +15,8 @@ const (
 	MaxSamples = 1000
 	MinSamples = 10
 	maxHoldout = 20
+	// This is a minimum for descriptive backtesting, not a statistical guarantee.
+	minScoredHoldout = 10
 )
 
 type Key struct {
@@ -56,15 +58,16 @@ type Holdout struct {
 }
 
 type Result struct {
-	Source         string    `json:"source"`
-	AsOf           time.Time `json:"as_of"`
-	Available      bool      `json:"available"`
-	Reason         string    `json:"reason,omitempty"`
-	Samples        int       `json:"samples"`
-	MinimumSamples int       `json:"minimum_samples"`
-	P50BPS         *int      `json:"p50_bps,omitempty"`
-	P90BPS         *int      `json:"p90_bps,omitempty"`
-	Holdout        Holdout   `json:"holdout"`
+	Source          string    `json:"source"`
+	AsOf            time.Time `json:"as_of"`
+	Available       bool      `json:"available"`
+	ValidationState string    `json:"validation_state"`
+	Reason          string    `json:"reason,omitempty"`
+	Samples         int       `json:"samples"`
+	MinimumSamples  int       `json:"minimum_samples"`
+	P50BPS          *int      `json:"p50_bps,omitempty"`
+	P90BPS          *int      `json:"p90_bps,omitempty"`
+	Holdout         Holdout   `json:"holdout"`
 }
 
 type point struct {
@@ -101,7 +104,7 @@ func overlaps(a, b Sample) bool {
 // forward through the last 20 scorable observations: for each, use only tasks
 // completed before its start. No reported holdout is a guarantee of accuracy.
 func Forecast(samples []Sample, key Key, asOf time.Time) (Result, error) {
-	out := Result{Source: "operator_supplied_isolated_history", AsOf: asOf, MinimumSamples: MinSamples}
+	out := Result{Source: "operator_supplied_isolated_history", AsOf: asOf, MinimumSamples: MinSamples, ValidationState: "unavailable"}
 	if !key.valid() || asOf.IsZero() || len(samples) > MaxSamples {
 		return out, errors.New("predict requires an exact complete cohort, a cutoff and at most 1000 samples")
 	}
@@ -132,6 +135,7 @@ func Forecast(samples []Sample, key Key, asOf time.Time) (Result, error) {
 	}
 	p50, p90 := ranks(points)
 	out.Available = true
+	out.ValidationState = "unvalidated"
 	out.P50BPS, out.P90BPS = &p50, &p90
 	var medianError, lastError int
 	for i := max(MinSamples, len(points)-maxHoldout); i < len(points); i++ {
@@ -151,6 +155,16 @@ func Forecast(samples []Sample, key Key, asOf time.Time) (Result, error) {
 	if n := out.Holdout.Scored; n > 0 {
 		m, l := float64(medianError)/float64(n), float64(lastError)/float64(n)
 		out.Holdout.MedianMAEBPS, out.Holdout.LastMAEBPS = &m, &l
+		// Validation state describes only the supplied chronological holdout.
+		// It neither guarantees future coverage nor authorizes any budget.
+		switch {
+		case n < minScoredHoldout:
+			out.ValidationState = "limited"
+		case out.Holdout.Covered*10 < n*9 || m > l:
+			out.ValidationState = "degraded"
+		default:
+			out.ValidationState = "validated"
+		}
 	}
 	return out, nil
 }

@@ -1,3 +1,7 @@
+import { fetchHistory } from '../charts/history.js';
+import { State } from '../state.js';
+import { renderCyclesTable, windowQuotaSampleHTML } from '../tables/cycles.js';
+import { renderOverviewTable } from '../tables/overview.js';
 // The rolling-window dashboard (opencode, commandcode) draws its history chart and
 // its cycles and overview tables from the data the API returns, and renders a
 // window quota as an amount against its limit.
@@ -6,14 +10,6 @@
 // getComputedStyle, so the page is built from real elements; only the network and
 // the Chart.js instance the page would own are faked.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-// legacy.js runs at load and has no exports: it publishes the state and render
-// functions the dashboard's tests drive through the global object (see the
-// Object.assign(globalThis, ...) in legacy.js). Importing it for its side effects
-// is enough, and the globals exist once the import resolves.
-await import('../legacy.js');
-
-const { State, fetchHistory, renderCyclesTable, renderOverviewTable, windowQuotaSampleHTML } = globalThis;
 
 const AT = new Date().toISOString();
 

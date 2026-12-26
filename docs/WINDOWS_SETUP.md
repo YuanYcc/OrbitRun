@@ -13,12 +13,12 @@ The PowerShell installer handles everything automatically: downloading the binar
 Open PowerShell and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/onllm-dev/onwatch/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/YuanYcc/OrbitRun/main/install.ps1 | iex
 ```
 
 ### Method B: Download install.bat
 
-1. Download `install.bat` from the [Releases](https://github.com/onllm-dev/onwatch/releases) page
+1. Download `install.bat` from the [Releases](https://github.com/YuanYcc/OrbitRun/releases) page
 2. Double-click `install.bat`
 3. Follow the interactive prompts
 
@@ -39,7 +39,7 @@ If you prefer full control or the installer doesn't work for your environment, f
 
 ### Step 1: Download the Binary
 
-1. Go to the [Releases](https://github.com/onllm-dev/onwatch/releases) page
+1. Go to the [Releases](https://github.com/YuanYcc/OrbitRun/releases) page
 2. Download `onwatch-windows-amd64.exe` (or `onwatch-windows-arm64.exe` on a Windows on ARM device such as a Snapdragon laptop or Surface Pro X)
 3. Create the installation directory:
 
@@ -372,7 +372,7 @@ Windows Defender may flag `onwatch.exe` as `Program:Win32/Wacapew.A!ml`. **This 
 4. Click **Add an exclusion** → **Folder**
 5. Add: `C:\Users\<your-username>\.onwatch`
 
-The source code is fully auditable at [github.com/onllm-dev/onwatch](https://github.com/onllm-dev/onwatch) (GPL-3.0).
+The source code is fully auditable at [github.com/YuanYcc/OrbitRun](https://github.com/YuanYcc/OrbitRun) (GPL-3.0).
 
 ### "No provider data appears in dashboard"
 
@@ -395,7 +395,7 @@ and start again.
 ### Binary Flashes and Closes Immediately
 
 This happens when double-clicking the binary without configuration. Either:
-- Use the one-click installer: `irm https://raw.githubusercontent.com/onllm-dev/onwatch/main/install.ps1 | iex`
+- Use the one-click installer: `irm https://raw.githubusercontent.com/YuanYcc/OrbitRun/main/install.ps1 | iex`
 - Follow the manual setup steps above
 
 ### Port Already in Use
@@ -440,7 +440,7 @@ cd "$env:USERPROFILE\.onwatch"
 ### Manual Update
 
 1. Stop onWatch: `.\bin\onwatch.exe stop`
-2. Download the new binary from [Releases](https://github.com/onllm-dev/onwatch/releases)
+2. Download the new binary from [Releases](https://github.com/YuanYcc/OrbitRun/releases)
 3. Replace `%USERPROFILE%\.onwatch\bin\onwatch.exe`
 4. Start onWatch: `.\bin\onwatch.exe`
 
@@ -468,7 +468,7 @@ $newPath = ($path -split ';' | Where-Object { $_ -notlike "*\.onwatch*" }) -join
 
 ## Support
 
-- [GitHub Issues](https://github.com/onllm-dev/onwatch/issues)
+- [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues)
 - [README](../README.md)
 - [Development Guide](DEVELOPMENT.md)
 #### MiniMax

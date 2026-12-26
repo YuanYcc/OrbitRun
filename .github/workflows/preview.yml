@@ -160,7 +160,7 @@ jobs:
 
           macOS / Linux:
 
-              curl -fsSL https://raw.githubusercontent.com/onllm-dev/onwatch/main/install.sh | bash -s -- --version ${TAG}
+              curl -fsSL https://raw.githubusercontent.com/YuanYcc/OrbitRun/main/install.sh | bash -s -- --version ${TAG}
 
           Windows: download \`onwatch-windows-amd64.exe\` (\`onwatch-windows-arm64.exe\` on Windows on ARM), place it where your current onwatch.exe lives, run \`onwatch stop\` then \`onwatch\`.
 
@@ -175,7 +175,7 @@ jobs:
           - VS Code: label, hover tables, notifications on threshold crossings, the sidebar quick view (needs this preview's daemon: older daemons refuse to be framed).
           - Ollama Cloud: does the included usage match ollama.com/settings? Free plan users: please share the page percent alongside the daemon's dollar value so the Free cap can be derived.
 
-          Report at https://github.com/onllm-dev/onWatch/issues/117 (VS Code) or https://github.com/onllm-dev/onWatch/issues/98 (Linux tray). Checksums in \`SHA256SUMS\`.
+          Report at https://github.com/YuanYcc/OrbitRun/issues (VS Code) or https://github.com/YuanYcc/OrbitRun/issues (Linux tray). Checksums in \`SHA256SUMS\`.
           NOTES
       - name: Create pre-release
         env:

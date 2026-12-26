@@ -209,7 +209,10 @@ func NewServer(port int, handler *Handler, logger *slog.Logger, username, passwo
 	if username != "" && passwordHash != "" {
 		sessions := NewSessionStore(username, passwordHash, handler.store)
 		handler.sessions = sessions
-		finalHandler = sessionAuthMiddlewareWithTrustedProxy(sessions, bp, trustedProxy, logger)(mux)
+		if handler.rateLimiter == nil {
+			handler.rateLimiter = NewLoginRateLimiter(maxTrackedIPs)
+		}
+		finalHandler = sessionAuthMiddlewareWithRateLimiter(sessions, bp, trustedProxy, func() *LoginRateLimiter { return handler.rateLimiter }, logger)(mux)
 	}
 	// Apply security headers and gzip compression (outermost)
 	finalHandler = securityHeadersMiddleware(gzipHandler(finalHandler), bp)
@@ -221,7 +224,7 @@ func NewServer(port int, handler *Handler, logger *slog.Logger, username, passwo
 			Handler:           finalHandler,
 			ReadHeaderTimeout: 10 * time.Second,
 			ReadTimeout:       30 * time.Second,
-			WriteTimeout:      60 * time.Second,
+			WriteTimeout:      120 * time.Second,
 			IdleTimeout:       120 * time.Second,
 		},
 		handler: handler,

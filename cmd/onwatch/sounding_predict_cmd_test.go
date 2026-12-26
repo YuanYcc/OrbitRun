@@ -38,7 +38,7 @@ func TestSoundingPredictCLIHistory(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &f); err != nil {
 		t.Fatal(err)
 	}
-	if !f.Available || f.Samples != 10 || f.P90BPS == nil || *f.P90BPS != 18 || f.Holdout.Scored != 0 {
+	if !f.Available || f.Samples != 10 || f.P90BPS == nil || *f.P90BPS != 18 || f.Holdout.Scored != 0 || f.ValidationState != "unvalidated" {
 		t.Fatalf("%s", out)
 	}
 	// Unrecognized keys, trailing JSON, and invalid top-level shapes fail rather

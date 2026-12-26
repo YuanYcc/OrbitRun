@@ -316,6 +316,14 @@ func (h *Handler) SetupApply(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.sessions.UpdatePassword(hashed)
+		reEncryptErrors := ReEncryptAllData(h.store, stored, hashed)
+		if len(reEncryptErrors) > 0 && h.logger != nil {
+			h.logger.Warn("some data could not be re-encrypted during setup password change", "errors", reEncryptErrors)
+		}
+		if h.notifier != nil {
+			h.notifier.SetEncryptionKey(DeriveEncryptionKey(hashed, nil))
+		}
+		h.sessions.InvalidateAll()
 	}
 	if h.store != nil {
 		_ = h.store.SetSetting("setup_complete", "done")

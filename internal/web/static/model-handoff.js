@@ -4,16 +4,19 @@
   var root = document.querySelector('.orbit-model-handoff');
   if (!root) return;
   var base = document.querySelector('meta[name=base-path]').content + '/api/v1/handoff/';
-  var routes = [], conversation, result, sent, sequence = 0, busy = false, exporting = false, controller = null;
+  var routes = [], conversation, result, sent, sequence = 0, selection = 0, origin = '', busy = false, exporting = false, loadingRoutes = false, controller = null;
   var inputs = ['file','local','source','provider','model','instruction','send'].map(el);
   function el(key) { return document.getElementById('transfer-' + key); }
-  function t(key, fallback) {
-    var id = 'transfer.' + key, value = window.slT ? window.slT(id) : id;
-    return value === id ? fallback : value;
+  function t(key, fallback, vars) {
+    var id = 'transfer.' + key, value = window.slT ? window.slT(id, vars) : id;
+    return value === id ? Object.keys(vars || {}).reduce(function (text, name) {
+      return text.replace('{' + name + '}', function () { return String(vars[name]); });
+    }, fallback) : value;
   }
-  function status(key, fallback) {
-    el('status').dataset.i18n = 'transfer.' + key;
-    el('status').textContent = t(key, fallback);
+  function status(key, fallback, field) {
+    field=field||'status';
+    el(field).dataset.i18n = 'transfer.' + key;
+    el(field).textContent = t(key, fallback);
   }
   function fill(select, rows, placeholder) {
     select.replaceChildren(new Option(placeholder, ''));
@@ -22,6 +25,37 @@
   }
   function same(a,b) { return a && b && a.provider === b.provider && a.model === b.model; }
   function modelSource() { return conversation && conversation.sources[Number(el('source').value || -1)]; }
+  function sourceSummary(source, rows) {
+    return t('selectionSummary', 'Selected source: {source} · {count} messages', {
+      source:source.provider+' / '+source.model, count:rows.length
+    });
+  }
+  // Bound pending responses and downloads to the exact current selection.
+  // Cancelling a wait never proves that an already submitted API call stopped.
+  function invalidateSelection() {
+    selection++;
+    if (controller) controller.abort();
+    controller=null; busy=false; exporting=false; result=null; sent=null;
+    el('output').hidden=true;
+    el('receipt').textContent='';
+    el('response').textContent='';
+    el('export').disabled=true;
+  }
+  function clearConversation() {
+    sequence++;
+    invalidateSelection();
+    conversation=null; origin='';
+    el('instruction').value='';
+    var imported=document.getElementById('handoff-import-result');
+    if(imported){
+      imported.hidden=true;
+      ['route','digest','text'].forEach(function(k){document.getElementById('handoff-import-'+k).textContent='';});
+    }
+    fill(el('source'),[],t('choose','Choose…'));
+    el('review').open=false;
+    render();
+    return sequence;
+  }
   function textSelection(source) {
     if (!source) return [];
     var pending = [], messages = [];
@@ -42,8 +76,13 @@
       el('model').disabled=el('model').options.length<=1;
       el('instruction').disabled=false;
     }
-    var rows=textSelection(modelSource());
+    var source=modelSource(), rows=textSelection(source);
     el('review').hidden=rows.length===0;
+    el('selection').textContent=source ?
+      sourceSummary(source,rows)+(origin?' · '+origin:'') :
+      t('selectionEmpty','Choose a source model before exporting or sending.');
+    el('load-routes').disabled=busy||loadingRoutes;
+    el('export').disabled=busy||!result;
     const facts=el('keyfacts');
     if(facts){const list=facts.querySelector('ul'),picked=[],seen=new Set();let omitted=false;
       const parts=rows.filter(r=>r.role==='assistant').slice(-4).flatMap(r=>r.text.split(/\n+|(?<=[。！？])\s*/u));
@@ -73,15 +112,11 @@
   function post(endpoint, payload, signal) {
     return get(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:signal});
   }
-  function selectConversation(promise, isManualFile) {
-    var stamp=++sequence;
-    conversation=null;result=null;el('output').hidden=true;
+  function selectConversation(request, isManualFile, label) {
+    var stamp=clearConversation();
     var imported=document.getElementById('handoff-import-result');
-    if(imported){imported.hidden=true;['route','digest','text'].forEach(function(k){document.getElementById('handoff-import-'+k).textContent='';});}
-    fill(el('source'),[],t('choose','Choose…'));
-    render();
     status('reading','Opening conversation…');
-    promise.then(function (data) {
+    Promise.resolve().then(request).then(function (data) {
       if (stamp!==sequence) return;
       if(imported && data.kind==='orbitrun.manual.v1'){
         document.getElementById('handoff-import-route').textContent=data.source.provider+' / '+data.source.model+' → '+data.destination.provider+' / '+data.destination.model;
@@ -91,29 +126,53 @@
         status('manualChecked','Local file integrity checked. No model reply or delivery was verified.');
         return;
       }
-      if(!Array.isArray(data.sources)||!Array.isArray(data.messages))throw new Error('not a supported source');
-      conversation=data;
+      if(!Array.isArray(data.sources)||!data.sources.length||!data.sources.every(function(s){
+        return s&&typeof s.provider==='string'&&typeof s.model==='string';
+      })||!Array.isArray(data.messages)||!data.messages.length||!data.messages.every(function(m){
+        return m&&(m.role==='user'||m.role==='assistant')&&typeof m.text==='string';
+      }))throw new Error('not a supported source');
+      conversation=data;origin=label;
       fill(el('source'),data.sources.map(function (m,i) {return [String(i),m.provider+' / '+m.model];}),t('choose','Choose…'));
       if (data.sources.length===1) el('source').value='0';
       render();
       status('ready','Review the selected context before sending.');
     }).catch(function () { if (stamp!==sequence)return;
+      clearConversation();
       if(isManualFile)status('manualUnreadable','Could not verify this Markdown copy. Select the original exported file.');
       else status('sourceError','This session could not be read. Export a DSH ZIP or import OrbitRun JSON.'); });
   }
   el('file').addEventListener('change',function () {
-    if (!el('file').files[0]) return;
     var file=el('file').files[0];
+    // Dismissing the file picker need not replace the previous selection.
+    if (!file) return;
     el('local').value='';
     el('file').value='';
-    if (file.size>12*1024*1024){status('sourceError','This session could not be read.');return;}
-    selectConversation(get('read',{method:'POST',body:file}),/\.md$/i.test(file.name));
+    if (file.size>12*1024*1024){
+      clearConversation();
+      status('sourceTooLarge','File exceeds 12 MiB. The previous source was cleared. Choose a smaller export.');
+      return;
+    }
+    selectConversation(function(){return get('read',{method:'POST',body:file});},/\.md$/i.test(file.name),file.name);
   });
-  el('local').addEventListener('change',function () {if (el('local').value) selectConversation(post('dsh-sessions',{id:el('local').value}));});
-  el('source').addEventListener('change',render);
+  el('local').addEventListener('change',function () {
+    var id=el('local').value;
+    if (!id) {
+      clearConversation();
+      status('selectionEmpty','Choose a source model before exporting or sending.');
+      return;
+    }
+    var label=el('local').options[el('local').selectedIndex].textContent;
+    selectConversation(function(){return post('dsh-sessions',{id:id});},false,label);
+  });
+  function changed() {
+    invalidateSelection();
+    if(conversation)status('ready','Review the selected context before sending.');
+    render();
+  }
+  el('source').addEventListener('change',changed);
   if(el('prepare-manual'))el('prepare-manual').addEventListener('click',function(){
     var source=modelSource(),rows=textSelection(source);
-    if(!rows.length)return;
+    if(el('prepare-manual').disabled||!rows.length)return;
     window.dispatchEvent(new CustomEvent('orbitrun:manual-handoff-source',{detail:{
       source:{provider:source.provider,model:source.model},
       text:rows.map(function(row){return '['+row.role+'] '+row.text;}).join('\n\n')
@@ -122,26 +181,37 @@
   el('provider').addEventListener('change',function () {
     var route=routes.find(function (r) {return r.id===el('provider').value;});
     fill(el('model'),(route ? route.models : []).map(function(x){return [x,x];}),t('choose','Choose…'));
-    render();
+    changed();
   });
-  el('model').addEventListener('change',render);
+  el('model').addEventListener('change',changed);
+  el('instruction').addEventListener('input',changed);
   el('send').addEventListener('click',function () {
     if (busy || el('send').disabled) return;
     var target=el('provider').value, model=el('model').value, source=modelSource();
-    if (!window.confirm(t('confirm','Send the selected messages and any instruction to this exact API connection and model? This may use API quota or incur charges.')+'\n'+target+' / '+model)) return;
-    busy=true;controller=new AbortController();result=null;el('output').hidden=true;
-    var request={target:target,model:model,source:source,conversation:conversation,instruction:el('instruction').value.trim()};
-    sent=textSelection(source);
+    var rows=textSelection(source), request={target:target,model:model,source:source,conversation:conversation,instruction:el('instruction').value.trim()};
+    if(!rows.length||!target||!model)return;
+    if (!window.confirm(t('confirm','Send the selected messages and any instruction to this exact API connection and model? This may use API quota or incur charges.')+
+      '\n'+sourceSummary(source,rows)+(origin?'\n'+origin:'')+'\n→ '+target+' / '+model)) return;
+    invalidateSelection();
+    var stamp=selection, active=new AbortController();
+    busy=true;controller=active;sent=rows;
     render();status('sending','Waiting for the selected model…');
-    post('transfer',request,controller.signal).then(function (data) {
+    post('transfer',request,active.signal).then(function (data) {
+      if(stamp!==selection||active.signal.aborted)return;
+      if(!data||typeof data.target!=='string'||typeof data.model!=='string'||typeof data.response!=='string')throw new Error('invalid reply');
       result=data;el('receipt').textContent=data.target+' / '+data.model+(data.session ? ' · '+data.session : '');
       el('response').textContent=data.response;
       el('output').hidden=false;status('done','The destination model responded.');
     }).catch(function () {
-      if (controller.signal.aborted) status('stopped','Stopped waiting. The selected provider may already have received this request.');
+      if(stamp!==selection)return;
+      if (active.signal.aborted) status('stopped','Stopped waiting. The selected provider may already have received this request.');
       else status('failed','Transfer did not complete. Nothing was sent to another destination. You can save the source offline or select another destination and confirm.');
     })
-      .finally(function () {busy=false;controller=null;render();});
+      .finally(function () {
+        if(stamp!==selection)return;
+        if(active.signal.aborted)status('stopped','Stopped waiting. The selected provider may already have received this request.');
+        busy=false;controller=null;render();
+      });
   });
   el('cancel').addEventListener('click',function(){if(controller) controller.abort();});
   function downloadContext(data) {
@@ -151,16 +221,16 @@
   }
   el('save-source').addEventListener('click',function(){
     if (el('save-source').disabled) return;
-    var stamp=sequence;
+    var stamp=selection;
     exporting=true;render();
     post('export-source',{source:modelSource(),conversation:conversation}).then(function(data){
-      if(stamp!==sequence) return;
+      if(stamp!==selection) return;
       downloadContext(data);status('sourceSaved','Saved the selected source locally. No provider was contacted.');
-    }).catch(function(){if(stamp===sequence)status('sourceBlocked','Could not save. Check for credentials or an invalid source.');})
-      .finally(function(){exporting=false;render();});
+    }).catch(function(){if(stamp===selection)status('sourceBlocked','Could not save. Check for credentials or an invalid source.');})
+      .finally(function(){if(stamp===selection){exporting=false;render();}});
   });
   el('export').addEventListener('click',function () {
-    if (!result) return;
+    if (!result || !sent || el('export').disabled) return;
     var model={provider:result.target,model:result.model};
     // Each export is attributed to its target reply; older model messages are not relabeled.
     var data={sources:[model],messages:[{role:'user',text:sent.map(function(x){return '['+x.role+'] '+x.text;}).join('\n\n')},{role:'assistant',text:result.response,model:model}]};
@@ -168,22 +238,25 @@
     downloadContext(data);
   });
   el('load-routes').addEventListener('click',function(){
-    if(el('load-routes').disabled)return;
-    el('load-routes').disabled=true;
+    if(el('load-routes').disabled||busy)return;
+    loadingRoutes=true;routes=[];
+    el('routes-status').textContent='';delete el('routes-status').dataset.i18n;
+    fill(el('provider'),[],t('choose','Choose…'));
+    fill(el('model'),[],t('choose','Choose…'));
+    changed();
     get('models').then(function(data) {
+      if(!Array.isArray(data.routes)||!data.routes.every(r=>typeof r?.id==='string'&&Array.isArray(r.models)&&r.models.every(m=>typeof m==='string')))throw new Error('invalid routes');
       routes=data.routes;
       fill(el('provider'),routes.map(function(x){return [x.id,x.id];}),t('choose','Choose…'));
-      fill(el('model'),[],t('choose','Choose…'));
-      if (!routes.length) status('noRoutes','No direct destinations have been configured on this OrbitRun instance.');
-      render();
-    }).catch(function(){status('noRoutes','No direct destinations configured.');})
-      .finally(function(){el('load-routes').disabled=false;});
+      if (!routes.length) status('noRoutes','No direct destinations have been configured on this OrbitRun instance.','routes-status');
+    }).catch(function(){status('routesError','Could not load API connections. Check the local service and try again.','routes-status');})
+      .finally(function(){loadingRoutes=false;render();});
   });
   get('dsh-sessions').then(function(data) {
     if (!data.enabled) return;
     el('local-label').hidden=false;
     fill(el('local'),data.sessions.map(function(s){return [s.id,new Date(s.updated).toLocaleString()+' · '+s.id.slice(0,6)];}),t('choose','Choose…'));
   }).catch(function(){ /* Manual session import remains available. */ });
-  window.addEventListener('orbitrun:language',function(){['provider','model','source','local'].forEach(function(key){if(el(key).options[0])el(key).options[0].textContent=t('choose','Choose…');});});
+  window.addEventListener('orbitrun:language',function(){['provider','model','source','local'].forEach(function(key){if(el(key).options[0])el(key).options[0].textContent=t('choose','Choose…');});render();});
   render();
 })();

@@ -218,6 +218,12 @@ func New(dbPath string) (*Store, error) {
 	// For file-based databases, 2 connections allow concurrent reads via WAL.
 	if dbPath == ":memory:" {
 		db.SetMaxOpenConns(1)
+		// Deserializing resets connection pragmas. Apply them below, just as
+		// for a new file, then run migrations to seed per-store state.
+		if err := loadPrivateSchema(db); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("failed to initialize memory database: %w", err)
+		}
 	} else {
 		db.SetMaxOpenConns(2)
 	}
@@ -234,12 +240,19 @@ func New(dbPath string) (*Store, error) {
 
 	for _, pragma := range pragmas {
 		if _, err := db.Exec(pragma); err != nil {
+			db.Close()
 			return nil, fmt.Errorf("failed to set pragma: %w", err)
 		}
 	}
 
 	s := &Store{db: db, dbPath: dbPath}
-	if err := s.createTables(); err != nil {
+	if dbPath == ":memory:" {
+		err = s.migrateSchema()
+	} else {
+		err = s.createTables()
+	}
+	if err != nil {
+		db.Close()
 		return nil, fmt.Errorf("failed to create tables: %w", err)
 	}
 

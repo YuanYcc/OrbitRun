@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 version=$(<VERSION)
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(dev|preview\.[1-9][0-9]*))?$ ]]
 output=${1:?supply an output directory}
 source_commit=$(git rev-parse --verify HEAD)
 source_state=clean
@@ -20,6 +20,9 @@ tag="v$version"
 label="$tag"
 if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
   [[ $ORBITRUN_TEST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+-(dev|preview\.[1-9][0-9]*)$ ]]
+  if [[ $version == *-* && $ORBITRUN_TEST_VERSION != "$version" ]]; then
+    echo "Preview override does not match VERSION." >&2; exit 2
+  fi
   label="v$ORBITRUN_TEST_VERSION"
 fi
 if [[ $source_state == dirty ]]; then label="$label-local-unverified"; fi
@@ -57,7 +60,7 @@ for platform in "${platforms[@]}"; do
   else
     printf 'Version: %s\nBase commit only: %s\nSource state: dirty (private local build, do not publish)\n' "$label" "$source_commit" > "$target/BUILD.txt"
   fi
-  if [[ -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
+  if [[ $version == *-* || -n "${ORBITRUN_TEST_VERSION:-}" ]]; then
     printf 'Status: Preview build, not a stable release.\n' >> "$target/BUILD.txt"
   fi
   if [[ $platform == Linux ]]; then

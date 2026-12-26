@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/onllm-dev/onwatch/v2/internal/config"
+	"github.com/onllm-dev/onwatch/v2/internal/notify"
 )
 
 func TestQueueBoardStoresProjectBudgetAndThreshold(t *testing.T) {
@@ -71,5 +73,56 @@ func TestSetupWritesRuntimeKeysAndRefusesSecrets(t *testing.T) {
 	h.SetupStatus(status, httptest.NewRequest(http.MethodGet, "/api/v1/setup", nil))
 	if strings.Contains(status.Body.String(), `"needs_setup":true`) || strings.Contains(status.Body.String(), `"needs_setup": true`) {
 		t.Fatalf("setup still open: %s", status.Body.String())
+	}
+}
+
+func TestSetupApplyReEncryptsAndInvalidatesSessions(t *testing.T) {
+	setTestEncryptionSalt(t, []byte("0123456789abcdef"))
+	s := openV1Store(t)
+	oldHash, err := HashPassword("changeme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	encPass, err := notify.Encrypt("smtp-secret", DeriveEncryptionKey(oldHash, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetSetting("smtp", `{"host":"smtp.example.com","password":"`+encPass+`"}`); err != nil {
+		t.Fatal(err)
+	}
+	sessions := NewSessionStore("admin", oldHash, s)
+	oldToken, ok := sessions.Authenticate("admin", "changeme")
+	if !ok {
+		t.Fatal("failed to mint session before setup")
+	}
+	h := &Handler{
+		store:    s,
+		sessions: sessions,
+		config:   &config.Config{Experimental: true, AdminPass: config.DefaultAdminPass, Host: "127.0.0.1", Port: 9211, PollInterval: 2 * time.Minute},
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/setup", bytes.NewBufferString(`{"current_password":"changeme","new_password":"harbor-pass"}`))
+	rr := httptest.NewRecorder()
+	h.SetupApply(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status %d %s", rr.Code, rr.Body.String())
+	}
+	if sessions.ValidateToken(oldToken) {
+		t.Fatal("expected pre-setup session token to be invalidated")
+	}
+	raw, err := s.GetSetting("smtp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(raw), &got); err != nil {
+		t.Fatal(err)
+	}
+	cipherText, _ := got["password"].(string)
+	plain, err := notify.Decrypt(cipherText, DeriveEncryptionKey(sessions.PasswordHash(), nil))
+	if err != nil {
+		t.Fatalf("failed to decrypt re-encrypted SMTP password under new hash: %v", err)
+	}
+	if plain != "smtp-secret" {
+		t.Fatalf("got %q, want smtp-secret", plain)
 	}
 }

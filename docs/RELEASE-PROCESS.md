@@ -3,7 +3,7 @@
 ## Keep stable and preview separate
 
 - Keep `main` as the stable line. Use a dedicated preview branch and a distinct tag marked as a GitHub prerelease (the initial OrbitRun preview is `v1.0.0`) for review builds. Do not move a published tag or replace an existing release asset.
-- Linux and Windows in the same desktop preview must come from the same immutable commit. Stamp both application binaries with the same version. Never publish one platform under an older matching-looking version.
+- Linux and Windows in the same desktop preview must come from the same immutable commit. Use the complete candidate version in `VERSION` (e.g. `1.6.0-preview.1`); both binary versions, archive names and BUILD.txt use that identity by default. Do not pass a different version override for a suffixed VERSION. Never publish one platform under an older matching-looking version.
 - Preserve prior versions, the upstream attribution and both license texts. Keep build archives out of source history.
 
 ## Every version

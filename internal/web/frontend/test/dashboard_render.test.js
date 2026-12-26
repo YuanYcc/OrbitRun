@@ -1,3 +1,24 @@
+import { pickAnthropicAccount, populateAnthropicAccountMenu, switchAnthropicAccount } from '../accounts/anthropic.js';
+import { computeYMax } from '../charts/chart.js';
+import { legendLabelOptions } from '../charts/options.js';
+import { chartAccountLabel, markHistoryFailureStale, requestAccountChanged } from '../charts/status.js';
+import { allViewEntryIsWaiting } from '../combined/view.js';
+import { escapeHTML } from '../dom.js';
+import { buildInsightCardsHTML, renderInsightCards } from '../insights/cards.js';
+import { renderInsightsRangePills } from '../insights/range.js';
+import { renderAnthropicQuotaCards } from '../providers/anthropic.js';
+import { renderAntigravityQuotaCards } from '../providers/antigravity.js';
+import { renderCodexQuotaCardsForAccount } from '../providers/codex.js';
+import { renderGrokQuotaCards } from '../providers/grok.js';
+import { renderKimiQuotaCards } from '../providers/kimi.js';
+import { renderMiniMaxQuotaCards } from '../providers/minimax.js';
+import { renderOpenCodeQuotaCards } from '../providers/opencode.js';
+import { getQuotaDisplayName } from '../quotas/overview.js';
+import { openProviderSettingsModal } from '../settings/provider-dialog.js';
+import { State } from '../state.js';
+import { fetchCycles, renderCyclesTable } from '../tables/cycles.js';
+import { renderOverviewTable } from '../tables/overview.js';
+import { quotaGridHeightKey } from '../ui/grid.js';
 // Dashboard rendering: provider strings are escaped wherever they reach HTML,
 // insight cards are keyboard-usable without nesting buttons, the MiniMax logging
 // history switches to its own columns, cycle tables show "Active" once, chart
@@ -5,38 +26,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-await import('../legacy.js');
-
-const {
-  allViewEntryIsWaiting,
-  pickAnthropicAccount,
-  populateAnthropicAccountMenu,
-  quotaGridHeightKey,
-  switchAnthropicAccount,
-  requestAccountChanged,
-  chartAccountLabel,
-  markHistoryFailureStale,
-  State,
-  buildInsightCardsHTML,
-  computeYMax,
-  escapeHtml,
-  fetchCycles,
-  getQuotaDisplayName,
-  legendLabelOptions,
-  openProviderSettingsModal,
-  renderAnthropicQuotaCards,
-  renderAntigravityQuotaCards,
-  renderCodexQuotaCardsForAccount,
-  renderCyclesTable,
-  renderGrokQuotaCards,
-  renderInsightCards,
-  renderInsightsRangePills,
-  renderKimiQuotaCards,
-  renderMiniMaxQuotaCards,
-  renderOpenCodeQuotaCards,
-  renderOverviewTable,
-} = globalThis;
 
 const PAYLOAD = '<img src=x onerror=alert(1)>';
 const ATTR_PAYLOAD = '" onmouseover="alert(1)';
@@ -163,7 +152,7 @@ describe('dashboard output escaping', () => {
 
   it('escapes quotes in the settings helper, which feeds attribute values', () => {
     const el = container('attr');
-    el.innerHTML = `<button data-name="${escapeHtml(ATTR_PAYLOAD)}">x</button>`;
+    el.innerHTML = `<button data-name="${escapeHTML(ATTR_PAYLOAD)}">x</button>`;
     const button = el.querySelector('button');
     expect(button.hasAttribute('onmouseover')).toBe(false);
     expect(button.dataset.name).toBe(ATTR_PAYLOAD);

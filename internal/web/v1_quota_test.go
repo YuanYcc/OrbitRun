@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -157,5 +158,113 @@ func TestTaskEstimateSeparateWindows(t *testing.T) {
 	w["seven_day"] = agents.Reading{State: "not_applicable"}
 	if got := taskBudget(w, &cost, nil); got != "manualFit" {
 		t.Fatal(got)
+	}
+}
+
+// A weekly view and its paired-window estimate must never choose different accounts.
+func TestQuotaNowUsesOneSelectedAccount(t *testing.T) {
+	s := openV1Store(t)
+	h := &Handler{store: s}
+	now := time.Now().UTC().Truncate(time.Second)
+	short, long := now.Add(2*time.Hour), now.Add(3*24*time.Hour)
+	// A has newer five-hour data and ample quota. B has newer weekly data
+	// but has exhausted its own five-hour window. The weekly estimate must
+	// not borrow A's five-hour capacity.
+	addQuotaObservation(t, s, 1, "seven_day", now.Add(-4*time.Minute), long, 10)
+	addQuotaObservation(t, s, 2, "five_hour", now.Add(-3*time.Minute), short, 100)
+	addQuotaObservation(t, s, 2, "seven_day", now.Add(-2*time.Minute), long.Add(time.Hour), 10)
+	addQuotaObservation(t, s, 1, "five_hour", now.Add(-time.Minute), short.Add(time.Hour), 10)
+	for _, c := range []struct {
+		quota, estimate string
+		reset           time.Time
+	}{
+		{"seven_day", "exhausted", long.Add(time.Hour)},
+		{"five_hour", "manualFit", short.Add(time.Hour)},
+		{"missing", "unknown", time.Time{}},
+	} {
+		r := httptest.NewRecorder()
+		h.QuotaNow(r, httptest.NewRequest(http.MethodGet, "/api/v1/quota?provider=codex&quota="+c.quota+"&task_cost=1&weekly_cost=2", nil))
+		var body struct {
+			Estimate string `json:"task_estimate"`
+			Reset    string `json:"resets_at"`
+		}
+		if err := json.Unmarshal(r.Body.Bytes(), &body); err != nil || r.Code != 200 || body.Estimate != c.estimate {
+			t.Errorf("%s: expected %s; got %s (%v)", c.quota, c.estimate, r.Body, err)
+		}
+		if !c.reset.IsZero() && body.Reset != c.reset.Format(time.RFC3339) {
+			t.Errorf("%s: inconsistent reset: %s", c.quota, r.Body)
+		}
+	}
+}
+
+func TestQuotaNowMissingSiblingDoesNotFallBack(t *testing.T) {
+	s := openV1Store(t)
+	h := &Handler{store: s}
+	now := time.Now().UTC().Truncate(time.Second)
+	addQuotaObservation(t, s, 1, "five_hour", now.Add(-time.Minute), now.Add(time.Hour), 10)
+	addQuotaObservation(t, s, 1, "seven_day", now.Add(-3*time.Minute), now.Add(24*time.Hour), 10)
+	addQuotaObservation(t, s, 2, "seven_day", now.Add(-2*time.Minute), now.Add(48*time.Hour), 10)
+	r := httptest.NewRecorder()
+	h.QuotaNow(r, httptest.NewRequest("GET", "/api/v1/quota?quota=seven_day&task_cost=1&weekly_cost=1", nil))
+	if !strings.Contains(r.Body.String(), `"task_estimate":"unknown"`) {
+		t.Fatal(r.Body.String())
+	}
+}
+
+func TestV1QuotaBasisPointsExplicitAndCompatible(t *testing.T) {
+	s := openV1Store(t)
+	h := &Handler{store: s}
+	now := time.Now().UTC().Truncate(time.Second)
+	addQuotaObservation(t, s, 1, "five_hour", now.Add(-time.Minute), now.Add(time.Hour), 98)
+	addQuotaObservation(t, s, 1, "seven_day", now.Add(-time.Minute), now.Add(24*time.Hour), 80)
+	for _, c := range []struct{ query, estimate string }{
+		{"task_cost=0.5&weekly_cost=0.5", "manualFit"},
+		{"task_cost_bps=50&weekly_cost_bps=50", "manualFit"},
+		{"task_cost_bps=5000&weekly_cost_bps=50", "insufficient"},
+		{"task_cost=0.5&weekly_cost_bps=5000", "insufficient"},
+	} {
+		r := httptest.NewRecorder()
+		h.QuotaNow(r, httptest.NewRequest("GET", "/api/v1/quota?"+c.query, nil))
+		if r.Code != 200 || !strings.Contains(r.Body.String(), `"task_estimate":"`+c.estimate+`"`) {
+			t.Errorf("%s: %d %s", c.query, r.Code, r.Body)
+		}
+	}
+	for _, query := range []string{"task_cost_bps=2.1", "task_cost_bps=-1", "task_cost_bps=10001", "task_cost_bps=", "task_cost_bps=10&task_cost=0.1", "task_cost_bps=1&task_cost_bps=2", "task_cost=1&task_cost=2"} {
+		for _, fn := range []http.HandlerFunc{h.QuotaNow, h.Agents} {
+			r := httptest.NewRecorder()
+			fn(r, httptest.NewRequest("GET", "/?"+query, nil))
+			if r.Code != 400 {
+				t.Errorf("accepted ambiguous/invalid %s: %d", query, r.Code)
+			}
+		}
+	}
+	for _, query := range []string{"weekly_cost_bps=2.1", "weekly_cost_bps=10001", "weekly_cost_bps=1&weekly_cost=0.01"} {
+		r := httptest.NewRecorder()
+		h.QuotaNow(r, httptest.NewRequest("GET", "/?"+query, nil))
+		if r.Code != 400 {
+			t.Errorf("accepted invalid weekly cost %s", query)
+		}
+	}
+}
+
+func TestQuotaNowAnthropicSelectedWeekUsesSameAccount(t *testing.T) {
+	s := openV1Store(t)
+	h := &Handler{store: s}
+	now := time.Now().UTC().Truncate(time.Second)
+	short, long := now.Add(time.Hour), now.Add(24*time.Hour)
+	insert := func(account int64, name string, age time.Duration, reset time.Time, used float64) {
+		t.Helper()
+		if _, e := s.InsertAnthropicSnapshot(&api.AnthropicSnapshot{CapturedAt: now.Add(-age), AccountID: account, Quotas: []api.AnthropicQuota{{Name: name, Utilization: used, ResetsAt: &reset}}}); e != nil {
+			t.Fatal(e)
+		}
+	}
+	insert(1, "seven_day", 4*time.Minute, long, 10)
+	insert(2, "five_hour", 3*time.Minute, short, 100)
+	insert(2, "seven_day", 2*time.Minute, long.Add(time.Hour), 10)
+	insert(1, "five_hour", time.Minute, short.Add(time.Hour), 10)
+	r := httptest.NewRecorder()
+	h.QuotaNow(r, httptest.NewRequest("GET", "/api/v1/quota?provider=anthropic&quota=seven_day&task_cost=1&weekly_cost=1", nil))
+	if r.Code != 200 || !strings.Contains(r.Body.String(), `"task_estimate":"exhausted"`) {
+		t.Fatal(r.Code, r.Body)
 	}
 }

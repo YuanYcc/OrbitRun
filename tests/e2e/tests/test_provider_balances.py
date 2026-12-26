@@ -54,6 +54,7 @@ def provider_server(servers) -> Generator[str, None, None]:
 def logged_in(page: Page, provider_server: str) -> Page:
     # Kept for failure messages: a render that never happens is otherwise
     # impossible to diagnose from CI output.
+    page.add_init_script("window.onOrbitRunTestReady = api => { window.dashboard = api; }")
     page.console_errors = []
     page.on("pageerror", lambda e: page.console_errors.append(f"pageerror: {e}"))
     page.on("console", lambda m: m.type == "error" and page.console_errors.append(f"console: {m.text}"))
@@ -103,8 +104,8 @@ def _open_tab(page: Page, provider: str, card_selector: str, count: int) -> None
 
 
 def _chart_labels(page: Page) -> list:
-    page.wait_for_function("() => State.chart && State.chart.data.datasets.length > 0", timeout=10000)
-    return page.evaluate("() => State.chart.data.datasets.map(d => d.label)")
+    page.wait_for_function("() => dashboard.State.chart && dashboard.State.chart.data.datasets.length > 0", timeout=10000)
+    return page.evaluate("() => dashboard.State.chart.data.datasets.map(d => d.label)")
 
 
 def _expect_logging_row(page: Page, text: str) -> None:

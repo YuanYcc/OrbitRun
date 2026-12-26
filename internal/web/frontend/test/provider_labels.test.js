@@ -1,3 +1,5 @@
+import { bothProviderNames } from '../combined/names.js';
+import { DEFAULT_PROVIDER_TAB_LABELS } from '../settings/tabs.js';
 // Settings treats a tab label equal to the built-in default as "no custom
 // label", so the JS defaults must match the server's defaultProviderTabLabel
 // exactly: a stale JS default ('OpenCode' after the server moved to
@@ -17,15 +19,6 @@ function goDefaultLabels() {
   return Object.fromEntries([...body.matchAll(/case "([^"]+)":\s*\n\s*return "([^"]*)"/g)].map((m) => [m[1], m[2]]));
 }
 
-// The entries of a top-level `const <name> = { key: 'Label', ... };` in legacy.js.
-function jsObjectLiteral(name) {
-  const src = read('frontend/legacy.js');
-  const start = src.indexOf(`const ${name} = {`);
-  if (start < 0) throw new Error(`no ${name} in legacy.js`);
-  const body = src.slice(start, src.indexOf('\n};', start));
-  return Object.fromEntries([...body.matchAll(/^\s*'?([\w-]+)'?:\s*'([^']*)',?\s*$/gm)].map((m) => [m[1], m[2]]));
-}
-
 describe('default provider tab labels', () => {
   const goLabels = goDefaultLabels();
 
@@ -35,10 +28,10 @@ describe('default provider tab labels', () => {
   });
 
   it('agree between the server and the dashboard for every provider', () => {
-    expect(jsObjectLiteral('DEFAULT_PROVIDER_TAB_LABELS')).toEqual(goLabels);
+    expect(DEFAULT_PROVIDER_TAB_LABELS).toEqual(goLabels);
   });
 
   it('title the All view OpenCode Go card with the product name', () => {
-    expect(jsObjectLiteral('bothProviderNames').opencode).toBe(goLabels.opencode);
+    expect(bothProviderNames.opencode).toBe(goLabels.opencode);
   });
 });

@@ -14,7 +14,7 @@ OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https:/
 
 **[Windows x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Windows-x64.zip) · [Linux x64](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-dev-Linux-x64.tar.gz)** · [源码](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/OrbitRun-v1.5.0-preview.1-Source.tar.gz) · [SHA256SUMS](https://github.com/YuanYcc/OrbitRun/releases/download/orbitrun-v1.5.0-preview.1/SHA256SUMS) · [稳定版 v1.3.1](https://github.com/YuanYcc/OrbitRun/releases/tag/v1.3.1)
 
-文件名和应用内版本显示 `v1.5.0-dev`。先完整解压，再按系统启动。
+已发布预览包中的文件名及应用内版本为 `v1.5.0-dev`。当前源码面向 `v1.6.0-preview.1`，尚未公开发行。先完整解压，再按系统启动。
 
 | 平台 | 启动方式 |
 | --- | --- |

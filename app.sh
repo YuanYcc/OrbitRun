@@ -522,7 +522,7 @@ else
     $DO_GENERATE && do_generate
     $DO_BUILD   && do_build
     if $DO_DESKTOP; then
-        ORBITRUN_TEST_VERSION="${ORBITRUN_TEST_VERSION:-1.5.0-dev}" bash "$SCRIPT_DIR/scripts/release/build-desktop-preview.sh" "${ORBITRUN_OUTPUT:-$SCRIPT_DIR/dist}"
+        bash "$SCRIPT_DIR/scripts/release/build-desktop-preview.sh" "${ORBITRUN_OUTPUT:-$SCRIPT_DIR/dist}"
     fi
     $DO_TEST    && do_test
     $DO_TEST_FRONTEND && do_js_test

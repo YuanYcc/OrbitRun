@@ -762,3 +762,59 @@ func TestLoginRateLimit_DifferentIPsIndependent(t *testing.T) {
 		}
 	}
 }
+
+func TestBasicAuthRateLimited(t *testing.T) {
+	t.Parallel()
+	hash, err := HashPassword("secret-pass")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := NewSessionStore("admin", hash, nil)
+	limiter := NewLoginRateLimiter(100)
+	mw := sessionAuthMiddlewareWithRateLimiter(sessions, "", nil, func() *LoginRateLimiter { return limiter })
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	for i := 0; i < maxFailedAttempts; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/current", nil)
+		req.RemoteAddr = "198.51.100.42:1234"
+		req.SetBasicAuth("admin", "wrong")
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		if rr.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: got %d, want 401", i+1, rr.Code)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/current", nil)
+	req.RemoteAddr = "198.51.100.42:1234"
+	req.SetBasicAuth("admin", "secret-pass")
+	rr := httptest.NewRecorder()
+	handler.ServeHTTP(rr, req)
+	if rr.Code != http.StatusTooManyRequests {
+		t.Fatalf("blocked IP got %d, want 429", rr.Code)
+	}
+
+	// Another IP can still authenticate and clears its own counter.
+	other := httptest.NewRequest(http.MethodGet, "/api/current", nil)
+	other.RemoteAddr = "198.51.100.99:1234"
+	other.SetBasicAuth("admin", "wrong")
+	otherRR := httptest.NewRecorder()
+	handler.ServeHTTP(otherRR, other)
+	if otherRR.Code != http.StatusUnauthorized {
+		t.Fatalf("other IP bad auth got %d, want 401", otherRR.Code)
+	}
+
+	otherOK := httptest.NewRequest(http.MethodGet, "/api/current", nil)
+	otherOK.RemoteAddr = "198.51.100.99:1234"
+	otherOK.SetBasicAuth("admin", "secret-pass")
+	otherOKRR := httptest.NewRecorder()
+	handler.ServeHTTP(otherOKRR, otherOK)
+	if otherOKRR.Code != http.StatusOK {
+		t.Fatalf("other IP valid auth got %d, want 200", otherOKRR.Code)
+	}
+	if limiter.HasEntryForTest("198.51.100.99") {
+		t.Fatal("expected successful Basic Auth to clear limiter entry")
+	}
+}

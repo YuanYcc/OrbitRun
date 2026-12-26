@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,6 +33,7 @@ func Backup(ctx context.Context, srcPath, destPath string) error {
 		return err
 	}
 	defer db.Close()
+	_, _ = db.ExecContext(ctx, "PRAGMA busy_timeout = 5000")
 	quoted, err := quotePath(destPath)
 	if err != nil {
 		return err
@@ -43,7 +45,9 @@ func Backup(ctx context.Context, srcPath, destPath string) error {
 }
 
 // Restore replaces destPath with a checked copy of srcPath. When pid is
-// alive, restore stops. The previous destination is renamed aside first.
+// alive, restore stops. The previous destination is renamed aside first, and
+// any stale SQLite WAL/SHM sidecar files are moved aside or removed so they
+// cannot replay onto the restored database.
 func Restore(ctx context.Context, srcPath, destPath string, pidAlive func(int) bool, pid int) error {
 	if err := checkPaths(srcPath, destPath); err != nil {
 		return err
@@ -54,10 +58,29 @@ func Restore(ctx context.Context, srcPath, destPath string, pidAlive func(int) b
 	if pid > 0 && pidAlive != nil && pidAlive(pid) {
 		return fmt.Errorf("backup: process %d is still running; stop it before restore", pid)
 	}
+	aside := ""
 	if _, err := os.Stat(destPath); err == nil {
-		aside := destPath + ".before-restore-" + time.Now().UTC().Format("20060102T150405Z")
+		aside = destPath + ".before-restore-" + time.Now().UTC().Format("20060102T150405Z")
 		if err := os.Rename(destPath, aside); err != nil {
 			return fmt.Errorf("backup: could not move the current database aside: %w", err)
+		}
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
+		sidecar := destPath + suffix
+		if _, err := os.Stat(sidecar); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			return fmt.Errorf("backup: could not inspect %s: %w", sidecar, err)
+		}
+		if aside != "" {
+			if err := os.Rename(sidecar, aside+suffix); err != nil {
+				return fmt.Errorf("backup: could not move %s aside: %w", sidecar, err)
+			}
+		} else {
+			if err := os.Remove(sidecar); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return fmt.Errorf("backup: could not remove stale %s: %w", sidecar, err)
+			}
 		}
 	}
 	if err := copyFile(srcPath, destPath); err != nil {
@@ -115,14 +138,43 @@ func quotePath(path string) (string, error) {
 	return "'" + abs + "'", nil
 }
 
-func copyFile(src, dest string) error {
-	data, err := os.ReadFile(src)
+func copyFile(src, dest string) (err error) {
+	in, err := os.Open(src)
 	if err != nil {
 		return err
 	}
-	tmp := dest + ".tmp"
-	if err := os.WriteFile(tmp, data, 0600); err != nil {
+	defer in.Close()
+
+	out, err := os.CreateTemp(filepath.Dir(dest), ".restore-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, dest)
+	tmpName := out.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+
+	if err := out.Chmod(0600); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Sync(); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, dest); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }

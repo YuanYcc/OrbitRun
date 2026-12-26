@@ -15,9 +15,10 @@ import (
 )
 
 type stubSource struct {
-	drafts   map[string]Draft
-	phase    string
-	verified bool
+	drafts            map[string]Draft
+	phase             string
+	verified          bool
+	verificationKnown bool
 }
 
 func (s stubSource) Snapshot(_ context.Context, id string) (Draft, error) {
@@ -27,8 +28,11 @@ func (s stubSource) Snapshot(_ context.Context, id string) (Draft, error) {
 	}
 	return d, nil
 }
-func (s stubSource) Outcome(_ context.Context, id string) (string, bool, error) {
-	return s.phase, s.verified, nil
+func (s stubSource) Outcome(_ context.Context, id string) (string, *bool, error) {
+	if s.verified || s.verificationKnown {
+		return s.phase, &s.verified, nil
+	}
+	return s.phase, nil, nil
 }
 
 type storeFixture struct {

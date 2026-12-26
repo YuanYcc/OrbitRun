@@ -1,21 +1,14 @@
+import { openAntigravityModal } from '../providers/antigravity.js';
+import { openCopilotModal } from '../providers/copilot.js';
+import { closeProviderSettingsModal, openProviderSettingsModal } from '../settings/provider-dialog.js';
+import { State } from '../state.js';
+import { closeModal, openModal } from '../ui/detail.js';
+import { hideDetailModal, showDetailModal } from '../ui/modal.js';
 // Every .modal-overlay is shown by clearing [hidden]; style.css keys its
 // visibility off .modal-overlay:not([hidden]). A regressed opener that only adds
 // a class (the Copilot and Antigravity modals used to) leaves the overlay at
 // opacity 0. These tests drive the openers and the shared open/close path.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-await import('../legacy.js');
-
-const {
-  State,
-  closeModal,
-  closeProviderSettingsModal,
-  hideDetailModal,
-  openAntigravityModal,
-  openCopilotModal,
-  openProviderSettingsModal,
-  showDetailModal,
-} = globalThis;
 
 function modalDom() {
   document.body.innerHTML = `
@@ -64,6 +57,55 @@ afterEach(() => {
   State.currentQuotas = {};
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('recent quota cycles', () => {
+  beforeEach(() => {
+    vi.stubGlobal('Chart', undefined);
+    State.currentQuotas.subscription = {
+      percent: 25, usage: 25, limit: 100, timeUntilResetSeconds: 3600,
+    };
+  });
+
+  const tbody = () => document.getElementById('modal-cycles-tbody');
+
+  it('computes completed and active rates and treats identifiers as text', async () => {
+    const cycle = {
+      id: '<b>42</b>', cycleStart: '2026-01-01T00:00:00Z', cycleEnd: '2026-01-01T02:00:00Z',
+      peakRequests: 54, totalDelta: 24,
+    };
+    const active = { ...cycle, id: 43, cycleEnd: null };
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-01-01T01:00:00Z'));
+    fetch.mockResolvedValue({ ok: true, json: async () => [active, cycle, cycle, cycle, cycle, cycle] });
+    openModal('subscription');
+    await vi.waitFor(() => expect(tbody().querySelectorAll('tr')).toHaveLength(5));
+    const [first, second] = tbody().querySelectorAll('tr');
+    expect(first.querySelector('.badge').textContent).toBe('Active');
+    expect(first.lastElementChild.textContent).toBe('24/hr');
+    expect(second.querySelector('b')).toBeNull();
+    expect([...second.children].map(cell => cell.textContent)).toEqual([
+      '#<b>42</b>', '2h 0m', '54', '24', '12/hr',
+    ]);
+  });
+
+  it('does not let the first modal overwrite the next modal after a late response', async () => {
+    let resolve;
+    fetch.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+    openModal('subscription');
+    const earlier = tbody();
+    fetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    openModal('subscription');
+    await vi.waitFor(() => expect(tbody().textContent).toBe('No cycles yet.'));
+    resolve({ ok: true, json: async () => [{ id: 1, cycleStart: 'bad', totalDelta: 1 }] });
+    await vi.waitFor(() => expect(earlier.querySelector('td:last-child').textContent).toBe('-'));
+    expect(tbody().textContent).toBe('No cycles yet.');
+  });
+
+  it('replaces the loading row after a failed cycle request', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    openModal('subscription');
+    await vi.waitFor(() => expect(tbody().textContent).toBe('Could not load cycles.'));
+  });
 });
 
 describe('quota detail modal', () => {

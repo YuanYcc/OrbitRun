@@ -1,7 +1,7 @@
 // HTML for the sidebar quick view webview. No "vscode" import so it runs under vitest.
 import type { DaemonState } from "./model";
 
-export const REPO_URL = "https://github.com/onllm-dev/onWatch";
+export const REPO_URL = "https://github.com/YuanYcc/OrbitRun";
 
 export interface QuickViewAction {
   /** An onwatch.* command the webview asks the extension to run. */

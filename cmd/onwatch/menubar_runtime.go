@@ -284,15 +284,23 @@ func stopMenubarProcess(testMode bool) error {
 	return nil
 }
 
-func waitForServerReady(port int, timeout time.Duration) bool {
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		conn, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 500*time.Millisecond)
+func waitForServerReady(ctx context.Context, port int, timeout time.Duration) bool {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	dialer := net.Dialer{Timeout: 500 * time.Millisecond}
+	for ctx.Err() == nil {
+		conn, err := dialer.DialContext(ctx, "tcp", fmt.Sprintf("127.0.0.1:%d", port))
 		if err == nil {
-			_ = conn.Close()
+			if err := conn.Close(); err != nil {
+				slog.Debug("Closing readiness connection", "error", err)
+			}
 			return true
 		}
-		time.Sleep(250 * time.Millisecond)
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(250 * time.Millisecond):
+		}
 	}
 	return false
 }

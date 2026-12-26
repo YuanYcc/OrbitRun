@@ -215,7 +215,14 @@ func TestApply_RetriesATransientSHA256SUMSFailure(t *testing.T) {
 			_, _ = w.Write(payload)
 		case "/v99.1.4/SHA256SUMS":
 			if sumsRequests.Add(1) == 1 {
-				time.Sleep(150 * time.Millisecond) // past the download timeout
+				// Deliberately withhold the response until the actual client
+				// timeout cancels the request. Avoid a 50ms wall-clock race
+				// between the mock, HTTP retry and busy local/CI schedulers.
+				select {
+				case <-r.Context().Done():
+				case <-time.After(5 * time.Second):
+					t.Error("first checksum request was not cancelled")
+				}
 				return
 			}
 			_, _ = w.Write([]byte(sha256Line(payload, asset)))
@@ -230,11 +237,14 @@ func TestApply_RetriesATransientSHA256SUMSFailure(t *testing.T) {
 	u := NewUpdater("1.0.0", slog.Default())
 	u.apiURL = api.URL
 	u.downloadURL = dl.URL
-	u.downloadTimeout = 50 * time.Millisecond
+	u.downloadTimeout = 750 * time.Millisecond
 	u.downloadRetryBackoff = time.Millisecond
 
 	if err := u.Apply(); err != nil {
 		t.Fatalf("Apply() = %v", err)
+	}
+	if sumsRequests.Load() != 2 {
+		t.Fatalf("checksum request count = %d, want one timeout and one retry", sumsRequests.Load())
 	}
 	if got, _ := os.ReadFile(exe); string(got) != string(payload) {
 		t.Fatal("binary was not replaced after the SHA256SUMS retry")

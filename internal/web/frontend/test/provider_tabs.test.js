@@ -1,3 +1,4 @@
+import { setupProviderSelector } from '../navigation.js';
 // The header has a permanent All link and a searchable provider switcher whose
 // options are links (?provider=x). These tests drive the switcher: open/close,
 // search, keyboard highlight and Enter, Escape with focus return, the saved
@@ -5,10 +6,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-await import('../legacy.js');
-
-const { setupProviderSelector } = globalThis;
 
 function nav(current = 'codex') {
   const option = (p, label) => `<a class="provider-tab${p === current ? ' active' : ''}" id="provider-option-${p}"

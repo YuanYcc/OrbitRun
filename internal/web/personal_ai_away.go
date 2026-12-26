@@ -63,7 +63,7 @@ func projectAway(a personalai.AwayState, available bool) personalAwayResponse {
 	for _, s := range a.Steps {
 		running = running || s.Status == "running"
 		var verified *bool
-		if s.Verified || s.CostMicros != nil && s.Status == "failed" {
+		if s.Verified || s.VerificationKnown {
 			passed := s.Verified
 			verified = &passed
 		}

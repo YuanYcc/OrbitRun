@@ -203,19 +203,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - name: Install isolated browser dependencies
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.66.1
           "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Check permission changes and recovery in Chromium
         env:
+          # Go isolates HOME for tests. Use the installer's browser cache.
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/chromium
           ORBITRUN_EMIMAP_BROWSER: '1'
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/browser/node_modules/playwright
         run: go test -v -count=1 -run '^TestDesktopEMIMAP' ./internal/web

@@ -8,7 +8,7 @@
 
 [Choose your agents](docs/platforms.md), minimize rows, pause polling or restore a tool from the recycle bin. [Pair with EMIMAP](docs/emimap.md) to see quotas on the same computer without an account.
 
-在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏或暂停采集。移入回收站后仍保留设置与历史。与 [EMIMAP v0.5.1 Preview 2](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.2) 在同一台电脑上运行时，可免注册[本机配对](docs/emimap.md)。
+在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏或暂停采集。移入回收站后仍保留设置与历史。与 [EMIMAP 0.5.1 桌面客户端](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1) 在同一台电脑上运行时，可免注册[本机配对](docs/emimap.md)。
 
 | Release / 版本 | Windows x64 | Linux x64 |
 | :-- | :-- | :-- |

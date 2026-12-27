@@ -198,6 +198,28 @@ jobs:
       - name: Test OrbitRun desktop and workspace scripts
         run: node --test tests/js/*.test.cjs
 
+  emimap:
+    name: EMIMAP desktop pairing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install isolated browser dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright@1.66.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check permission changes and recovery in Chromium
+        env:
+          ORBITRUN_EMIMAP_BROWSER: '1'
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/browser/node_modules/playwright
+        run: go test -v -count=1 -run '^TestDesktopEMIMAP' ./internal/web
+
   # Build every release artifact exactly as release.yml does, so a PR cannot
   # break the release pipeline.
   build:
@@ -270,7 +292,7 @@ jobs:
           cd tests/e2e
           pytest -v --tracing retain-on-failure --output test-results
 
-      - name: Show onWatch logs
+      - name: Show OrbitRun logs
         if: failure()
         shell: bash
         env:
@@ -394,7 +416,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [lint, test, test-tray, test-alpine, frontend, build, e2e, installer, docker, nix]
+    needs: [lint, test, test-tray, test-alpine, frontend, emimap, build, e2e, installer, docker, nix]
     runs-on: ubuntu-latest
     steps:
       - name: All jobs passed

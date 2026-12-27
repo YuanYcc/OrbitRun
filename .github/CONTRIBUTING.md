@@ -7,8 +7,9 @@ Thanks for helping improve OrbitRun, a local desktop dashboard for the coding ag
 Fork [OrbitRun](https://github.com/YuanYcc/OrbitRun), clone your fork, and work on a branch. Use the Go version in [go.mod](../go.mod). You do not need an API key for builds, offline features, or tests that use fixtures or mock providers.
 
 ```sh
-go build ./cmd/onwatch
-go test ./internal/agents ./internal/handoff ./internal/web ./internal/i18n ./internal/desktoppet ./cmd/onwatch
+./app.sh --build
+./app.sh --test
+./app.sh --test-frontend
 node --test tests/js/appearance-session.test.js tests/js/pet-studio.test.cjs tests/js/pet-personalities.test.cjs
 ```
 

@@ -1,10 +1,8 @@
 # OrbitRun
 
-Go CLI for AI quota tracking. Polls 21 providers → SQLite → Material Design 3 dashboard.
+OrbitRun is a local desktop dashboard and CLI for coding agents. It tracks provider quotas, coordinates handoffs and supports optional pairing with EMIMAP. See [the platform guide](docs/platforms.md) for supported tools.
 
-## Task
-
-Background daemon (<50MB RAM) tracking: Anthropic, Synthetic, Z.ai, Copilot, Codex, MiniMax, Antigravity, Gemini, Cursor, Kimi Code, Grok, Moonshot, DeepSeek, OpenRouter, OpenCode Go, Ollama Cloud, Muse, Command Code, Mistral, Zenmux, Alibaba Token Plan.
+Use OrbitRun in user-facing text. Keep the upstream Go module path, cmd/onwatch, local data paths and ONWATCH_* environment variables compatible with existing installations.
 
 ## Code Map
 
@@ -49,7 +47,7 @@ internal/
 ./app.sh --test             # Run Go tests with race detection and coverage
 ./app.sh --test-frontend    # Run the dashboard JS tests (vitest; opt-in, needs node)
 ./app.sh --smoke            # Quick validation: vet + build check + short tests
-go test -race ./... && go vet ./...   # Pre-commit (mandatory for Go)
+go vet ./...                # Run with ./app.sh --test before Go commits
 ```
 
 **Nix (alternative to app.sh, for build + dev shell):**
@@ -102,15 +100,9 @@ The Go pre-commit line above no longer covers these tests, so run `./app.sh --te
 
 **Containers:** `IsDockerEnvironment()` in `config.go` detects Docker/K8s. Containers run foreground only.
 
-**Release process (all 3 steps required):**
-1. Update version in all 3 places:
-   - `VERSION` file (the single source of truth, e.g. `2.11.42`)
-   - `README.md` version badge text (`Version-v2.11.42`)
-   - `README.md` version badge link (`/releases/tag/v2.11.42`)
-2. Commit, push to main, and create a git tag (`git tag v2.11.42 && git push origin main --tags`)
-3. Trigger the GitHub Actions release workflow: `gh workflow run release.yml -f tag=v2.11.42`
-   - Do NOT use `gh release create` - the workflow handles release creation, cross-compilation (5 platforms), and binary uploads
-   - Do NOT run `./app.sh --release` locally - the release must happen through the GitHub Actions pipeline
+**Release process**
+
+Follow [the release checklist](RELEASE.md). Check VERSION, the changelog and both READMEs against the intended tag. Desktop preview tags use the orbitrun-v prefix. Keep stable downloads separate from preview downloads. Publishing requires a separate request.
 
 **Anthropic Rate Limit Bypass:** Anthropic's usage API has aggressive rate limits (~5 requests per token, then 429 for ~5 min). onWatch bypasses this by refreshing the OAuth token when rate limited - each new access token gets a fresh rate limit window. Implementation details:
 - `internal/agent/anthropic_agent.go`: Detects 429, calls `RefreshAnthropicToken`, saves new tokens, retries

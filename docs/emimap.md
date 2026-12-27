@@ -2,7 +2,9 @@
 
 [EMIMAP](https://github.com/YuanYcc/EMIMAP) can read stored usage and register manual reservations over HTTP. The applications run as separate processes. No EMIMAP source or distribution is required to use OrbitRun. Keep OrbitRun behind a trusted boundary with a dedicated dashboard account. Use HTTPS outside loopback unless both services are on an isolated, trusted container network.
 
-## Optional desktop pairing on main
+## Optional desktop pairing
+
+For OrbitRun 1.6.0 Preview 2, get the Windows client from [EMIMAP 0.5.1 Preview 1](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1). [EMIMAP Preview 2](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.2) updates the server and retains the same client.
 
 In OrbitRun Desktop, turn on EMIMAP access above the Agent list. Confirm read-only pairing in the EMIMAP desktop console. Both programs must run under the same OS account. The [platform guide](platforms.md) explains manual reservations and revocation.
 

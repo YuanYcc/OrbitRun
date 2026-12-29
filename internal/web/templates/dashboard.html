@@ -123,19 +123,73 @@
     <main id="main-content" class="main-content workspace-content" tabindex="-1">
     <script type="application/json" id="platform-state">{{.PlatformView}}</script>
     <section class="agent-monitor" id="agent-monitor" data-orbit-panel="agents" aria-labelledby="agent-monitor-title">
-        <p class="v1-kicker" data-i18n="agents.kicker">{{uiText $.UILocale "agents.kicker"}}</p>
-        <h2 id="agent-monitor-title" data-i18n="agents.compareTitle">{{uiText $.UILocale "agents.compareTitle"}}</h2>
-        <p class="v1-meta" data-i18n="agents.compareNote">{{uiText $.UILocale "agents.compareNote"}}</p>
-        <div id="platform-center"></div>
+        <div class="agent-board-heading">
+            <div>
+                <h2 id="agent-monitor-title" data-i18n="agents.compareTitle">{{uiText $.UILocale "agents.compareTitle"}}</h2>
+                <p class="v1-meta" data-i18n="agents.compareNote">{{uiText $.UILocale "agents.compareNote"}}</p>
+            </div>
+            <div id="platform-center"></div>
+        </div>
+        <div id="reset-planner" hidden>
+            <div class="planner-overview" role="group" aria-labelledby="planner-heading">
+                <h3 id="planner-heading" data-i18n="planner.breakdown">{{uiText $.UILocale "planner.breakdown"}}</h3>
+                <button type="button" class="planner-dial" data-bucket="all" aria-controls="agent-list">
+                    <strong></strong>
+                    <span data-i18n="planner.all">{{uiText $.UILocale "planner.all"}}</span>
+                </button>
+                <div class="planner-statuses">
+                    <button type="button" data-bucket="enough" aria-controls="agent-list"><span data-i18n="planner.enough">{{uiText $.UILocale "planner.enough"}}</span><b></b></button>
+                    <button type="button" data-bucket="below" aria-controls="agent-list"><span data-i18n="planner.below">{{uiText $.UILocale "planner.below"}}</span><b></b></button>
+                    <button type="button" data-bucket="unknown" aria-controls="agent-list"><span data-i18n="planner.unknown">{{uiText $.UILocale "planner.unknown"}}</span><b></b></button>
+                    <button type="button" data-bucket="na" aria-controls="agent-list"><span data-i18n="planner.na">{{uiText $.UILocale "planner.na"}}</span><b></b></button>
+                </div>
+            </div>
+            <section class="planner-schedule" aria-labelledby="reset-heading">
+                <div class="planner-tools">
+                    <div>
+                        <h3 id="reset-heading" data-i18n="planner.title">{{uiText $.UILocale "planner.title"}}</h3>
+                        <div class="planner-schedule-summary">
+                            <small id="reset-count" role="status"></small>
+                            <button id="reset-expand" type="button" aria-controls="reset-events" aria-expanded="false" hidden></button>
+                        </div>
+                    </div>
+                    <select id="reset-horizon" data-i18n-aria="planner.horizon" aria-label="{{uiText $.UILocale "planner.horizon"}}">
+                        <option value="6" data-i18n="planner.six">{{uiText $.UILocale "planner.six"}}</option>
+                        <option value="24" selected data-i18n="planner.day">{{uiText $.UILocale "planner.day"}}</option>
+                        <option value="168" data-i18n="planner.week">{{uiText $.UILocale "planner.week"}}</option>
+                    </select>
+                    <button id="reset-download" type="button" data-i18n-title="planner.downloadTitle" title="{{uiText $.UILocale "planner.downloadTitle"}}" disabled>
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+                        <span data-i18n="planner.download">{{uiText $.UILocale "planner.download"}}</span>
+                    </button>
+                </div>
+                <ol id="reset-events"></ol>
+                <div id="reset-empty" hidden>
+                    <strong data-i18n="planner.noResets">{{uiText $.UILocale "planner.noResets"}}</strong>
+                    <p data-i18n="planner.emptyHint">{{uiText $.UILocale "planner.emptyHint"}}</p>
+                    <a href="{{.BasePath}}/settings#providers" data-i18n="planner.sources">{{uiText $.UILocale "planner.sources"}}</a>
+                </div>
+            </section>
+        </div>
         {{if .EMIMAP}}{{template "emimap-link" .}}{{end}}
-        <div class="workspace-agent-controls"><label><span data-i18n="agents.primary">{{uiText $.UILocale "agents.primary"}}</span> <select id="agent-primary"><option value="quota" data-i18n="agents.primaryQuota">{{uiText $.UILocale "agents.primaryQuota"}}</option><option value="wallet" data-i18n="agents.primaryWallet">{{uiText $.UILocale "agents.primaryWallet"}}</option></select></label><label class="agent-threshold" for="agent-min-remaining"><span data-i18n="agents.minRemaining">{{uiText $.UILocale "agents.minRemaining"}}</span>
+        <div class="workspace-agent-controls">
+            <label class="planner-search" hidden>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" id="agent-search" autocomplete="off" aria-controls="agent-list" data-i18n-aria="planner.search" aria-label="{{uiText $.UILocale "planner.search"}}" data-i18n-placeholder="planner.search" placeholder="{{uiText $.UILocale "planner.search"}}">
+            </label>
+            <label><span data-i18n="agents.primary">{{uiText $.UILocale "agents.primary"}}</span> <select id="agent-primary"><option value="quota" data-i18n="agents.primaryQuota">{{uiText $.UILocale "agents.primaryQuota"}}</option><option value="wallet" data-i18n="agents.primaryWallet">{{uiText $.UILocale "agents.primaryWallet"}}</option></select></label><label class="agent-threshold" for="agent-min-remaining"><span data-i18n="agents.minRemaining">{{uiText $.UILocale "agents.minRemaining"}}</span>
             <input id="agent-min-remaining" type="number" min="0" max="100" step="any" inputmode="decimal" value="20" aria-describedby="agent-compare-help">
         </label>
         <details class="agent-order-pref"><summary data-i18n="agents.order">{{uiText $.UILocale "agents.order"}}</summary><select id="agent-order-choice" data-i18n-aria="agents.order" aria-label="{{uiText $.UILocale "agents.order"}}"></select><button type="button" id="agent-order-up" data-i18n="agents.moveUp">{{uiText $.UILocale "agents.moveUp"}}</button> <button type="button" id="agent-order-down" data-i18n="agents.moveDown">{{uiText $.UILocale "agents.moveDown"}}</button> <button type="button" id="agent-order-reset" data-i18n="agents.orderReset">{{uiText $.UILocale "agents.orderReset"}}</button></details><small id="agent-layout-error" role="status"></small>
         <details class="agent-currency-pref"><summary><span data-i18n="wallet.currencyOptions">{{uiText $.UILocale "wallet.currencyOptions"}}</span></summary><label><span data-i18n="wallet.currency">{{uiText $.UILocale "wallet.currency"}}</span> <select id="agent-currency"><option value="original" data-i18n="wallet.originalCurrency">{{uiText $.UILocale "wallet.originalCurrency"}}</option><option>USD</option><option>CNY</option></select></label> <label><span data-i18n="wallet.refRate">{{uiText $.UILocale "wallet.refRate"}}</span> <input type="number" id="agent-fx-rate" min="0.0001" max="1000" step="any"></label> <label><span data-i18n="wallet.refDate">{{uiText $.UILocale "wallet.refDate"}}</span> <input type="date" id="agent-fx-date"></label><p class="v1-meta"><span data-i18n="wallet.fxHelp">{{uiText $.UILocale "wallet.fxHelp"}}</span></p></details>
         <p class="v1-meta" id="agent-compare-help" data-i18n="agents.freshness">{{uiText $.UILocale "agents.freshness"}}</p>
         <p class="agent-summary" id="agent-compare-summary" aria-live="polite"></p>
-        </div><div id="agent-list"></div>
+        </div>
+        <div id="agent-results" hidden>
+            <span role="status"></span>
+            <button type="button" data-i18n="planner.clear">{{uiText $.UILocale "planner.clear"}}</button>
+        </div>
+        <div id="agent-list"></div>
     </section>
 
     {{if .Experimental}}<section class="setup-board glass-surface" id="setup-board" data-orbit-panel="quota" hidden>

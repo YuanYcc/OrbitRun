@@ -1,5 +1,11 @@
 # Screenshots
 
+## OrbitRun agent planning
+
+[Reset planner](reset-planner.png) shows the Chinese Agents dashboard with synthetic quota readings. Reproduce it with [the browser fixture](../../tests/browser/reset-planner.spec.cjs) on a disposable instance and set `ORBITRUN_SCREENSHOTS` to an existing output directory.
+
+## Provider dashboards
+
 Dashboard screenshots captured from live onWatch instances showing provider dashboards, API Integrations telemetry, and the macOS menubar companion. Each screenshot focuses on the top half of the dashboard or the relevant primary UI surface.
 
 ## Anthropic Provider

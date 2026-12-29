@@ -42,8 +42,9 @@ for platform in "${platforms[@]}"; do
   target="$scratch/$platform/OrbitRun"
   mkdir -p "$target/examples" "$target/optional/dsh-wallet"
   cp docs/integrations/deepseek-harness/{README.md,README.zh-CN.md,MANAGED.md,wallet-overlay.yml,wallet.mjs} "$target/optional/dsh-wallet/"
-  mkdir -p "$target/docs/media"
+  mkdir -p "$target/docs/media" "$target/docs/screenshots"
   cp docs/{platforms,emimap,EXPERIMENTAL}.md "$target/docs/"
+  cp docs/screenshots/reset-planner.png "$target/docs/screenshots/"
   cp docs/media/{platform-center.webp,orbitrun-logo.svg,orbitrun-preview2-linux.webp} "$target/docs/media/"
   cp LICENSE LICENSE-GPL-3.0 README.md README.zh-CN.md CHANGELOG.md "$target/"
   if [[ -f THIRD_PARTY_NOTICES.md ]]; then cp THIRD_PARTY_NOTICES.md "$target/"; fi

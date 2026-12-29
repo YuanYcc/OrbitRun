@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { initPlanner } from './reset-planner.js';
+
 // One platform can own several account cards and one Agent row.
 function lookup(catalog, row) {
   return catalog.find(
@@ -444,6 +446,10 @@ function install(host, state) {
   updateBar();
   return {
     get: byKey,
+    updatePlanner: initPlanner(id => {
+      const platform = state.platforms.find(p => p.agent === id);
+      return platform && icon(platform);
+    }),
     project: (list) => project(list, state.platforms),
     move: (list, id, delta) => moveVisible(list, state.platforms, id, delta),
     observe: (list) => {

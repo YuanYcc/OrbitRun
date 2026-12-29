@@ -31,7 +31,9 @@ const path = require('node:path');
     await noOverflow(); await shot('01-Agents');
 
     await nav('quota');
-    await el('#v1-strip').waitFor();
+    await el('.workspace-reports').waitFor();
+    assert(await el('#reset-planner').isHidden());
+    assert(await el('#v1-strip').isHidden());
     await noOverflow(); await shot('02-Usage');
     await el('.workspace-api-link').click();
     await el('#api-integrations-setup-section summary').waitFor();
@@ -64,6 +66,8 @@ const path = require('node:path');
 
 
     await nav('queue');
+    await el('#v1-strip').waitFor();
+    assert(await el('.workspace-reports').isHidden());
     assert.match(await el('.workspace-queue').textContent(),/不会运行任务/);
     assert.equal(await el('#queue-form').count(),0);
     await shot('05-Scheduling');

@@ -192,11 +192,13 @@
     if (!agentRows || !agentRows.length) {
       list.replaceChildren?.();
       list.textContent='';
+      platforms?.updatePlanner?.([]);
       text('agent-compare-summary',boardNote(agentRows?'empty':agentState));
       return;
     }
     if(!sorted.length && platforms){
       list.textContent=agentTranslate('platform.empty','Add or restore tools in Platforms.');
+      platforms.updatePlanner?.([]);
       text('agent-compare-summary','');
       return;
     }
@@ -263,6 +265,7 @@
       });
       return info+'</div></div>';
     }
+    const plan = [];
     sorted.forEach(function (row,index) {
       const unknown = agentTranslate('agents.unknown', 'Unknown');
       const id = String(row.id || '');
@@ -276,6 +279,7 @@
         return {
           label:Number(r.pct.toFixed(2))+'%',
           stale:!r.fresh,
+          pct:r.fresh ? r.pct : null,
           meta:agentTranslate('agents.quotaSource','Stored platform reading')+' · '+
             agentTranslate('agents.sampleTime','Recorded: {time}',{time:recorded})
         };
@@ -283,6 +287,11 @@
       const win5=windowLabel(fiveReading),week=windowLabel(weekReading);
       const verdict=ledger.health(fiveReading,weekReading,cutoff),bucket=verdict==='windowsPass'?'enough':verdict==='unknown'?'unknown':'below';
       if(fiveReading.na&&weekReading.na)excludedCount++;else if(bucket!=='unknown')knownCount++;if(bucket==='enough')matchCount++;
+      plan.push({
+        id, name: row.name, provider: row.provider,
+        bucket: fiveReading.na && weekReading.na ? 'na' : bucket,
+        windows: [{key: 'five_hour', ...fiveReading}, {key: 'seven_day', ...weekReading}],
+      });
       const label=agentTranslate('agents.verdict.'+verdict,unknown);
       const recent=row.status==='live'&&Number.isFinite(row.age_seconds)&&row.age_seconds>=0&&row.age_seconds<=900&&Number.isFinite(row.seconds_remaining)&&row.seconds_remaining>=0;
       const status=recent?agentTranslate('agents.codex.recent','Recent quota sample'):agentTranslate('agents.state.'+(row.status==='live'?'history':row.status),unknown);
@@ -291,7 +300,15 @@
       const codexInstall=isCodex?'<small data-codex-install>'+escapeHTML(row.installation.detected?agentTranslate('agents.codex.installed','CLI detected'):agentTranslate('agents.codex.notFound','CLI not found'))+'</small><small data-codex-account>'+escapeHTML(agentTranslate('agents.codex.unverified','Account not verified'))+'</small>':'';
       const continueAction=handoffTarget(row)?'<button class="agent-handoff-action" type="button" data-agent-continue="'+escapeHTML(id)+'" title="'+escapeHTML(agentTranslate('agents.continueNote','Prepare a local handoff; this does not check the account or contact a model.'))+'">'+escapeHTML(agentTranslate('agents.continue','Prepare handoff'))+' →</button>':'';
       const identity='<div class="agent-identity" data-agent-id="'+escapeHTML(id)+'"><div><strong>'+escapeHTML(row.name)+'</strong>'+codexInstall+'<small data-agent-observation>'+escapeHTML(id==='deepseek-harness'&&row.status==='no_sample'?(row.evidence==='configured DSH account snapshot'?agentTranslate('agents.dshWallet','DSH account wallet'):dshT('seen','DSH detected')):observation)+'</small>'+continueAction+'</div></div>';
-      const pill=(name,val)=>'<div><small>'+escapeHTML(name)+'</small><b>'+escapeHTML(val.label)+'</b>'+(val.stale?'<small>'+escapeHTML(agentTranslate('wallet.stale','Stale'))+'</small>':'')+(val.meta?'<small>'+escapeHTML(val.meta)+'</small>':'')+'</div>';
+      const pill = (name, val) => {
+        const level = !validCutoff ? 'unknown' : ledger.below(val.pct, cutoff) ? 'below' : 'enough';
+        const meter = Number.isFinite(val.pct)
+          ? '<progress aria-hidden="true" class="agent-meter" data-level="' + level + '" max="100" value="' + val.pct + '"></progress>'
+          : '';
+        return '<div class="agent-reading"><small>' + escapeHTML(name) + '</small><b>' + escapeHTML(val.label) + '</b>' + meter +
+          (val.stale ? '<small>' + escapeHTML(agentTranslate('wallet.stale','Stale')) + '</small>' : '') +
+          (val.meta ? '<small class="agent-reading-source">' + escapeHTML(val.meta) + '</small>' : '') + '</div>';
+      };
       const five=pill(agentTranslate('agents.window.five_hour','5-hour window'),win5), weekly=pill(agentTranslate('agents.window.seven_day','7-day window'),week);
       const api=row.api_wallet, amounts=(api?.amounts||[]).filter(x=>['CNY','USD'].includes(x.currency)&&Number.isFinite(x.available));
       const amount=amounts.map(x=>ledger.money(x.available,x.currency,fx,window.slLang?.(),Date.now())).join(' / ');
@@ -326,6 +343,7 @@
     });
     list.innerHTML = html;
     list.querySelectorAll('details.agent-secondary').forEach(function(d){d.addEventListener('toggle',function(){if(d.open)openedDetails.add(d.dataset.row);else openedDetails.delete(d.dataset.row);});});
+    platforms?.updatePlanner?.(plan, validCutoff);
     window.dispatchEvent(new Event('orbitrun:agents-rendered'));
     text('agent-compare-summary', validCutoff ? agentTranslate('agents.summary',
       '{matches} meet the threshold · {known} comparable · {unknown} unknown',

@@ -28,3 +28,14 @@ test('native balances survive zero, conversion, rounding and stale/missing rates
    assert.equal(f(2,'USD','CNY',opts),'USD 2.00');
  assert.equal(money(null,'USD',{},'zh-CN',now),'');assert.equal(referenceValid(7,'2026-02-31',now),false);
 });
+test('resets belong to the observed window and never spill into an explicitly unknown window', () => {
+  const row = {
+    quota_window: 'five_hour', status: 'live', age_seconds: 5, seconds_remaining: 60,
+    remaining_percent: 18, resets_at: '2026-12-30T08:00:00Z',
+    windows: {seven_day: {state: 'known', remaining_percent: 55, fresh: true, resets_at: '2027-01-03T08:00:00Z'}},
+  };
+  assert.equal(reading(row, 'five_hour').resetsAt, row.resets_at);
+  assert.equal(reading(row, 'seven_day').resetsAt, row.windows.seven_day.resets_at);
+  row.windows.five_hour = {state: 'unknown'};
+  assert.deepEqual(reading(row, 'five_hour'), {});
+});

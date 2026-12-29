@@ -4,6 +4,28 @@
 
 ![在十项工具中勾选 Claude Code、Codex CLI 和 Gemini CLI](media/platform-center.webp)
 
+## Plan around resets
+
+### 在下一次重置前安排工作
+
+当前源码新增「按额度筛选」和「即将重置」。下图使用模拟读数。已发布的 Preview 2 安装包仍使用原有界面。
+
+![智能体页按窗口展示剩余额度和重置时间](screenshots/reset-planner.png)
+
+1. 设置「最低剩余额度」，点环形图旁的状态，再输入工具名或平台名。点圆环或「清除筛选」恢复全部可见工具。筛选只影响当前页面，清除筛选后可继续调整顺序。
+2. 在「即将重置」选择未来 6 小时、24 小时或 7 天。最早的三项默认展开，点「展开全部」查看更多。时间按设备所在时区显示。点击一项即可定位到对应工具。
+3. 点「导出 .ics」保存当前筛选和时段内的所有重置事件，包括收起的条目。文件包含工具名、额度窗口和重置时间，不含余额、账号或聊天内容。导入日历后不会自动同步。若供应商调整重置时间，请核对已导入的条目。
+
+五小时和七天窗口独立计时。所有适用窗口的近期读数都达到门槛且高于 1% 时，工具才会归入「额度达标」。任一近期读数低于门槛或不高于 1%，即归入「不足或用尽」。缺失或过期的读数不能证明额度达标。两个窗口均不适用的工具单独归类。日历仅采用最近 15 分钟内读取、带有明确未来重置时间的窗口。不同窗口互不推算。
+
+### Using the development build
+
+On **Agents**, choose a status beside the ring, then search by tool or provider. The ring counts all visible tools. Selecting the ring clears the filters and restores reordering. Filtering preserves pins, visibility, polling preferences and the saved tool order.
+
+**Upcoming resets** shows the next 6 hours, 24 hours or 7 days in your device's time zone. Select a reset to focus its agent. **Show all** expands the list beyond the first three entries. **Export .ics** saves every matching reset, including collapsed entries, as a one-minute event marked free. The local calendar file carries the tool name, window and UTC time. It omits balances, account details and conversations. Recheck imported events if a reset changes. The export is a snapshot.
+
+All applicable windows must have recent readings at or above the threshold and above 1% for an agent to pass. Any recent reading below the threshold or at most 1% takes precedence. Missing or stale readings cannot establish a pass. Tools with no applicable windows are counted separately. The planner only schedules explicit future resets from readings at most 15 minutes old. Five-hour and weekly readings are evaluated independently. No provider call, automatic handoff or reservation is initiated by the planner.
+
 ## 收起、隐藏和恢复
 
 每个工具右上角的「…」可直接操作。进入「平台管理」还能搜索编程工具和其他额度来源，切换「已显示」「已隐藏」「回收站」。
@@ -39,4 +61,11 @@ For isolated browser verification, start a **disposable** empty instance with th
 ```sh
 ORBITRUN_TEST_URL=http://127.0.0.1:9211 ORBITRUN_DISPOSABLE_TEST=1 \
   node tests/browser/platform-center.spec.cjs < /path/to/test-password
+```
+
+To check the planner, use a fresh disposable instance with the same setup as above. The browser test supplies synthetic agent readings, downloads and inspects a calendar file, and checks all four languages on desktop and narrow screens.
+
+```sh
+ORBITRUN_TEST_URL=http://127.0.0.1:9211 ORBITRUN_DISPOSABLE_TEST=1 \
+  node tests/browser/reset-planner.spec.cjs < /path/to/test-password
 ```

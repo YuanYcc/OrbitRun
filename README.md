@@ -19,7 +19,11 @@ Back up your local database and settings before trying the preview. 试用预览
 
 [Discord 社区](https://discord.gg/q4ASSZUcb) · [GitHub Issues](https://github.com/YuanYcc/OrbitRun/issues) · [全部发行 / All releases](https://github.com/YuanYcc/OrbitRun/releases) · [简体中文](#简体中文)
 
-[![Choose the agents that appear on your dashboard / 选择常用的编程工具](docs/media/platform-center.webp)](docs/platforms.md)
+**New in source** · [Filter agents by remaining quota](docs/platforms.md#plan-around-resets), check the next 6 hours, 24 hours or 7 days, and save matching resets to your calendar.
+
+**开发版新功能** · 在「智能体」页[按剩余额度筛选](docs/platforms.md#plan-around-resets)，查看未来 6 小时、24 小时或 7 天的重置时间，导出到日历。
+
+[![Agent quota filters and upcoming resets with sample data / 额度筛选与近期重置时间，使用示例数据](docs/screenshots/reset-planner.png)](docs/platforms.md#plan-around-resets)
 
 ## What OrbitRun does
 

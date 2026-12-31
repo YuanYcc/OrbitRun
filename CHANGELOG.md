@@ -4,6 +4,10 @@
 
 ## English
 
+### Unreleased
+
+- [Filter the agent dashboard](docs/platforms.md#plan-around-resets) by quota status and tool name. Compare five-hour and weekly meters, jump from upcoming resets to agent rows, and export filtered calendar events locally.
+
 ### v1.6.0 Preview 2 — Public preview
 
 - Merge `refactor/de-monolith` with `preview/v1.6.0-preview.1`, bringing modular handlers/CLI/dashboard modules, dashboard XSS escaping, and fail-closed settings preservation into v1.6.0.
@@ -80,6 +84,10 @@
 ---
 
 ## 简体中文
+
+### 尚未发布
+
+- 「智能体」页新增[额度筛选与重置时间表](docs/platforms.md#plan-around-resets)。支持按名称搜索、分别对比五小时与七天额度、从重置事件定位工具，以及导出本地日历文件。
 
 ### v1.6.0 Preview 2 — 公开预览版
 

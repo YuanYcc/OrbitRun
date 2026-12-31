@@ -6,6 +6,12 @@
 
 OrbitRun 独立维护，由 onllm-dev 及其贡献者开发的 [onWatch](https://github.com/onllm-dev/onwatch) 提供项目基础。
 
+## 开发版新功能
+
+在「智能体」页[按剩余额度筛选](docs/platforms.md#plan-around-resets)，查看未来 6 小时、24 小时或 7 天的重置时间。点一条记录即可定位到对应工具，也能把筛选结果导出到本地日历。这项功能需从当前源码构建。
+
+[![用示例读数展示额度筛选与近期重置时间](docs/screenshots/reset-planner.png)](docs/platforms.md#plan-around-resets)
+
 ## [v1.6.0 Preview 2](https://github.com/YuanYcc/OrbitRun/releases/tag/orbitrun-v1.6.0-preview.2)
 
 在「智能体」页[选择常用工具](docs/platforms.md)，置顶、最小化、隐藏、暂停采集或移入回收站。恢复后原设置与历史仍在。在同一台电脑上运行 [EMIMAP 0.5.1 桌面客户端](https://github.com/YuanYcc/EMIMAP/releases/tag/v0.5.1-preview.1)，双方授权后即可[免注册查看额度](docs/emimap.md)。

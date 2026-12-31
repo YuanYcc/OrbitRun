@@ -99,7 +99,7 @@
   function getBothViewProviders() {
     const tabs = document.querySelectorAll("#provider-tabs .provider-tab[data-provider]");
     if (tabs.length > 0) {
-      return [...tabs].map((el) => el.dataset.provider).filter((provider) => provider && provider !== "both");
+      return [...tabs].map((el2) => el2.dataset.provider).filter((provider) => provider && provider !== "both");
     }
     return [];
   }
@@ -1103,10 +1103,10 @@
   }
   function updateCodexSessionHeaders() {
     for (let i = 0; i < 2; i++) {
-      const el = document.getElementById(`codex-session-col-${i}`);
-      if (!el) continue;
+      const el2 = document.getElementById(`codex-session-col-${i}`);
+      if (!el2) continue;
       const label = escapeHTML(getCodexSessionLabel(i).replace(/ Limit$/, ""));
-      renderMarkup(el, `${label} <span class="sort-arrow"></span>`);
+      renderMarkup(el2, `${label} <span class="sort-arrow"></span>`);
     }
   }
   function normalizeCodexPlanType(planType) {
@@ -1317,15 +1317,15 @@
     const time = localDate + localTime + (offset ? " " + offset : "");
     return uiString("workspace.resetAt", "Resets at {time}").replace("{time}", time);
   }
-  function setResetTimeElement(el, isoString) {
-    if (!el) return;
+  function setResetTimeElement(el2, isoString) {
+    if (!el2) return;
     if (isoString) {
-      el.dataset.resetAt = isoString;
-      el.textContent = formatResetTime(isoString);
-      el.style.display = "";
+      el2.dataset.resetAt = isoString;
+      el2.textContent = formatResetTime(isoString);
+      el2.style.display = "";
     } else {
-      delete el.dataset.resetAt;
-      el.textContent = "";
+      delete el2.dataset.resetAt;
+      el2.textContent = "";
     }
   }
   function setLastUpdated(value = /* @__PURE__ */ new Date()) {
@@ -1578,13 +1578,13 @@
   }
 
   // frontend/ui/counters.js
-  function animateValue(el, from, to, duration, formatter) {
+  function animateValue(el2, from, to, duration, formatter) {
     const start = performance.now();
     function step(now) {
       const progress = Math.min((now - start) / duration, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const val = from + (to - from) * eased;
-      el.textContent = formatter(val);
+      el2.textContent = formatter(val);
       if (progress < 1) requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
@@ -1592,28 +1592,28 @@
   function startCountdowns() {
     if (State.countdownInterval) clearInterval(State.countdownInterval);
     State.countdownInterval = setInterval(() => {
-      document.querySelectorAll(".countdown:not([title])").forEach((el) => {
-        el.title = "Time until this limit resets";
+      document.querySelectorAll(".countdown:not([title])").forEach((el2) => {
+        el2.title = "Time until this limit resets";
       });
       Object.keys(State.currentQuotas).forEach((type) => {
         const data = State.currentQuotas[type];
         if (data && data.timeUntilResetSeconds > 0) {
           data.timeUntilResetSeconds--;
-          const el = document.getElementById(`countdown-${type}`);
-          if (el) {
-            el.textContent = formatDuration(data.timeUntilResetSeconds);
-            el.classList.toggle("imminent", data.timeUntilResetSeconds < 1800);
+          const el2 = document.getElementById(`countdown-${type}`);
+          if (el2) {
+            el2.textContent = formatDuration(data.timeUntilResetSeconds);
+            el2.classList.toggle("imminent", data.timeUntilResetSeconds < 1800);
           }
         }
       });
-      document.querySelectorAll(".zenmux-countdown[data-reset-at]").forEach((el) => {
-        const seconds = Math.floor((new Date(el.dataset.resetAt).getTime() - Date.now()) / 1e3);
+      document.querySelectorAll(".zenmux-countdown[data-reset-at]").forEach((el2) => {
+        const seconds = Math.floor((new Date(el2.dataset.resetAt).getTime() - Date.now()) / 1e3);
         if (seconds > 0) {
-          el.textContent = formatDuration(seconds);
-          el.classList.toggle("imminent", seconds < 1800);
+          el2.textContent = formatDuration(seconds);
+          el2.classList.toggle("imminent", seconds < 1800);
         } else {
-          el.hidden = true;
-          const reset = el.closest(".quota-card")?.querySelector(".reset-time");
+          el2.hidden = true;
+          const reset = el2.closest(".quota-card")?.querySelector(".reset-time");
           if (reset) reset.hidden = true;
         }
       });
@@ -1623,11 +1623,11 @@
   // frontend/ui/modal.js
   var detailModalReturnFocus = null;
   var detailModalReturnSelector = "";
-  function detailModalOpenerSelector(el) {
-    const quota = el.getAttribute("data-quota");
+  function detailModalOpenerSelector(el2) {
+    const quota = el2.getAttribute("data-quota");
     if (quota === null) return "";
     const attr = (name, value) => `[${name}="${value.replace(/["\\]/g, "\\$&")}"]`;
-    const provider = el.getAttribute("data-provider");
+    const provider = el2.getAttribute("data-provider");
     return attr("data-quota", quota) + (provider === null ? ":not([data-provider])" : attr("data-provider", provider));
   }
   function showDetailModal(modal) {
@@ -1710,13 +1710,13 @@
     return codexResetCreditsTipText(count, rc.next_expires_at, unknown);
   }
   function refreshResetChipTips(root) {
-    (root || document).querySelectorAll(".reset-chip-wrap[data-reset-count]").forEach((el) => {
-      const count = parseInt(el.dataset.resetCount, 10) || 0;
+    (root || document).querySelectorAll(".reset-chip-wrap[data-reset-count]").forEach((el2) => {
+      const count = parseInt(el2.dataset.resetCount, 10) || 0;
       if (count <= 0) return;
-      const tip = codexResetCreditsTipText(count, el.dataset.resetExpires || "", el.dataset.resetUnknown === "1");
-      el.setAttribute("data-peak-tip", tip);
+      const tip = codexResetCreditsTipText(count, el2.dataset.resetExpires || "", el2.dataset.resetUnknown === "1");
+      el2.setAttribute("data-peak-tip", tip);
       const label = count === 1 ? "1 reset" : `${count} resets`;
-      el.setAttribute("aria-label", `${label}. ${tip}`);
+      el2.setAttribute("aria-label", `${label}. ${tip}`);
     });
   }
   function codexResetCreditsHTML(rc) {
@@ -3213,7 +3213,7 @@
       const bar = hasPercent ? `<div class="progress-wrapper"><div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${barPercent}"><div class="progress-fill" data-status="${getQuotaStatus(q.utilization)}" style="width:${barPercent}%"></div></div></div>` : "";
       const seconds = q.resetsAt ? Math.floor((new Date(q.resetsAt).getTime() - Date.now()) / 1e3) : 0;
       const reset = seconds > 0 ? `<span class="reset-time" data-reset-at="${escapeHTML(q.resetsAt)}">${escapeHTML(formatResetTime(q.resetsAt))}</span>` : "";
-      const countdown = seconds > 0 ? `<span class="countdown zenmux-countdown" data-reset-at="${escapeHTML(q.resetsAt)}">${escapeHTML(formatDuration(seconds))}</span>` : "";
+      const countdown2 = seconds > 0 ? `<span class="countdown zenmux-countdown" data-reset-at="${escapeHTML(q.resetsAt)}">${escapeHTML(formatDuration(seconds))}</span>` : "";
       const details = [];
       if (q.remaining != null) details.push(value(q.remaining) + " flows remaining");
       if (q.usedValueUsd != null) details.push("Used value: $" + usd(q.usedValueUsd));
@@ -3222,7 +3222,7 @@
       if (typeof q.ratePerHour === "number" && Number.isFinite(q.ratePerHour)) {
         details.push("~" + Number(q.ratePerHour.toPrecision(2)) + "%/h" + (q.exhaustHours > 0 ? " | ~" + Number(q.exhaustHours.toPrecision(2)) + "h to 100%" : ""));
       }
-      return `<article class="quota-card" data-quota="${escapeHTML(q.name)}"><header class="card-header"><h2 class="quota-title">${escapeHTML(q.displayName || q.name)}</h2>${countdown}</header><div class="progress-stats"><span class="usage-percent">${escapeHTML(pct)}</span><span class="usage-fraction">${escapeHTML(fraction)}</span></div>${bar}<footer class="card-footer"><span>${escapeHTML(details.join(" | "))}</span>${reset}</footer></article>`;
+      return `<article class="quota-card" data-quota="${escapeHTML(q.name)}"><header class="card-header"><h2 class="quota-title">${escapeHTML(q.displayName || q.name)}</h2>${countdown2}</header><div class="progress-stats"><span class="usage-percent">${escapeHTML(pct)}</span><span class="usage-fraction">${escapeHTML(fraction)}</span></div>${bar}<footer class="card-footer"><span>${escapeHTML(details.join(" | "))}</span>${reset}</footer></article>`;
     }).join("");
   }
   function renderZenmuxCards(data, containerId) {
@@ -4218,7 +4218,7 @@
       const icon = anthropicQuotaIcons[quota.name] || quotaIcons[quota.name] || '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
       const resetText = quota.resetsAt ? formatResetTime(quota.resetsAt) : "";
       const resetAttr = quota.resetsAt ? ` data-reset-at="${escapeHTML(quota.resetsAt)}"` : "";
-      const countdown = quota.timeUntilResetSeconds > 0 ? formatDuration(quota.timeUntilResetSeconds) : "--:--";
+      const countdown2 = quota.timeUntilResetSeconds > 0 ? formatDuration(quota.timeUntilResetSeconds) : "--:--";
       return `<article class="quota-card provider-kpi-card" data-quota="${escapeHTML(quota.name || "")}">
       <header class="card-header">
         <div class="quota-title-block">
@@ -4231,7 +4231,7 @@
           ${index === 0 ? peakChipHTML(provider) : ""}
           ${subtitle ? `<div class="quota-subtitle">${escapeHTML(subtitle)}</div>` : ""}
         </div>
-        <span class="countdown">${escapeHTML(countdown)}</span>
+        <span class="countdown">${escapeHTML(countdown2)}</span>
       </header>
       <div class="progress-stats">
         <span class="usage-percent">${utilizationUnknown ? "--" : `${percent.toFixed(1)}%`}</span>
@@ -4248,7 +4248,7 @@
           ${escapeHTML(statusCfg.label)}
         </span>
         <span class="reset-time"${resetAttr}>${escapeHTML(resetText)}</span>
-        ${quota.timeUntilResetSeconds > 0 ? `<span class="kpi-resets-in">resets in ${escapeHTML(countdown)}</span>` : ""}
+        ${quota.timeUntilResetSeconds > 0 ? `<span class="kpi-resets-in">resets in ${escapeHTML(countdown2)}</span>` : ""}
       </footer>
     </article>`;
     }).join("");
@@ -8398,11 +8398,11 @@
     const quotas = State.anthropicSessionQuotas;
     if (!quotas || quotas.length === 0) return;
     for (let i = 0; i < 3; i++) {
-      const el = document.getElementById(`anth-session-col-${i}`);
-      if (el && quotas[i]) {
+      const el2 = document.getElementById(`anth-session-col-${i}`);
+      if (el2 && quotas[i]) {
         const shortName = anthropicDisplayNames[quotas[i]] || quotas[i];
         const label = escapeHTML(shortName.replace(/ Limit$/, ""));
-        renderMarkup(el, `${label} % <span class="sort-arrow"></span>`);
+        renderMarkup(el2, `${label} % <span class="sort-arrow"></span>`);
       }
     }
   }
@@ -8768,8 +8768,8 @@
   // frontend/lazy-load.js
   var _lazyLoaded = /* @__PURE__ */ new Set();
   function lazyLoadOnVisible(selector, callback) {
-    const el = document.querySelector(selector);
-    if (!el) return;
+    const el2 = document.querySelector(selector);
+    if (!el2) return;
     if (typeof IntersectionObserver === "undefined") {
       callback();
       return;
@@ -8783,7 +8783,7 @@
         }
       });
     }, { rootMargin: "200px" });
-    observer.observe(el);
+    observer.observe(el2);
   }
 
   // frontend/tables/cycles.js
@@ -10421,8 +10421,8 @@
 
   // frontend/settings/fields.js
   function setVal(id, val) {
-    const el = document.getElementById(id);
-    if (el && val !== void 0 && val !== null) el.value = val;
+    const el2 = document.getElementById(id);
+    if (el2 && val !== void 0 && val !== null) el2.value = val;
   }
   function updateBrowserDefaultTimezoneText() {
     const browserTz = getBrowserTimezone();
@@ -10809,13 +10809,13 @@
   }
 
   // frontend/settings/feedback.js
-  function showSettingsFeedback(el, msg, type) {
-    if (!el) return;
-    el.textContent = msg;
-    el.className = "settings-feedback " + type;
-    el.hidden = false;
+  function showSettingsFeedback(el2, msg, type) {
+    if (!el2) return;
+    el2.textContent = msg;
+    el2.className = "settings-feedback " + type;
+    el2.hidden = false;
     setTimeout(() => {
-      el.hidden = true;
+      el2.hidden = true;
     }, 5e3);
   }
 
@@ -11808,15 +11808,15 @@
     const list = document.getElementById("dashboard-tab-order");
     if (!list) return;
     const items = [...list.querySelectorAll(".dashboard-tab-order-item[data-provider]")];
-    const index = items.findIndex((el2) => el2.dataset.provider === providerKey);
+    const index = items.findIndex((el3) => el3.dataset.provider === providerKey);
     if (index < 0) return;
     const next = index + delta;
     if (next < 0 || next >= items.length) return;
-    const el = items[index];
+    const el2 = items[index];
     if (delta < 0) {
-      list.insertBefore(el, items[next]);
+      list.insertBefore(el2, items[next]);
     } else {
-      list.insertBefore(items[next], el);
+      list.insertBefore(items[next], el2);
     }
     syncDashboardTabOrderFromDOM();
     refreshDashboardTabMoveButtons();
@@ -11882,8 +11882,8 @@
     const lifecycle = State.providerVisibility?.[baseKey];
     if (lifecycle?.trashed || lifecycle?.hidden) {
       row.querySelector(".settings-toggle-sublabel").textContent = uiString("platform.locked", "Restore this platform first.");
-      row.querySelectorAll("input[data-role]").forEach((el) => {
-        if (lifecycle.trashed || el.dataset.role === "dashboard") el.disabled = true;
+      row.querySelectorAll("input[data-role]").forEach((el2) => {
+        if (lifecycle.trashed || el2.dataset.role === "dashboard") el2.disabled = true;
       });
     }
     row.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
@@ -12369,19 +12369,19 @@
     }
     const provData = {};
     config.fields.forEach((f) => {
-      const el = document.getElementById(`ps-${providerKey}-${f.id}`);
-      if (!el) return;
+      const el2 = document.getElementById(`ps-${providerKey}-${f.id}`);
+      if (!el2) return;
       if (f.type === "password" && f.sensitive) {
         const clearBox = document.getElementById(`ps-${providerKey}-${f.id}-clear`);
         if (clearBox && clearBox.checked) {
           provData[`clear_${f.id}`] = true;
-        } else if (el.value) {
-          provData[f.id] = el.value;
+        } else if (el2.value) {
+          provData[f.id] = el2.value;
         }
       } else if (f.type === "number") {
-        provData[f.id] = parseInt(el.value, 10) || f.default || 0;
+        provData[f.id] = parseInt(el2.value, 10) || f.default || 0;
       } else {
-        provData[f.id] = el.value.trim();
+        provData[f.id] = el2.value.trim();
       }
     });
     const envDefaults = State.providerEnvDefaults && State.providerEnvDefaults[providerKey] || {};
@@ -12761,10 +12761,10 @@
     const defaults = { warning: true, critical: true };
     const isNew = !webhook;
     Object.keys(eventFields).forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
+      const el2 = document.getElementById(id);
+      if (!el2) return;
       const key = eventFields[id];
-      el.checked = isNew ? !!defaults[key] : events[key] === true;
+      el2.checked = isNew ? !!defaults[key] : events[key] === true;
     });
   }
   function collectWebhookSettings() {
@@ -12840,8 +12840,8 @@
   // frontend/time/picker.js
   function refreshTimezoneSensitiveText() {
     updateBadgeText();
-    document.querySelectorAll(".reset-time[data-reset-at]").forEach((el) => {
-      setResetTimeElement(el, el.dataset.resetAt);
+    document.querySelectorAll(".reset-time[data-reset-at]").forEach((el2) => {
+      setResetTimeElement(el2, el2.dataset.resetAt);
     });
     const lastUpdated = document.getElementById("last-updated");
     if (lastUpdated?.dataset.lastUpdatedAt) {
@@ -12904,7 +12904,7 @@
     const COPIES = 3;
     const entries = timezonePickerEntries();
     const totalItems = entries.length;
-    for (let copy = 0; copy < COPIES; copy++) {
+    for (let copy3 = 0; copy3 < COPIES; copy3++) {
       entries.forEach((entry, i) => {
         const item = document.createElement("div");
         item.className = "tz-picker-item";
@@ -13887,6 +13887,471 @@
     watchCardEntrance(document);
   }
 
+  // frontend/platforms/quota-comparison.js
+  function instant(value) {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? Date.parse(value) : NaN;
+  }
+  function readingIssue(r, now) {
+    if (r.na) return "na";
+    if (r.unavailable) return "unavailable";
+    if (!Number.isFinite(r.pct) || r.pct < 0 || r.pct > 100) return "missing";
+    const observed = instant(r.observedAt);
+    const reset = instant(r.resetsAt);
+    if (!(observed <= now) || r.resetsAt && !Number.isFinite(reset)) return "invalidTime";
+    if (reset <= now) return "elapsed";
+    if (!r.resetsAt) return "noReset";
+    if (r.fresh !== true || now - observed > 9e5) return "stale";
+    return "";
+  }
+  function windowStatus(reading, now, threshold) {
+    const issue = readingIssue(reading, now);
+    if (issue) return issue;
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100) return "unchecked";
+    if (reading.pct === 0) return "empty";
+    return reading.pct <= 1 || reading.pct < threshold ? "below" : "enough";
+  }
+  function upcomingResets(entries, now, hours = Infinity) {
+    const events = [];
+    for (const { id, name, windows } of entries) {
+      for (const reading of windows) {
+        if (readingIssue(reading, now)) continue;
+        const at = Date.parse(reading.resetsAt);
+        if (at <= now + hours * 36e5) {
+          events.push({ id, name, key: reading.key, pct: reading.pct, at });
+        }
+      }
+    }
+    return events.sort((a, b) => a.at - b.at);
+  }
+  var copy = (key, vars) => window.slT("planner." + key, vars);
+  var eventKey = (event) => [event.id, event.key, event.at].join("/");
+  var el = (id) => document.getElementById("quota-compare-" + id);
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function countdown(now, at) {
+    const minutes = Math.ceil((at - now) / 6e4);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (minutes % 60 === 0) {
+      const relative = new Intl.RelativeTimeFormat(window.slLang(), { style: "short" });
+      return hours % 24 ? relative.format(hours, "hour") : relative.format(days, "day");
+    }
+    if (days) return copy("daysHours", { days, hours: hours % 24 });
+    if (hours) return copy("hoursMinutes", { hours, minutes: minutes % 60 });
+    return copy("minutes", { minutes });
+  }
+  function windowCell(reading, event, { now, threshold, time }) {
+    const title = window.slT("agents.window." + reading.key);
+    const status = windowStatus(reading, now, threshold);
+    const cell = node("div", "", "comparison-window");
+    cell.dataset.status = status;
+    const heading = node("div", "", "comparison-label");
+    heading.append(node("strong", title), node("span", copy(status === "below" ? "low" : status)));
+    cell.append(heading);
+    if (event) {
+      const amount = node("b", Number(event.pct.toFixed(2)) + "%");
+      const track = node("div", "", "comparison-track");
+      const meter = node("progress", "", "agent-meter");
+      meter.setAttribute("aria-hidden", "true");
+      meter.max = 100;
+      meter.value = event.pct;
+      meter.dataset.level = status === "empty" ? "below" : status;
+      track.append(meter);
+      if (threshold >= 0 && threshold <= 100) {
+        const marker = node("i");
+        marker.style.left = Math.max(1, threshold) + "%";
+        track.append(marker);
+      }
+      const reset = node("time", window.slT("platform.reset", { time: time.format(event.at) }));
+      reset.dateTime = new Date(event.at).toISOString();
+      const check = node("input");
+      check.type = "checkbox";
+      check.value = eventKey(event);
+      check.dataset.control = event.id + "/" + event.key;
+      check.setAttribute("aria-label", copy("event", { agent: event.name, window: title }) + " \xB7 " + time.format(event.at));
+      const label = node("label");
+      label.append(check, reset);
+      cell.append(amount, track, label, node("small", countdown(now, event.at)));
+    } else if (!["na", "missing", "unavailable", "invalidTime"].includes(status)) {
+      cell.append(node("b", copy("historical", { pct: Number(reading.pct.toFixed(2)) })));
+    }
+    const observed = instant(reading.observedAt);
+    if (Number.isFinite(observed) && observed <= now && !reading.na) {
+      const sample = node("time", window.slT("agents.sampleTime", { time: time.format(observed) }));
+      sample.dateTime = new Date(observed).toISOString();
+      cell.append(sample);
+    }
+    return cell;
+  }
+  function createComparison(iconFor, download) {
+    const dialog = document.getElementById("quota-compare");
+    const open = el("open");
+    const count = el("count");
+    const rows = el("rows");
+    const all = el("all");
+    const save = el("export");
+    const notice = el("notice");
+    let tools = [];
+    let preferred = [];
+    let ids = [];
+    let selected = /* @__PURE__ */ new Set();
+    let events = [];
+    let pickerState = "";
+    let warn = false;
+    function updateFooter(changed = false) {
+      warn = changed;
+      const message = copy(changed ? "changed" : events.length ? "choose" : "noneAvailable");
+      if (notice.textContent !== message) notice.textContent = message;
+      all.disabled = !events.length;
+      all.textContent = copy(events.length && selected.size === events.length ? "unselect" : "select");
+      save.textContent = copy("export", { count: selected.size });
+      save.disabled = !selected.size;
+    }
+    function renderPickers(entries) {
+      rows.replaceChildren();
+      for (const [index, row] of entries.entries()) {
+        const group = node("div", "", "comparison-row");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", row.name);
+        const picker = node("div", "", "comparison-picker");
+        const mark = iconFor(row.id);
+        if (mark) picker.append(mark);
+        const select = node("select");
+        select.setAttribute("aria-label", copy("slot", { number: index + 1 }));
+        select.dataset.control = String(index);
+        for (const tool of tools) {
+          const option = node("option", tool.name);
+          option.value = tool.id;
+          option.disabled = row.id !== tool.id && ids.includes(tool.id);
+          select.append(option);
+        }
+        select.value = row.id;
+        select.addEventListener("change", () => {
+          ids[index] = select.value;
+          draw();
+        });
+        picker.append(select);
+        group.append(picker);
+        rows.append(group);
+      }
+    }
+    function draw(now = Date.now(), refreshing = false) {
+      const active = document.activeElement?.dataset.control;
+      const scroll = rows.parentElement.scrollTop;
+      const entries = ids.map((id) => tools.find((tool) => tool.id === id));
+      const threshold = document.getElementById("agent-min-remaining").valueAsNumber;
+      const time = new Intl.DateTimeFormat(window.slLang(), {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      el("zone").textContent = time.resolvedOptions().timeZone || copy("local");
+      el("rule").textContent = threshold >= 0 && threshold <= 100 ? copy(threshold > 1 ? "rule" : "floor", { threshold }) : window.slT("agents.thresholdError");
+      count.hidden = tools.length < 3;
+      count.textContent = copy(ids.length < 3 ? "add" : "remove");
+      events = upcomingResets(entries, now);
+      const before = selected.size;
+      selected = new Set(events.map(eventKey).filter((key) => selected.has(key)));
+      const nextPickers = JSON.stringify([ids, window.slLang(), tools.map((t2) => [t2.id, t2.name])]);
+      if (pickerState !== nextPickers) {
+        renderPickers(entries);
+        pickerState = nextPickers;
+      }
+      for (const [index, row] of entries.entries()) {
+        const group = rows.children[index];
+        for (const old of group.querySelectorAll(".comparison-window")) old.remove();
+        for (const reading of row.windows) {
+          const event = events.find((e) => e.id === row.id && e.key === reading.key);
+          group.append(windowCell(reading, event, { now, threshold, time }));
+        }
+      }
+      for (const check of rows.querySelectorAll("input")) check.checked = selected.has(check.value);
+      const changed = refreshing && selected.size !== before;
+      updateFooter(changed || refreshing && warn);
+      if (active != null) {
+        const controls = [...rows.querySelectorAll("[data-control]")];
+        const next = controls.find((item) => item.dataset.control === active) || controls[0];
+        next?.focus({ preventScroll: true });
+      }
+      rows.parentElement.scrollTop = scroll;
+      return changed;
+    }
+    function clear() {
+      rows.replaceChildren();
+      selected.clear();
+      events = [];
+      ids = [];
+      pickerState = "";
+    }
+    open.addEventListener("click", () => {
+      clear();
+      ids = [...new Set([...preferred, ...tools].map((tool) => tool.id))].slice(0, 2);
+      draw();
+      dialog.showModal();
+      rows.parentElement.scrollTop = 0;
+      rows.querySelector("select")?.focus({ preventScroll: true });
+    });
+    el("close").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", () => {
+      if (!dialog.open) clear();
+    });
+    count.addEventListener("click", () => {
+      if (ids.length === 3) ids.pop();
+      else ids.push(tools.find((tool) => !ids.includes(tool.id)).id);
+      draw();
+      if (ids.length === 3) rows.lastElementChild.querySelector("select").focus();
+    });
+    rows.addEventListener("change", ({ target }) => {
+      if (target.type !== "checkbox") return;
+      if (target.checked) selected.add(target.value);
+      else selected.delete(target.value);
+      updateFooter();
+    });
+    all.addEventListener("click", () => {
+      selected = selected.size === events.length ? /* @__PURE__ */ new Set() : new Set(events.map(eventKey));
+      draw(Date.now(), true);
+    });
+    save.addEventListener("click", () => {
+      const now = Date.now();
+      if (draw(now, true) || !selected.size) return;
+      download(events.filter((event) => selected.has(eventKey(event))), now);
+      updateFooter();
+    });
+    return (entries, filtered) => {
+      tools = entries;
+      preferred = filtered;
+      open.hidden = !entries.length;
+      if (!dialog.open) return;
+      if (ids.some((id) => !tools.some((tool) => tool.id === id))) {
+        dialog.close();
+        clear();
+        return;
+      }
+      draw(Date.now(), true);
+    };
+  }
+
+  // frontend/platforms/reset-planner.js
+  function filterAgents(entries, bucket, query) {
+    const needle = query.trim().toLowerCase();
+    return entries.filter(
+      (row) => (bucket === "all" || row.bucket === bucket) && (!needle || [row.name, row.id, row.provider].some(
+        (field) => String(field || "").toLowerCase().includes(needle)
+      ))
+    );
+  }
+  function utc(ms) {
+    return new Date(ms).toISOString().slice(0, 19).replaceAll(/[-:]/g, "") + "Z";
+  }
+  function calendarText(value) {
+    return String(value).replace(/[\\,;]/g, "\\$&").replace(/\r\n?|\n/g, "\\n");
+  }
+  function foldLine(line) {
+    const encoder = new TextEncoder();
+    let result = "";
+    let bytes = 0;
+    for (const ch of line) {
+      const size = encoder.encode(ch).length;
+      if (bytes + size > 75) {
+        result += "\r\n ";
+        bytes = 1;
+      }
+      result += ch;
+      bytes += size;
+    }
+    return result;
+  }
+  function resetCalendar(events, now, title) {
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OrbitRun//Quota resets//EN"];
+    for (const event of events) {
+      const start = utc(event.at);
+      const uid = [event.id, event.key, start].join("-").replace(/[^a-z0-9_-]/gi, "");
+      lines.push(
+        "BEGIN:VEVENT",
+        "UID:" + uid + "@orbitrun.local",
+        "DTSTAMP:" + utc(now),
+        "DTSTART:" + start,
+        "DURATION:PT1M",
+        "TRANSP:TRANSPARENT",
+        "SUMMARY:" + calendarText(title(event)),
+        "END:VEVENT"
+      );
+    }
+    return [...lines, "END:VCALENDAR", ""].map(foldLine).join("\r\n");
+  }
+  var copy2 = (key, vars) => window.slT("planner." + key, vars);
+  var windowName = (event) => window.slT("agents.window." + event.key);
+  function downloadCalendar(events, now) {
+    const calendar = resetCalendar(events, now, (event) => copy2("event", {
+      agent: event.name,
+      window: windowName(event)
+    }));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([calendar], { type: "text/calendar;charset=utf-8" }));
+    link.download = "OrbitRun-resets.ics";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 3e4);
+  }
+  function initPlanner(iconFor) {
+    const root = document.getElementById("reset-planner");
+    if (!root) return;
+    const monitor = document.getElementById("agent-monitor");
+    const search = document.getElementById("agent-search");
+    const results = document.getElementById("agent-results");
+    const list = document.getElementById("agent-list");
+    const summary = document.getElementById("agent-compare-summary");
+    const horizon = document.getElementById("reset-horizon");
+    const download = document.getElementById("reset-download");
+    const scheduled = document.getElementById("reset-events");
+    const expand = document.getElementById("reset-expand");
+    const empty = document.getElementById("reset-empty");
+    const count = document.getElementById("reset-count");
+    const filters = root.querySelectorAll("[data-bucket]");
+    const dial = root.querySelector(".planner-dial");
+    const compare = createComparison(iconFor, downloadCalendar);
+    let bucket = "all";
+    let entries = [];
+    let cards = /* @__PURE__ */ new Map();
+    function selection() {
+      return filterAgents(entries, bucket, search.value);
+    }
+    function setExpanded(open) {
+      scheduled.classList.toggle("expanded", open);
+      expand.setAttribute("aria-expanded", String(open));
+      expand.textContent = copy2(open ? "collapse" : "expand");
+    }
+    expand.addEventListener("click", () => {
+      setExpanded(!scheduled.classList.contains("expanded"));
+    });
+    function drawSchedule(rows, now) {
+      const events = upcomingResets(rows, now, Number(horizon.value));
+      download.disabled = events.length === 0;
+      const locale = window.slLang();
+      const formatter = new Intl.DateTimeFormat(locale, {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      const zone = formatter.resolvedOptions().timeZone || copy2("local");
+      count.textContent = copy2("upcomingCount", { count: events.length, zone });
+      const focused = scheduled.contains(document.activeElement) ? document.activeElement.dataset.event : null;
+      const oldScroll = scheduled.scrollTop;
+      expand.hidden = events.length <= 3;
+      setExpanded(!expand.hidden && scheduled.classList.contains("expanded"));
+      scheduled.hidden = !events.length;
+      empty.hidden = !!events.length;
+      scheduled.replaceChildren();
+      for (const event of events) {
+        const item = document.createElement("li");
+        const button2 = document.createElement("button");
+        button2.type = "button";
+        button2.title = copy2("jump", { agent: event.name });
+        button2.dataset.event = event.id + "/" + event.key;
+        const time = document.createElement("time");
+        time.dateTime = new Date(event.at).toISOString();
+        time.textContent = formatter.format(event.at);
+        const label = document.createElement("strong");
+        label.textContent = event.name;
+        const mark = iconFor(event.id);
+        if (mark) label.prepend(mark);
+        const kind = document.createElement("span");
+        kind.textContent = windowName(event);
+        const remaining = document.createElement("span");
+        remaining.textContent = copy2("remaining", { pct: Number(event.pct.toFixed(2)) });
+        button2.append(time, label, kind, remaining);
+        button2.addEventListener("click", () => {
+          const row = cards.get(event.id);
+          if (!row) return;
+          row.tabIndex = -1;
+          row.focus({ preventScroll: true });
+          row.scrollIntoView({ block: "center" });
+        });
+        item.append(button2);
+        scheduled.append(item);
+        if (button2.dataset.event === focused && button2.getClientRects().length) {
+          button2.focus({ preventScroll: true });
+        }
+      }
+      scheduled.scrollTop = oldScroll;
+      if (focused && !scheduled.contains(document.activeElement)) horizon.focus({ preventScroll: true });
+    }
+    function draw() {
+      const selected = selection();
+      const visible = new Set(selected.map((row) => row.id));
+      const filtered = bucket !== "all" || search.value.trim() !== "";
+      monitor.classList.toggle("agents-filtered", filtered);
+      for (const [id, card] of cards) card.hidden = !visible.has(id);
+      for (const button2 of filters) {
+        button2.setAttribute("aria-pressed", String(button2.dataset.bucket === bucket));
+      }
+      results.hidden = !filtered;
+      results.querySelector("span").textContent = selected.length ? copy2("results", { count: selected.length, total: entries.length }) : copy2("noResults");
+      drawSchedule(selected, Date.now());
+      compare(entries, selected);
+    }
+    function clear() {
+      bucket = "all";
+      search.value = "";
+      draw();
+    }
+    for (const button2 of filters) {
+      button2.addEventListener("click", () => {
+        const next = button2.dataset.bucket;
+        if (next === "all") return clear();
+        bucket = next === bucket ? "all" : next;
+        draw();
+      });
+    }
+    results.querySelector("button").addEventListener("click", () => {
+      clear();
+      search.focus();
+    });
+    search.addEventListener("input", draw);
+    horizon.addEventListener("change", draw);
+    download.addEventListener("click", () => {
+      const now = Date.now();
+      const events = upcomingResets(selection(), now, Number(horizon.value));
+      if (events.length) downloadCalendar(events, now);
+      draw();
+    });
+    return (rows, validThreshold) => {
+      entries = rows;
+      root.hidden = !rows.length;
+      search.closest("label").hidden = !rows.length;
+      summary.classList.toggle("visually-hidden", !!rows.length && validThreshold);
+      cards = /* @__PURE__ */ new Map();
+      for (const identity of list.querySelectorAll("[data-agent-id]")) {
+        cards.set(identity.dataset.agentId, identity.closest(".agent-row"));
+      }
+      if (!rows.length) {
+        compare([], []);
+        scheduled.replaceChildren();
+        results.hidden = true;
+        download.disabled = true;
+        monitor.classList.remove("agents-filtered");
+        return;
+      }
+      const totals = { enough: 0, below: 0, unknown: 0, na: 0 };
+      for (const row of rows) totals[row.bucket]++;
+      dial.querySelector("strong").textContent = rows.length;
+      let fraction = 0;
+      for (const key of Object.keys(totals)) {
+        root.querySelector('[data-bucket="' + key + '"] b').textContent = totals[key];
+        fraction += totals[key] / rows.length;
+        dial.style.setProperty("--end-" + key, fraction * 100 + "%");
+      }
+      draw();
+    };
+  }
+
   // frontend/platforms/center.js
   function lookup(catalog, row) {
     return catalog.find(
@@ -13923,14 +14388,14 @@
     );
   }
   var t = (key, vars) => window.slT("platform." + key, vars);
-  function node(tag, cls, text) {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text != null) el.textContent = text;
-    return el;
+  function node2(tag, cls, text) {
+    const el2 = document.createElement(tag);
+    if (cls) el2.className = cls;
+    if (text != null) el2.textContent = text;
+    return el2;
   }
   function button(label, click, cls = "") {
-    const b = node("button", cls, label);
+    const b = node2("button", cls, label);
     b.type = "button";
     b.addEventListener("click", click);
     return b;
@@ -13942,12 +14407,12 @@
       "X-Requested-With": "soundingline",
       "Content-Type": "application/json"
     };
-    const dialog = node("dialog", "platform-dialog");
+    const dialog = node2("dialog", "platform-dialog");
     dialog.id = "platform-dialog";
     dialog.setAttribute("aria-labelledby", "platform-heading");
-    const status = node("div", "platform-status");
+    const status = node2("div", "platform-status");
     status.setAttribute("role", "status");
-    const toolbar = node("div", "platform-toolbar");
+    const toolbar = node2("div", "platform-toolbar");
     host2.append(toolbar, status);
     host2.closest(".orbit-workspace").append(dialog);
     let rows = [], pending = false, tab = "active", query = "", selected, view = "list", previous = null;
@@ -13958,7 +14423,7 @@
       rows.find((r) => r.id === p.agent)
     );
     const icon = (p) => {
-      const img = node("img", "platform-icon");
+      const img = node2("img", "platform-icon");
       img.src = base + "/static/icons/" + ({ "deepseek-harness": "deepseek", codex: "openai" }[p.key] || p.key) + ".svg";
       img.alt = "";
       return img;
@@ -13968,7 +14433,7 @@
       const count = agents.filter((p) => !p.trashed && !p.hidden).length;
       const bin = state.platforms.filter((p) => p.trashed).length;
       toolbar.replaceChildren(
-        node(
+        node2(
           "span",
           "platform-total",
           t("summary", { count, total: agents.length })
@@ -13991,7 +14456,7 @@
     }
     function notice(label, undo) {
       clearTimeout(timer);
-      status.replaceChildren(node("span", "", label));
+      status.replaceChildren(node2("span", "", label));
       if (undo) status.append(button(t("undo"), () => save("restore", undo)));
       timer = setTimeout(() => status.replaceChildren(), undo ? 1e4 : 5e3);
     }
@@ -14070,15 +14535,15 @@
       dialog.querySelector("h2").focus();
     }
     function titleRow(p) {
-      const label = node("div", "platform-name");
-      label.append(icon(p), node("strong", "", p.name));
+      const label = node2("div", "platform-name");
+      label.append(icon(p), node2("strong", "", p.name));
       const tags = [
         p.key === "deepseek-harness" ? "local" : !p.polling && !p.trashed ? "paused" : null,
         p.pinned ? "pinned" : null,
         p.compact ? "compact" : null,
         seen(p) ? "detected" : null
       ];
-      const meta = node(
+      const meta = node2(
         "small",
         "",
         tags.filter(Boolean).map((k) => t(k)).join(" \xB7 ")
@@ -14088,8 +14553,8 @@
     }
     function draw() {
       const p = byKey(editKey);
-      const header = node("header");
-      const title = node(
+      const header = node2("header");
+      const title = node2(
         "h2",
         "",
         view === "confirm" ? t("confirm", { name: p.name }) : view === "actions" ? p.name : t(view === "choose" ? "choose" : "title")
@@ -14099,7 +14564,7 @@
       const close = button("\xD7", () => dialog.close(), "platform-close");
       close.setAttribute("aria-label", t("close"));
       header.append(title, close);
-      const body = node("div", "platform-body"), note = node("p", "platform-feedback");
+      const body = node2("div", "platform-body"), note = node2("p", "platform-feedback");
       note.setAttribute("role", "status");
       dialog.replaceChildren(header, body, note);
       dialog.classList.toggle(
@@ -14115,9 +14580,9 @@
               (item) => !!item.agent === (group === "agent")
             );
             if (!items.length) continue;
-            list.append(node("h3", "", t(group)));
+            list.append(node2("h3", "", t(group)));
             for (const item of items) {
-              const line = node("div", "platform-entry");
+              const line = node2("div", "platform-entry");
               const manage = button(item.trashed ? t("restore") : "\u2022\u2022\u2022", () => {
                 previous = "list";
                 editKey = item.key;
@@ -14135,15 +14600,15 @@
               list.append(line);
             }
           }
-          if (!matches.length) list.append(node("p", "", t("none")));
+          if (!matches.length) list.append(node2("p", "", t("none")));
         };
-        const tabs = node("div", "platform-tabs");
-        const search = node("input");
+        const tabs = node2("div", "platform-tabs");
+        const search = node2("input");
         search.type = "search";
         search.placeholder = t("search");
         search.setAttribute("aria-label", t("search"));
         search.value = query;
-        const list = node("div", "platform-items");
+        const list = node2("div", "platform-items");
         for (const k of ["active", "hidden", "trash"]) {
           const b = button(
             t(k) + " \xB7 " + filterCatalog(state.platforms, k, "").length,
@@ -14167,8 +14632,8 @@
         const options = state.platforms.filter(
           (item) => item.agent && !item.trashed
         );
-        const list = node("div", "platform-items platform-options");
-        const actions = node("footer");
+        const list = node2("div", "platform-items platform-options");
+        const actions = node2("footer");
         const applyBtn = button(
           "",
           () => save("choose", void 0, [...selected]),
@@ -14181,8 +14646,8 @@
           });
         };
         for (const item of options) {
-          const label = node("label", "platform-entry");
-          const cb = node("input");
+          const label = node2("label", "platform-entry");
+          const cb = node2("input");
           cb.type = "checkbox";
           cb.value = item.key;
           cb.addEventListener("change", () => {
@@ -14208,13 +14673,13 @@
           applyBtn
         );
         if (!options.length) {
-          list.append(node("p", "", t("none")));
+          list.append(node2("p", "", t("none")));
           actions.hidden = true;
         }
-        body.append(node("p", "", t("selection")), list, actions);
+        body.append(node2("p", "", t("selection")), list, actions);
         sync();
       } else if (view === "confirm") {
-        const actions = node("footer");
+        const actions = node2("footer");
         actions.append(
           button(t("back"), () => {
             view = "actions";
@@ -14222,9 +14687,9 @@
           }),
           button(t("remove"), () => save("trash", p.key), "platform-danger")
         );
-        body.append(node("p", "", t("effect")), actions);
+        body.append(node2("p", "", t("effect")), actions);
       } else {
-        const actions = node("div", "platform-actions");
+        const actions = node2("div", "platform-actions");
         const keys = [
           p.pinned ? "unpin" : "pin",
           p.compact ? "expand" : "compact",
@@ -14243,7 +14708,7 @@
             "platform-danger"
           )
         );
-        body.append(node("p", "", t("note")), actions);
+        body.append(node2("p", "", t("note")), actions);
         if (previous === "list")
           body.append(
             button(t("back"), () => {
@@ -14283,11 +14748,16 @@
     updateBar();
     return {
       get: byKey,
+      updatePlanner: initPlanner((id) => {
+        const platform = state.platforms.find((p) => p.agent === id);
+        return platform && icon(platform);
+      }),
       project: (list) => project(list, state.platforms),
       move: (list, id, delta) => moveVisible(list, state.platforms, id, delta),
       observe: (list) => {
         rows = list || [];
       },
+      readingIssue,
       compactValue,
       needsTabs: () => refreshTabs
     };

@@ -2,7 +2,7 @@
 
 ## OrbitRun agent planning
 
-[Reset planner](reset-planner.png) shows the Chinese Agents dashboard with synthetic quota readings. Reproduce it with [the browser fixture](../../tests/browser/reset-planner.spec.cjs) on a disposable instance and set `ORBITRUN_SCREENSHOTS` to an existing output directory.
+[Reset planner](reset-planner.png) shows the Chinese Agents dashboard with synthetic quota readings. [Tool comparison](quota-comparison.png) shows two selected resets across three tools. Reproduce both with [the browser fixture](../../tests/browser/reset-planner.spec.cjs) on a disposable instance and set `ORBITRUN_SCREENSHOTS` to an existing output directory.
 
 ## Provider dashboards
 

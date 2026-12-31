@@ -265,12 +265,17 @@
       });
       return info+'</div></div>';
     }
-    const plan = [];
+    const plan = [], checkedAt = Date.now();
     sorted.forEach(function (row,index) {
       const unknown = agentTranslate('agents.unknown', 'Unknown');
       const id = String(row.id || '');
       const fiveReading=ledger.reading(row,'five_hour'),weekReading=ledger.reading(row,'seven_day');
-      if(row.status==='unavailable'){fiveReading.fresh=false;weekReading.fresh=false;}
+      for (const reading of [fiveReading, weekReading]) {
+        if (row.status === 'unavailable') reading.unavailable = true;
+        // Timestamp-free legacy rows have only the server's freshness flag.
+        if (reading.unavailable || (reading.observedAt || reading.resetsAt) &&
+            platforms?.readingIssue?.(reading, checkedAt)) reading.fresh = false;
+      }
       const windowLabel = r => {
         if (r.na) return {label:agentTranslate('agents.na','Not applicable'),na:true};
         if (!Number.isFinite(r.pct)) return {label:unknown};

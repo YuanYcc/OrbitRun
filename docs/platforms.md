@@ -8,7 +8,7 @@
 
 ### 在下一次重置前安排工作
 
-当前源码新增「按额度筛选」和「即将重置」。下图使用模拟读数。已发布的 Preview 2 安装包仍使用原有界面。
+当前源码新增「按额度筛选」「即将重置」和「工具对照」。下图使用模拟读数。已发布的 Preview 2 安装包仍使用原有界面。
 
 ![智能体页按窗口展示剩余额度和重置时间](screenshots/reset-planner.png)
 
@@ -18,6 +18,16 @@
 
 五小时和七天窗口独立计时。所有适用窗口的近期读数都达到门槛且高于 1% 时，工具才会归入「额度达标」。任一近期读数低于门槛或不高于 1%，即归入「不足或用尽」。缺失或过期的读数不能证明额度达标。两个窗口均不适用的工具单独归类。日历仅采用最近 15 分钟内读取、带有明确未来重置时间的窗口。不同窗口互不推算。
 
+### 对照常用工具，只导出需要的重置时间
+
+![工具对照中选中 Claude Code 的七天窗口和 Codex CLI 的五小时窗口](screenshots/quota-comparison.png)
+
+点「工具对照」并选择要比较的工具。打开时优先选中筛选结果的前两项，不够两项时从其他可见工具补齐。还可以添加第三个工具。对照不会更改工具顺序或筛选条件。
+
+每一行对应一个工具。进度条上的竖线标出最低剩余额度。对照里可以同时查看读数时间、重置时刻和倒计时。已过重置时间的读数只作为历史记录展示。时间无效、数据源不可用和缺少读数都有单独提示。
+
+勾选个别重置时刻后点「导出 .ics」。此处列出对照工具所有有效的未来重置，不受首页时段限制。若刷新时发现时间已变或读数失效，原勾选会取消。按 Esc 关闭对照并清空选择。
+
 ### Using the development build
 
 On **Agents**, choose a status beside the ring, then search by tool or provider. The ring counts all visible tools. Selecting the ring clears the filters and restores reordering. Filtering preserves pins, visibility, polling preferences and the saved tool order.
@@ -25,6 +35,10 @@ On **Agents**, choose a status beside the ring, then search by tool or provider.
 **Upcoming resets** shows the next 6 hours, 24 hours or 7 days in your device's time zone. Select a reset to focus its agent. **Show all** expands the list beyond the first three entries. **Export .ics** saves every matching reset, including collapsed entries, as a one-minute event marked free. The local calendar file carries the tool name, window and UTC time. It omits balances, account details and conversations. Recheck imported events if a reset changes. The export is a snapshot.
 
 All applicable windows must have recent readings at or above the threshold and above 1% for an agent to pass. Any recent reading below the threshold or at most 1% takes precedence. Missing or stale readings cannot establish a pass. Tools with no applicable windows are counted separately. The planner only schedules explicit future resets from readings at most 15 minutes old. Five-hour and weekly readings are evaluated independently. No provider call, automatic handoff or reservation is initiated by the planner.
+
+**Compare tools** opens with the first two matching agents, filling any spare slot from other visible tools. Pick up to three agents to see when each window was recorded, how its remaining percentage compares to the threshold marker, and when it resets. Historical readings are labelled separately. The checkboxes cover every confirmed future reset for the tools you choose, independently of the dashboard time range.
+
+Select individual reset times and use **Export .ics** to save just those events. A changed reset time or expired reading clears its check mark. Press **Esc** to close the comparison and discard selections. The tool order and dashboard filters stay intact.
 
 ## 收起、隐藏和恢复
 
@@ -63,7 +77,7 @@ ORBITRUN_TEST_URL=http://127.0.0.1:9211 ORBITRUN_DISPOSABLE_TEST=1 \
   node tests/browser/platform-center.spec.cjs < /path/to/test-password
 ```
 
-To check the planner, use a fresh disposable instance with the same setup as above. The browser test supplies synthetic agent readings, downloads and inspects a calendar file, and checks all four languages on desktop and narrow screens.
+To check the planner, use a fresh disposable instance with the same setup as above. The browser test supplies synthetic agent readings, checks keyboard focus, inspects filtered and individually selected calendar exports, and checks all four languages on desktop and narrow screens.
 
 ```sh
 ORBITRUN_TEST_URL=http://127.0.0.1:9211 ORBITRUN_DISPOSABLE_TEST=1 \

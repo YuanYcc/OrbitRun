@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readingIssue } from './quota-comparison.js';
 import { initPlanner } from './reset-planner.js';
 
 // One platform can own several account cards and one Agent row.
@@ -455,6 +456,7 @@ function install(host, state) {
     observe: (list) => {
       rows = list || [];
     },
+    readingIssue,
     compactValue,
     needsTabs: () => refreshTabs,
   };

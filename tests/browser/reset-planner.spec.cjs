@@ -80,6 +80,46 @@ const rows = [
     assert.match(await el('#reset-count').innerText(), /Asia\/Shanghai/);
     assert.equal(await el('.agent-meter').count(), 8);
     await shot('reset-planner');
+
+    const compare = el('#quota-compare');
+    const opener = el('#quota-compare-open');
+    const pickers = compare.locator('select');
+    const checks = compare.locator('input[type=checkbox]');
+    const exportSelection = el('#quota-compare-export');
+    const ids = () => pickers.evaluateAll(list => list.map(item => item.value));
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    assert(await compare.isVisible());
+    assert.deepEqual(await ids(), ['claude-code', 'codex']);
+    assert.equal(await compare.locator('select:focus').count(), 1);
+    assert.equal(await checks.count(), 4);
+    assert(await exportSelection.isDisabled());
+    await el('#quota-compare-count').click();
+    assert.deepEqual(await ids(), ['claude-code', 'codex', 'gemini']);
+    assert.equal(await compare.locator('[data-status=below]').count(), 1);
+    await checks.nth(1).check();
+    await checks.nth(2).check();
+    await shot('quota-comparison');
+    const subsetDownload = page.waitForEvent('download');
+    await exportSelection.click();
+    const subset = fs.readFileSync(await (await subsetDownload).path(), 'utf8');
+    assert.equal(subset.match(/BEGIN:VEVENT/g).length, 2);
+    assert.match(subset, /Claude Code/);
+    assert.match(subset, /Codex CLI/);
+    assert.doesNotMatch(subset, /%|Gemini|Antigravity|Kimi|Cursor/);
+    await pickers.first().selectOption('kimi');
+    assert.equal(await compare.locator('[data-status=stale]').count(), 1);
+    assert.equal(await compare.locator('[data-status=missing]').count(), 1);
+    assert.equal(await compare.locator('input:checked').count(), 1);
+    await pickers.nth(1).selectOption('cursor');
+    assert(await exportSelection.isDisabled());
+    assert.equal(await compare.locator('[data-status=unavailable]').count(), 2);
+    await pickers.nth(2).selectOption('deepseek-harness');
+    assert.equal(await compare.locator('[data-status=na]').count(), 2);
+    assert.equal(await checks.count(), 0);
+    await page.keyboard.press('Escape');
+    assert(await compare.isHidden());
+    assert.equal(await el('#quota-compare-open:focus').count(), 1);
     assert.equal(await el('#reset-events button:visible').count(), 3);
     await el('#reset-expand').click();
     assert.equal(await el('#reset-events button:visible').count(), 5);
@@ -98,6 +138,10 @@ const rows = [
     await bucket('below').click();
     assert.deepEqual(await visible(), ['codex', 'antigravity']);
     assert.equal(await el('[data-agent-move]:visible').count(), 0);
+    await opener.click();
+    assert.deepEqual(await ids(), ['codex', 'antigravity']);
+    assert.equal(await compare.locator('[data-status=empty]').count(), 1);
+    await el('#quota-compare-close').click();
     await el('#agent-search').fill('CODEX');
     assert.deepEqual(await visible(), ['codex']);
     await el('#reset-horizon').selectOption('168');
@@ -120,6 +164,9 @@ const rows = [
     assert(await el('[data-agent-move]').first().isVisible());
     await el('#agent-min-remaining').fill('101');
     assert(await el('#agent-compare-summary').isVisible());
+    await opener.click();
+    assert.equal(await compare.locator('[data-status=unchecked]').count(), 4);
+    await el('#quota-compare-close').click();
     await el('#agent-min-remaining').fill('20');
     await bucket('unknown').click();
     assert.deepEqual(await visible(), ['kimi', 'cursor', 'copilot', 'grok', 'minimax']);
@@ -135,15 +182,34 @@ const rows = [
       assert.equal(await el('#reset-heading').innerText(), labels['planner.title']);
       assert.doesNotMatch(await el('#agent-monitor').innerText(), /planner\./);
       assert.doesNotMatch(await el('#agent-search').getAttribute('placeholder'), /planner\./);
+      await opener.click();
+      assert.equal(await el('#quota-compare-title').innerText(), labels['planner.compare']);
+      assert.doesNotMatch(await compare.innerText(), /planner\.|\{\w+\}/);
+      await el('#quota-compare-count').click();
+      await el('#quota-compare-all').click();
+      assert.equal(await compare.locator('input:checked').count(), 6);
       for (const width of [320, 390, 768, 810, 1145, 1280]) {
         await page.setViewportSize({width, height: 900});
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
           'Page overflow ' + lang + ' at ' + width);
-        if (width === 390 && lang === 'zh-CN') await shot('reset-planner-mobile');
+        assert(await compare.evaluate(dialog => [dialog, ...dialog.querySelectorAll(
+          '.comparison-body, .comparison-row, .comparison-window, .comparison-actions'
+        )].every(node => node.scrollWidth <= node.clientWidth + 1)),
+          'Comparison overflow ' + lang + ' at ' + width);
+        if (width === 390 && lang === 'zh-CN') await shot('quota-comparison-mobile');
+      }
+      await page.keyboard.press('Escape');
+      if (lang === 'zh-CN') {
+        await page.setViewportSize({width: 390, height: 900});
+        await shot('reset-planner-mobile');
+        await page.setViewportSize({width: 1280, height: 900});
       }
     }
     await el('#theme-toggle').click();
     await shot('reset-planner-dark');
+    await opener.click();
+    await shot('quota-comparison-dark');
+    await page.keyboard.press('Escape');
     fail = true;
     await page.reload();
     await el('#agent-compare-summary').filter({hasText: /service failed/i}).waitFor();

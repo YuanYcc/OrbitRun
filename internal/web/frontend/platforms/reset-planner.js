@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createComparison, upcomingResets } from './quota-comparison.js';
+export { upcomingResets };
+
 // Work only with the visible quota comparison. Never infer a reset from a
 // neighbouring window, a wallet balance, or an agent's installation state.
 export function filterAgents(entries, bucket, query) {
@@ -9,22 +12,6 @@ export function filterAgents(entries, bucket, query) {
       field => String(field || '').toLowerCase().includes(needle),
     )),
   );
-}
-
-export function upcomingResets(entries, now, hours) {
-  const events = [];
-  for (const { id, name, windows } of entries) {
-    for (const { key, pct, fresh, observedAt, resetsAt } of windows) {
-      if (!fresh || !Number.isFinite(pct) || pct < 0 || pct > 100) continue;
-      const observed = Date.parse(observedAt);
-      const at = Date.parse(resetsAt);
-      // The user may have suspended a tab since the last dashboard refresh.
-      if (!(observed <= now && now - observed <= 900000)) continue;
-      if (!(at > now && at <= now + hours * 3600000)) continue;
-      events.push({ id, name, key, pct, at });
-    }
-  }
-  return events.sort((a, b) => a.at - b.at);
 }
 
 function utc(ms) {
@@ -103,6 +90,7 @@ export function initPlanner(iconFor) {
   const count = document.getElementById('reset-count');
   const filters = root.querySelectorAll('[data-bucket]');
   const dial = root.querySelector('.planner-dial');
+  const compare = createComparison(iconFor, downloadCalendar);
   let bucket = 'all';
   let entries = [];
   let cards = new Map();
@@ -187,6 +175,7 @@ export function initPlanner(iconFor) {
       ? copy('results', { count: selected.length, total: entries.length })
       : copy('noResults');
     drawSchedule(selected, Date.now());
+    compare(entries, selected);
   }
 
   function clear() {
@@ -226,6 +215,7 @@ export function initPlanner(iconFor) {
       cards.set(identity.dataset.agentId, identity.closest('.agent-row'));
     }
     if (!rows.length) {
+      compare([], []);
       scheduled.replaceChildren();
       results.hidden = true;
       download.disabled = true;
